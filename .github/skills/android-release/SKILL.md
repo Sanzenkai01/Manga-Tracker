@@ -36,6 +36,21 @@ Orientar builds reproduzíveis e preparação de artefatos APK para desenvolvime
 7. Confirme existência, tamanho, variante e identidade do artefato no diretório esperado. Não renomeie para “release” um APK debug.
 8. Se solicitada distribuição, descreva variante, assinatura, instalação/validação e limitações. Atualize status/changelog somente com fatos concluídos.
 
+9. Para uma distribuição que deve ser detectada pelo autoupdater, sincronize obrigatoriamente:
+   - `app/build.gradle.kts` `versionName=X.Y.Z`;
+   - `app/build.gradle.kts` `versionCode` maior em exatamente uma unidade;
+   - tag Git `vX.Y.Z`;
+   - título da GitHub Release `Manga Tracker vX.Y.Z`;
+   - asset APK `manga-tracker.apk`;
+   - asset checksum `manga-tracker.apk.sha256`;
+   - SHA-256 do APK em minúsculas no arquivo checksum.
+10. Use patch/minor/major de acordo com o impacto:
+   - patch para correção;
+   - minor para funcionalidade nova;
+   - major para quebra ou mudança incompatível.
+11. Não crie uma tag ou release para documentação, trabalho local ou artefato não distribuído, exceto quando solicitado.
+12. Só publique APK assinado de release. Nunca gere ou exponha uma chave sem autorização e configuração segura.
+
 ## Cuidados importantes
 
 - Nunca coloque keystore, senha, token ou segredo em código, logs, argumentos compartilhados, documentação versionada ou commit.

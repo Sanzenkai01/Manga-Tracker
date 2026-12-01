@@ -36,6 +36,18 @@ Trabalhe em incrementos pequenos e verificáveis; não tente implementar todas a
 5. **Compilar quando possível:** verifique se o projeto contém Gradle Wrapper e se JDK, Android SDK e dependências estão disponíveis. Use as tarefas configuradas pelo projeto; não presuma módulos, versões ou comandos. Se a compilação não puder ser executada, informe precisamente o bloqueio e não afirme que o app compilou.
 6. **Atualizar documentação e reportar:** conforme o desenvolvimento avançar, mantenha `PROJECT_STATUS.md` e `CHANGELOG.md` coerentes com alterações efetivamente concluídas. Resuma arquivos e comportamento alterados, testes e comandos executados, resultados, limitações e etapas ainda pendentes. Não registre trabalho apenas planejado como concluído.
 
+7. **Preparar atualização distribuível:** para toda alteração de código ou comportamento que deva ser distribuída, aplique SemVer ao `app/build.gradle.kts` antes da release:
+   - correção: `x.y.Z` + 1;
+   - funcionalidade: `x.Y.0` + 1;
+   - incompatibilidade: `X.0.0` + 1;
+   - `versionCode` sobe exatamente uma unidade.
+   - Execute testes, lint e `:app:assembleRelease`.
+   - Se o usuário autorizar publicação, use a tag Git exata `vX.Y.Z`; ela deve corresponder ao `versionName` sem o `v`.
+   - Crie uma release completa nomeada `Manga Tracker vX.Y.Z`, não draft nem prerelease.
+   - Anexe somente os artefatos esperados pelo app: `manga-tracker.apk` e `manga-tracker.apk.sha256`.
+   - O checksum deve conter o SHA-256 em minúsculas do APK e o APK deve ser assinado com a chave de release configurada fora do repositório.
+   - Nunca exponha keystore, senha, alias ou token. Se assinatura/verificação estiver indisponível, não declare a atualização publicada ou concluída.
+
 ## Orientações técnicas
 
 ### Kotlin, arquitetura e Compose

@@ -25,5 +25,8 @@
         <receiver
             android:name=".notifications.MarkChapterReadReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
+            android:exported="false" />
     </application>
 </manifest>

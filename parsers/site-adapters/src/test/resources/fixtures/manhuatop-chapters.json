@@ -1,0 +1,38 @@
+{
+  "items": [
+    {
+      "id": "995005",
+      "mangaId": "72425",
+      "volumeId": null,
+      "slug": "chapter-350",
+      "title": "Chapter 350",
+      "extra": "",
+      "date": "2026-11-27T14:01:29Z",
+      "path": "/manhua/overgeared-org/chapter-350/"
+    },
+    {
+      "id": "992568",
+      "mangaId": "72425",
+      "volumeId": null,
+      "slug": "chapter-349",
+      "title": "Chapter 349",
+      "extra": "",
+      "date": "2026-11-20T14:01:15Z",
+      "path": "/manhua/overgeared-org/chapter-349/"
+    },
+    {
+      "id": "990778",
+      "mangaId": "72425",
+      "volumeId": null,
+      "slug": "chapter-348",
+      "title": "Chapter 348",
+      "extra": "",
+      "date": "2026-11-13T14:03:28Z",
+      "path": "/manhua/overgeared-org/chapter-348/"
+    }
+  ],
+  "page": 1,
+  "hasMore": true,
+  "total": 363,
+  "order": "desc"
+}

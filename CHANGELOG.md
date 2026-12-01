@@ -2,6 +2,50 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-11-30 — Padronizando tags e releases do autoupdater
+
+### Alterações
+
+- Atualizadas as instruções centrais do agente, `AGENTS.md`, a skill `android-release` e o perfil de agente para exigir SemVer antes de releases distribuíveis.
+- Definida a tag Git exata `vX.Y.Z`, com título `Manga Tracker vX.Y.Z`.
+- Definidos os assets obrigatórios `manga-tracker.apk` e `manga-tracker.apk.sha256`, além da regra de checksum em SHA-256 minúsculo.
+- Adicionadas exigências de `versionCode` incremental, APK assinado, validação antes da publicação e bloqueio de drafts/prereleases ou artifacts não assinados.
+
+### Verificação
+
+- Alteração exclusivamente de instruções e documentação; nenhum build Android ou teste de código foi necessário.
+
+## 2026-11-30 — Adicionando atualização automática pelo GitHub
+
+### Alterações
+
+- O app verifica automaticamente a release mais recente ao criar a tela de Configurações pela primeira vez e também permite buscar novamente manualmente.
+- Adicionada uma integração com `GitHub Releases` que valida a versão instalada, aceita apenas assets HTTPS do GitHub e procura por `manga-tracker.apk` ou os nomes equivalentes de release.
+- Adicionado download em segundo plano de apresentação com progresso circular ao redor de uma porcentagem, bytes baixados/total, velocidade e estado concluído.
+- O pacote baixado é usado pelo Android Package Installer. Releases devem publicar também o arquivo `manga-tracker.apk.sha256` correspondente; sem esse asset válido, o app não inicia a atualização.
+- A interface foi localizada em inglês e pt-BR e trata ausência de atualização, limite de requisições, falha de rede e erro de download separadamente.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` — **BUILD SUCCESSFUL**.
+- Foram adicionados testes JVM para comparação semântica de versões, seleção da release verificável e rejeição de APK sem SHA-256.
+- Nenhuma release real de Manga Tracker foi encontrada no momento da implementação; o fluxo não foi testado em dispositivo com um APK publicado.
+
+## 2026-11-30 — Adicionando suporte parcial ao ManhuaTop
+
+### Alterações
+
+- Adicionado um adapter específico para páginas `/manhua/{slug}/` e `/manhua/{slug}/chapter-{numero}/` de `manhuatop.org`.
+- O fetcher resolve links de capítulo para a página da série e consulta o endpoint público `/api/reader?resource=chapters&...`, limitado a uma única janela e ao host permitido.
+- O parser valida metadados, ID do mangá, IDs estáveis, ordem numérica descendente, URLs do mesmo slug/domínio e datas. A janela não é marcada completa quando o endpoint indica `hasMore`.
+- Fixtures offline cobrem a página da série, a resposta pública de capítulos e falha da API. SUPPORTED_SITES registra limites e o status parcial.
+
+### Verificação
+
+- Inspecionados os HTML público e o endpoint do exemplo Overgeared: a página informa 363 capítulos e a API pública entrega uma janela mais recente, incluindo `Chapter 350`, em ordem decrescente.
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test :app:testDebugUnitTest` — **BUILD SUCCESSFUL**.
+- O app/dispositivo ainda não foi testado com este site, portanto o suporte não é certificado como totalmente compatível.
+
 ## 2026-11-17 — Adicionando a animação de abertura
 
 ### Alterações

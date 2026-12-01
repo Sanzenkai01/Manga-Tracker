@@ -78,3 +78,12 @@ After configuring the supported Imperio plaintext-response header and adding reg
 Result: **BUILD SUCCESSFUL**; all **110 JVM tests** passed (core data 37, site adapters 22, app 51), with zero failures, errors, or skips. App debug lint passed. The latest debug APK is 20,975,225 bytes at `app/build/outputs/apk/debug/app-debug.apk`. The refreshed source bundle `Manga-Tracker-source.zip` contains 174 entries and excludes build outputs and local credentials.
 
 The parser fallback is covered by offline fixtures for static HTML only; arbitrary live-site compatibility has not been established. An earlier manual smoke test installed and launched the app on a Pixel 6 API 35 emulator; `MainActivity` remained in the foreground with no app crash recorded. No device was connected during the current build, so the latest UI changes were not manually exercised. The build reported that two native libraries could not be stripped and were packaged unstripped. Release signing is not configured; the debug APK is for development/testing, not a signed release. JavaScript-rendered pages remain limited as described in `SUPPORTED_SITES.md` and `KNOWN_ISSUES.md`.
+
+## GitHub app releases
+
+The app can check the latest GitHub Release and offer installation from Android Settings. A verified release must contain:
+
+- `manga-tracker.apk` (or `manga-tracker-update.apk`)
+- `manga-tracker.apk.sha256` (matching the accepted APK name)
+
+The app requires the corresponding SHA-256 checksum asset before downloading. GitHub is only used for explicitly requested update checks; core library and parsing features remain local/offline.

@@ -2,6 +2,7 @@ package com.sanzenkai.mangatracker.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -46,6 +51,8 @@ import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import java.io.File
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +68,9 @@ fun SettingsScreen(
     onConfigureSite: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onCheckAppUpdate: () -> Unit,
+    onDownloadAppUpdate: () -> Unit,
+    onInstallAppUpdate: (File) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -150,6 +160,93 @@ fun SettingsScreen(
                                 selected = state.monitoringInterval == interval,
                                 onClick = { onMonitoringIntervalChanged(interval) },
                             )
+                        }
+                    }
+                }
+                SettingsPreferenceCard(
+                    title = stringResource(R.string.settings_app_update_title),
+                    description = stringResource(R.string.settings_app_update_description),
+                ) {
+                    when {
+                        state.isAppUpdateChecking -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                                Text(stringResource(R.string.app_update_checking))
+                            }
+                        }
+                        state.isAppUpdateDownloading -> {
+                            AppDownloadProgress(
+                                downloadedBytes = state.appUpdateDownloadProgress.downloadedBytes,
+                                totalBytes = state.appUpdateDownloadProgress.totalBytes,
+                                speedBytesPerSecond =
+                                    state.appUpdateDownloadProgress.speedBytesPerSecond,
+                                fraction = state.appUpdateDownloadProgress.fraction,
+                            )
+                        }
+                        state.appUpdateDownloadedFile != null -> {
+                            Text(
+                                text = state.appUpdateMessage
+                                    ?: stringResource(R.string.app_update_ready),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Button(
+                                onClick = {
+                                    state.appUpdateDownloadedFile?.let(onInstallAppUpdate)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.app_update_install_action))
+                            }
+                        }
+                        state.appUpdate != null -> {
+                            Text(
+                                text = stringResource(
+                                    R.string.app_update_available,
+                                    state.appUpdate.versionName,
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            if (state.appUpdate.notes.isNotBlank()) {
+                                Text(
+                                    text = state.appUpdate.notes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 8,
+                                )
+                            }
+                            Button(
+                                onClick = onDownloadAppUpdate,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.app_update_download_action))
+                            }
+                            TextButton(
+                                onClick = onCheckAppUpdate,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.app_update_check_again))
+                            }
+                        }
+                        else -> {
+                            state.appUpdateMessage?.let { message ->
+                                Text(
+                                    text = message,
+                                    color = if (state.isAppUpdateError) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onCheckAppUpdate,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.app_update_check_action))
+                            }
                         }
                     }
                 }
@@ -329,6 +426,92 @@ private fun SettingsRadioOption(
             }
         }
         RadioButton(selected = selected, onClick = null)
+    }
+}
+
+@Composable
+private fun AppDownloadProgress(
+    downloadedBytes: Long,
+    totalBytes: Long,
+    speedBytesPerSecond: Long,
+    fraction: Float,
+) {
+    val progressColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(88.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.size(88.dp)) {
+                val stroke = 9.dp.toPx()
+                val inset = stroke / 2f
+                val arcSize = Size(size.width - stroke, size.height - stroke)
+                drawArc(
+                    color = trackColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = progressColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+            }
+            Text(
+                text = "${(fraction * 100f).toInt()}%",
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.app_update_downloaded_amount,
+                    formatBytes(downloadedBytes),
+                    formatBytes(totalBytes),
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(
+                    R.string.app_update_download_speed,
+                    formatBytes(speedBytesPerSecond) + "/s",
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private fun formatBytes(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    val units = arrayOf("B", "KB", "MB", "GB")
+    var value = bytes.toDouble()
+    var unit = 0
+    while (value >= 1024.0 && unit < units.lastIndex) {
+        value /= 1024.0
+        unit++
+    }
+    return if (unit == 0) {
+        "$bytes ${units[unit]}"
+    } else {
+        String.format(Locale.US, "%.1f %s", value, units[unit])
     }
 }
 

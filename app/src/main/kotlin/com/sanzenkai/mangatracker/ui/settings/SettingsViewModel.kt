@@ -13,6 +13,12 @@ import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.monitoring.NoOpMonitoringScheduler
+import com.sanzenkai.mangatracker.update.AppUpdate
+import com.sanzenkai.mangatracker.update.AppUpdateCheckResult
+import com.sanzenkai.mangatracker.update.AppUpdateDownloadProgress
+import com.sanzenkai.mangatracker.update.AppUpdater
+import com.sanzenkai.mangatracker.update.AppUpdateInstaller
+import com.sanzenkai.mangatracker.update.NoOpAppUpdater
 import java.io.IOException
 import org.json.JSONException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +33,15 @@ class SettingsViewModel(
     private val mangaBackupExporter: MangaBackupExporter,
     private val mangaBackupImporter: MangaBackupImporter,
     private val monitoringScheduler: MonitoringScheduler = NoOpMonitoringScheduler,
+    private val appUpdater: AppUpdater = NoOpAppUpdater,
 ) : ViewModel() {
     private val actionError = MutableStateFlow<String?>(null)
     private val backupState = MutableStateFlow(BackupUiState())
+    private val appUpdateState = MutableStateFlow(AppUpdateUiState())
+
+    init {
+        checkForAppUpdate()
+    }
 
     val uiState = combine(
         preferencesRepository.observeLayout(),
@@ -51,6 +63,17 @@ class SettingsViewModel(
             isBackupError = backup.isError,
         )
     }
+        .combine(appUpdateState) { state, appUpdate ->
+            state.copy(
+                appUpdate = appUpdate.update,
+                isAppUpdateChecking = appUpdate.isChecking,
+                isAppUpdateDownloading = appUpdate.isDownloading,
+                appUpdateDownloadProgress = appUpdate.progress,
+                appUpdateDownloadedFile = appUpdate.downloadedFile,
+                appUpdateMessage = appUpdate.message,
+                isAppUpdateError = appUpdate.isError,
+            )
+        }
         .catch { error ->
             emit(
                 SettingsUiState(
@@ -107,7 +130,6 @@ class SettingsViewModel(
                 )
                 return@launch
             }
-
             try {
                 monitoringScheduler.ensurePeriodicMonitoring(interval)
                 actionError.value = null
@@ -118,6 +140,102 @@ class SettingsViewModel(
                 )
             }
         }
+    }
+
+    fun checkForAppUpdate() {
+        if (appUpdateState.value.isChecking || appUpdateState.value.isDownloading) return
+        appUpdateState.value = AppUpdateUiState(isChecking = true)
+        viewModelScope.launch {
+            try {
+                when (val result = appUpdater.check()) {
+                    is AppUpdateCheckResult.Available -> appUpdateState.value =
+                        AppUpdateUiState(update = result.update)
+                    AppUpdateCheckResult.UpToDate -> appUpdateState.value =
+                        AppUpdateUiState(
+                            message = localizedMessage(
+                                english = "Manga Tracker is up to date.",
+                                portugueseBrazilian = "O Manga Tracker está atualizado.",
+                            ),
+                        )
+                    AppUpdateCheckResult.RateLimited -> appUpdateState.value =
+                        AppUpdateUiState(
+                            message = localizedMessage(
+                                english = "GitHub update checks are temporarily limited. Try again later.",
+                                portugueseBrazilian = "As verificações no GitHub estão temporariamente limitadas. Tente novamente mais tarde.",
+                            ),
+                            isError = true,
+                        )
+                    is AppUpdateCheckResult.Error -> appUpdateState.value =
+                        AppUpdateUiState(message = result.message, isError = true)
+                }
+            } catch (_: IOException) {
+                appUpdateState.value = AppUpdateUiState(
+                    message = localizedMessage(
+                        english = "The update could not be checked.",
+                        portugueseBrazilian = "Não foi possível verificar a atualização.",
+                    ),
+                    isError = true,
+                )
+            } catch (_: JSONException) {
+                appUpdateState.value = AppUpdateUiState(
+                    message = localizedMessage(
+                        english = "GitHub returned an invalid update response.",
+                        portugueseBrazilian = "O GitHub retornou uma resposta de atualização inválida.",
+                    ),
+                    isError = true,
+                )
+            } catch (_: IllegalArgumentException) {
+                appUpdateState.value = AppUpdateUiState(
+                    message = localizedMessage(
+                        english = "GitHub returned an unsupported update.",
+                        portugueseBrazilian = "O GitHub retornou uma atualização incompatível.",
+                    ),
+                    isError = true,
+                )
+            }
+        }
+    }
+
+    fun downloadAppUpdate(update: AppUpdate) {
+        if (appUpdateState.value.isDownloading) return
+        appUpdateState.value = AppUpdateUiState(update = update, isDownloading = true)
+        viewModelScope.launch {
+            try {
+                val file = appUpdater.download(update) { progress ->
+                    appUpdateState.value = appUpdateState.value.copy(progress = progress)
+                }
+                appUpdateState.value = appUpdateState.value.copy(
+                    isDownloading = false,
+                    downloadedFile = file,
+                    message = localizedMessage(
+                        english = "Download complete. Android will now open the installer.",
+                        portugueseBrazilian = "Download concluído. O Android abrirá o instalador.",
+                    ),
+                )
+            } catch (error: IOException) {
+                appUpdateState.value = AppUpdateUiState(
+                    update = update,
+                    message = error.message ?: localizedMessage(
+                        english = "The update could not be downloaded.",
+                        portugueseBrazilian = "Não foi possível baixar a atualização.",
+                    ),
+                    isError = true,
+                )
+            } catch (_: IllegalStateException) {
+                appUpdateState.value = AppUpdateUiState(
+                    update = update,
+                    message = localizedMessage(
+                        english = "The update could not be downloaded.",
+                        portugueseBrazilian = "Não foi possível baixar a atualização.",
+                    ),
+                    isError = true,
+                )
+            }
+        }
+    }
+
+    fun dismissAppUpdate() {
+        appUpdateState.value = AppUpdateUiState()
     }
 
     fun exportBackup(destination: Uri) {
@@ -251,6 +369,17 @@ class SettingsViewModel(
     private data class BackupUiState(
         val isInProgress: Boolean = false,
         val isImporting: Boolean = false,
+        val message: String? = null,
+        val isError: Boolean = false,
+    )
+
+    private data class AppUpdateUiState(
+        val update: AppUpdate? = null,
+        val isChecking: Boolean = false,
+        val isDownloading: Boolean = false,
+        val progress: AppUpdateDownloadProgress =
+            AppUpdateDownloadProgress(0L, 0L, 0L),
+        val downloadedFile: java.io.File? = null,
         val message: String? = null,
         val isError: Boolean = false,
     )

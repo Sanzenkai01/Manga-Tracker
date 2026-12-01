@@ -26,6 +26,8 @@ import com.sanzenkai.mangatracker.notifications.ChapterNotificationActionHandler
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationManager
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
+import com.sanzenkai.mangatracker.update.GitHubAppUpdater
+import com.sanzenkai.mangatracker.update.AppUpdater
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,11 +40,14 @@ class AppContainer(context: Context) {
     private val dataContainer = DataContainer(context)
     private val discoveryEngine = SiteDiscoveryEngine(ParserRegistry(MangaSiteParsers.default()))
     private val siteDocumentFetcher = RoliaScanDocumentFetcher(
-        htmlFetcher = MairimashitaIrumaKunDocumentFetcher(
-            htmlFetcher = ImperioDaBritanniaDocumentFetcher(
-                htmlFetcher = dataContainer.safeHtmlFetcher,
-                jsonFetcher = dataContainer.safeJsonFetcher,
+        htmlFetcher = ManhuaTopDocumentFetcher(
+            htmlFetcher = MairimashitaIrumaKunDocumentFetcher(
+                htmlFetcher = ImperioDaBritanniaDocumentFetcher(
+                    htmlFetcher = dataContainer.safeHtmlFetcher,
+                    jsonFetcher = dataContainer.safeJsonFetcher,
+                ),
             ),
+            jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("manhuatop.org")),
         ),
         jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("roliascan.com")),
     )
@@ -92,6 +97,7 @@ class AppContainer(context: Context) {
             mangaBackupExporter,
             mangaBackupImporter,
             monitoringScheduler,
+            GitHubAppUpdater(context),
         )
 
     fun mangaDetailViewModelFactory(mangaId: String): ViewModelProvider.Factory =
@@ -158,6 +164,7 @@ private class SettingsViewModelFactory(
     private val mangaBackupExporter: MangaBackupExporter,
     private val mangaBackupImporter: MangaBackupImporter,
     private val monitoringScheduler: MonitoringScheduler,
+    private val appUpdater: AppUpdater,
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(SettingsViewModel::class.java)) {
@@ -167,6 +174,7 @@ private class SettingsViewModelFactory(
                 mangaBackupExporter,
                 mangaBackupImporter,
                 monitoringScheduler,
+                appUpdater,
             ) as T
         }
         throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")
