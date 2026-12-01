@@ -25,6 +25,7 @@ import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepos
 import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
+import java.util.Locale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,9 +42,11 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
@@ -53,6 +56,18 @@ import org.junit.runner.Description
 class LibraryViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+    private var originalLocale = Locale.getDefault()
+
+    @Before
+    fun useBrazilianPortugueseForLocalizedMessages() {
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("pt-BR"))
+    }
+
+    @After
+    fun restoreDefaultLocale() {
+        Locale.setDefault(originalLocale)
+    }
 
     @Test
     fun stateTracksWhetherAnyMangaHasMonitoringEnabled() = runTest {
