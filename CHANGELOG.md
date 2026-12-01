@@ -2,19 +2,21 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 2026-12-01 — Configurando assinatura local de releases
+## 2026-12-01 — Publicando a release 0.1.4 com nova chave
 
 ### Alterações
 
 - O build release agora lê o caminho da keystore, alias e senhas apenas de variáveis de ambiente; nenhum segredo é salvo no repositório.
 - O empacotamento de APK/AAB release falha explicitamente quando as variáveis de assinatura não estão definidas.
-- A versão permanece `0.1.4` (`versionCode` 5). A chave local recém-criada será uma nova identidade de assinatura; instalações assinadas com a chave anterior não poderão ser atualizadas diretamente.
+- Publicada a release completa `v0.1.4` (`Manga Tracker v0.1.4`), com `versionCode` 5 e os assets `manga-tracker.apk` e `manga-tracker.apk.sha256`.
+- A keystore recém-criada estabelece uma nova identidade: instalações assinadas com a chave anterior não podem ser atualizadas diretamente; versões futuras devem continuar usando esta nova chave.
 
 ### Verificação
 
 - Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
 - Confirmado: `.\gradlew.bat --no-daemon :app:assembleRelease` falha explicitamente sem as variáveis de assinatura, em vez de empacotar um APK unsigned.
-- A assinatura real e a publicação permanecem pendentes da configuração local das credenciais.
+- O build `:app:assembleRelease` com assinatura local passou; `apksigner verify` confirmou o APK e `aapt dump badging` confirmou versão `0.1.4`/código 5.
+- O SHA-256 minúsculo do APK foi conferido contra o checksum local e o digest publicado pelo GitHub.
 
 ## 2026-12-01 — Ampliando o suporte a sites antes da release 0.1.4
 
@@ -22,14 +24,14 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 - Adicionados adaptadores para as páginas públicas do Comizy e MangaPill, com listas recentes ordenadas, validação de domínio/URL e uso da página da série quando a entrada é um capítulo.
 - O rastreador lê metadados e links de capítulos; não baixa páginas/imagens de leitura e não declara as janelas recentes como arquivos completos.
-- A versão permanece `0.1.4` (`versionCode` 5), que ainda não foi publicada.
+- A versão é `0.1.4` (`versionCode` 5); a release foi publicada posteriormente após configurar uma nova chave de assinatura.
 
 ### Verificação
 
 - Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test :app:testDebugUnitTest`.
 - Passou: `.\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug :app:assembleRelease`.
 - As páginas públicas foram inspecionadas e os parsers/fetchers foram testados com fixtures offline; cadastro/monitoramento real em dispositivo não foi verificado.
-- `app-release-unsigned.apk` foi gerado, mas `apksigner verify` retornou `DOES NOT VERIFY`. A tag/release não foi criada porque não há configuração ou chave de assinatura disponível.
+- Na validação inicial, `app-release-unsigned.apk` não passou em `apksigner verify`; depois foi configurada uma nova chave local e publicada a release `v0.1.4` assinada.
 
 ## 2026-12-01 — Retorno à biblioteca após importar backup
 
