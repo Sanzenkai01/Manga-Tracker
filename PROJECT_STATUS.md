@@ -2,6 +2,8 @@
 
 **Last updated:** 2026-12-01
 
+**Release signing setup (2026-12-01):** Release packaging now reads signing material from process environment variables and fails if required variables are absent; `.p12`/`.pfx` keys are ignored by Git. App unit tests, debug lint, and debug assembly passed; release assembly without credentials failed at the expected guard. The app remains `0.1.4` (`versionCode` 5). The newly created local key is a new signing identity, so apps signed with the previous key cannot be updated in place. Signed release verification and GitHub publication remain pending.
+
 **Comizy and MangaPill support (2026-12-01):** Added site-specific adapters for their server-rendered series pages and ordered recent chapter lists, plus chapter-to-series fetch routing and offline fixtures. Parser and fetcher unit tests, app unit tests, debug lint, and debug/release assembly passed. The app remains `0.1.4` (`versionCode` 5); in-app registration/refresh is unverified. The generated release APK is unsigned, and no tag/Release was created.
 
 **Backup import navigation (2026-12-01):** After a successful backup import, a one-shot ViewModel event returns navigation to the library; failed imports remain in Settings with their existing error message. App version is `0.1.4` (`versionCode` 5). App unit tests, debug lint, and debug/release assembly passed. No tag or GitHub Release was published; the release APK is unsigned.
@@ -55,7 +57,7 @@
 | Theme and language defaults | Implemented and tested | Theme persists system/light/dark modes and defaults to the system. App strings follow the system locale, with pt-BR resources and English fallback; dynamic parser/fetch messages and dates follow the locale. Robolectric resource tests cover English and pt-BR. |
 | Debug/source handoff | APK verified; source bundle refresh pending | App tests, debug lint, and debug assembly passed for app version `0.1.4` (`versionCode` 5). `Manga-Tracker-source.zip` predates this change and should be refreshed before sharing. The release APK is unsigned and is not a distributable update. |
 | Emulator launch smoke test | Complete | Installed the debug APK on a Pixel 6 API 35 AVD; `MainActivity` stayed foregrounded and no app crash was recorded. This does not replace instrumented or interaction testing. |
-| Release preparation | Implemented partially | R8 and resource shrinking are enabled and `:app:assembleRelease` passed; the generated APK is unsigned. Adaptive icon resources and a JDK 17 GitHub Actions workflow are present. Android backup/data-extraction policy and removal of the tracked root ZIP/PNG await user decisions; signing/distribution setup is not included. |
+| Release preparation | Implemented partially | R8 and resource shrinking are enabled. Release signing can be configured through process environment variables and packaging fails when they are absent. The local new signing identity and GitHub Release assets still require verification/publication; existing installs signed with the previous key cannot update in place. |
 
 ## Implemented
 

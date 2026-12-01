@@ -4,6 +4,14 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val releaseSigningValues = mapOf(
+    "storeFile" to System.getenv("MANGA_TRACKER_RELEASE_STORE_FILE"),
+    "storePassword" to System.getenv("MANGA_TRACKER_RELEASE_STORE_PASSWORD"),
+    "keyAlias" to System.getenv("MANGA_TRACKER_RELEASE_KEY_ALIAS"),
+    "keyPassword" to System.getenv("MANGA_TRACKER_RELEASE_KEY_PASSWORD"),
+)
+val releaseSigningConfigured = releaseSigningValues.values.all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.sanzenkai.mangatracker"
     compileSdk = 35
@@ -25,8 +33,22 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(requireNotNull(releaseSigningValues["storeFile"]))
+                storePassword = requireNotNull(releaseSigningValues["storePassword"])
+                keyAlias = requireNotNull(releaseSigningValues["keyAlias"])
+                keyPassword = requireNotNull(releaseSigningValues["keyPassword"])
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -80,4 +102,16 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+tasks.configureEach {
+    if (name == "packageRelease" || name == "bundleRelease") {
+        doFirst {
+            check(releaseSigningConfigured) {
+                "Release signing is required. Set MANGA_TRACKER_RELEASE_STORE_FILE, " +
+                    "MANGA_TRACKER_RELEASE_STORE_PASSWORD, MANGA_TRACKER_RELEASE_KEY_ALIAS, " +
+                    "and MANGA_TRACKER_RELEASE_KEY_PASSWORD in the current environment."
+            }
+        }
+    }
 }

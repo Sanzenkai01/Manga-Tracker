@@ -2,6 +2,20 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-01 — Configurando assinatura local de releases
+
+### Alterações
+
+- O build release agora lê o caminho da keystore, alias e senhas apenas de variáveis de ambiente; nenhum segredo é salvo no repositório.
+- O empacotamento de APK/AAB release falha explicitamente quando as variáveis de assinatura não estão definidas.
+- A versão permanece `0.1.4` (`versionCode` 5). A chave local recém-criada será uma nova identidade de assinatura; instalações assinadas com a chave anterior não poderão ser atualizadas diretamente.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Confirmado: `.\gradlew.bat --no-daemon :app:assembleRelease` falha explicitamente sem as variáveis de assinatura, em vez de empacotar um APK unsigned.
+- A assinatura real e a publicação permanecem pendentes da configuração local das credenciais.
+
 ## 2026-12-01 — Ampliando o suporte a sites antes da release 0.1.4
 
 ### Alterações
