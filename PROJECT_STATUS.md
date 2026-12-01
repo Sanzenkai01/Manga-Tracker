@@ -6,6 +6,8 @@
 
 **ManhuaTop pagination (2026-11-30):** The public reader API is now fetched across all bounded pages instead of stopping at page 1. Chapter 173 is matched as the registration baseline when present in the combined window, and the opening overlay shows localized update-check status while GitHub updates are being checked.
 
+**Settings and backup (2026-11-30):** Settings shows the installed app version, no longer duplicates library layout controls or explanatory language/notification paragraphs, and keeps the opening update-check label visible while the check is running. Backup format v2 persists LIST/GRID and imports legacy v1 safely as LIST.
+
 **Opening animation (2026-11-17):** System splash and a Compose icon overlay are implemented for cold launcher starts when system animations are enabled; notification launches and recreated activities do not restart the entrance. The splash waits for the persisted theme preference up to 600 ms to avoid a light frame before a dark app theme. `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` passed (72 JVM tests, no failures). No Android device/emulator was connected, so visual validation on Android 8–11 and 12+ remains unverified.
 
 **Large cover images (2026-11-16):** Two Império da Britannia PNG covers were verified to return HTTP 200 with sizes of 12.3 MB and 18.0 MB; the app's image client previously rejected responses above 2 MiB. Image loading now streams responses within a 20 MiB cap and allows longer transfer timeouts. Core data tests, app lint, and debug assembly passed; rendering on the user's device remains unverified.

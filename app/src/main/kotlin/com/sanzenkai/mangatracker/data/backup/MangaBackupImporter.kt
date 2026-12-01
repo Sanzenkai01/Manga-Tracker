@@ -3,6 +3,7 @@ package com.sanzenkai.mangatracker.data.backup
 import android.content.ContentResolver
 import android.net.Uri
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -16,12 +17,15 @@ interface MangaBackupImporter {
 class JsonMangaBackupImporter(
     private val mangaRepository: MangaRepository,
     private val contentResolver: ContentResolver,
+    private val libraryPreferencesRepository: LibraryPreferencesRepository,
 ) : MangaBackupImporter {
     override suspend fun importBackup(source: Uri) = withContext(Dispatchers.IO) {
         val input = contentResolver.openInputStream(source)
             ?: throw IOException("The selected backup file could not be opened.")
         val json = input.use(::readBoundedUtf8)
-        mangaRepository.restoreBackup(MangaBackupJsonCodec.decode(json))
+        val snapshot = MangaBackupJsonCodec.decode(json)
+        mangaRepository.restoreBackup(snapshot)
+        libraryPreferencesRepository.setLayout(snapshot.libraryLayout)
     }
 
     private fun readBoundedUtf8(input: InputStream): String {

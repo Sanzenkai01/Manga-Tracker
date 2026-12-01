@@ -26,4 +26,5 @@ data class SettingsUiState(
     val appUpdateDownloadedFile: File? = null,
     val appUpdateMessage: String? = null,
     val isAppUpdateError: Boolean = false,
+    val appVersionName: String = "0.1.0",
 )

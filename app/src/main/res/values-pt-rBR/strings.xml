@@ -28,6 +28,7 @@
     <string name="settings_backup_file_name">manga-tracker-backup.json</string>
     <string name="settings_app_update_title">Atualização do aplicativo</string>
     <string name="settings_app_update_description">Verifica releases no GitHub e instala uma atualização APK.</string>
+    <string name="settings_app_version">Versão atual: %1$s</string>
     <string name="app_update_check_action">Buscar atualizações</string>
     <string name="app_update_check_again">Buscar novamente</string>
     <string name="app_update_checking">Buscando releases no GitHub…</string>

@@ -156,7 +156,6 @@ fun MangaTrackerNavigation(
                 state = state.value,
                 notificationsEnabled = notificationsAvailable,
                 onBack = { navController.popBackStack() },
-                onLayoutChanged = settingsViewModel::setLibraryLayout,
                 onThemeModeChanged = settingsViewModel::setThemeMode,
                 onMonitoringIntervalChanged = settingsViewModel::setMonitoringInterval,
                 onEnableNotifications = {

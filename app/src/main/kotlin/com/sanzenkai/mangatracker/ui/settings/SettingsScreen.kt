@@ -31,9 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,7 +46,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
-import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import java.io.File
 import java.util.Locale
@@ -60,7 +56,6 @@ fun SettingsScreen(
     state: SettingsUiState,
     notificationsEnabled: Boolean,
     onBack: () -> Unit,
-    onLayoutChanged: (LibraryLayout) -> Unit,
     onThemeModeChanged: (AppThemeMode) -> Unit,
     onMonitoringIntervalChanged: (MonitoringInterval) -> Unit,
     onEnableNotifications: () -> Unit,
@@ -101,27 +96,6 @@ fun SettingsScreen(
             ) {
                 state.error?.let { error ->
                     Text(error, color = MaterialTheme.colorScheme.error)
-                }
-                SettingsPreferenceCard(
-                    title = stringResource(R.string.settings_layout_title),
-                    description = stringResource(R.string.settings_layout_description),
-                ) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = state.libraryLayout == LibraryLayout.LIST,
-                            onClick = { onLayoutChanged(LibraryLayout.LIST) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        ) {
-                            Text(stringResource(R.string.layout_list))
-                        }
-                        SegmentedButton(
-                            selected = state.libraryLayout == LibraryLayout.GRID,
-                            onClick = { onLayoutChanged(LibraryLayout.GRID) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        ) {
-                            Text(stringResource(R.string.layout_grid))
-                        }
-                    }
                 }
                 SettingsPreferenceCard(
                     title = stringResource(R.string.settings_theme_title),
@@ -167,6 +141,14 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_app_update_title),
                     description = stringResource(R.string.settings_app_update_description),
                 ) {
+                    Text(
+                        text = stringResource(
+                            R.string.settings_app_version,
+                            state.appVersionName,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     when {
                         state.isAppUpdateChecking -> {
                             Row(
@@ -311,34 +293,6 @@ fun SettingsScreen(
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text(
-                    text = stringResource(R.string.settings_language_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_language_follow_system),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_local_storage),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text(
-                    text = stringResource(R.string.settings_notifications_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(
-                        if (notificationsEnabled) R.string.settings_notifications_enabled
-                        else R.string.settings_notifications_disabled,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_notification_permission_help),
-                    style = MaterialTheme.typography.bodySmall,
-                )
                 Button(
                     onClick = onEnableNotifications,
                     modifier = Modifier.fillMaxWidth(),

@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.data.backup
 
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
+import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
@@ -22,6 +23,7 @@ object MangaBackupJsonCodec {
             .put("format", FORMAT_NAME)
             .put("formatVersion", snapshot.formatVersion)
             .put("exportedAtEpochMillis", snapshot.exportedAtEpochMillis)
+            .put("libraryLayout", snapshot.libraryLayout.name)
             .put(
                 "mangas",
                 JSONArray().apply {
@@ -55,8 +57,17 @@ object MangaBackupJsonCodec {
             "The selected file is not a Manga Tracker backup."
         }
         val formatVersion = root.getInt("formatVersion")
-        require(formatVersion == MangaBackupSnapshot.CURRENT_FORMAT_VERSION) {
+        require(formatVersion in 1..MangaBackupSnapshot.CURRENT_FORMAT_VERSION) {
             "The backup format version is not supported."
+        }
+        val libraryLayout = if (root.has("libraryLayout") && !root.isNull("libraryLayout")) {
+            try {
+                LibraryLayout.valueOf(root.getString("libraryLayout"))
+            } catch (_: IllegalArgumentException) {
+                LibraryLayout.LIST
+            }
+        } else {
+            LibraryLayout.LIST
         }
         val snapshot = MangaBackupSnapshot(
             exportedAtEpochMillis = root.requiredLong("exportedAtEpochMillis"),
@@ -82,7 +93,8 @@ object MangaBackupJsonCodec {
             siteConfigurations = root.requiredArray("siteConfigurations").mapObjects {
                 it.toSiteConfiguration()
             },
-            formatVersion = formatVersion,
+            libraryLayout = libraryLayout,
+            formatVersion = MangaBackupSnapshot.CURRENT_FORMAT_VERSION,
         )
         validate(snapshot)
         return snapshot

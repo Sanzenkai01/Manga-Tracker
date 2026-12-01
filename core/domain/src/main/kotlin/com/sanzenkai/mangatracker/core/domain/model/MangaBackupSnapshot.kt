@@ -4,10 +4,11 @@ data class MangaBackupSnapshot(
     val exportedAtEpochMillis: Long,
     val mangas: List<MangaBackupEntry>,
     val siteConfigurations: List<SiteConfiguration>,
+    val libraryLayout: LibraryLayout = LibraryLayout.LIST,
     val formatVersion: Int = CURRENT_FORMAT_VERSION,
 ) {
     companion object {
-        const val CURRENT_FORMAT_VERSION = 1
+        const val CURRENT_FORMAT_VERSION = 2
     }
 }
 

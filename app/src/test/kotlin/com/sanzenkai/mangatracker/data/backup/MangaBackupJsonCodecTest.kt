@@ -2,6 +2,7 @@ package com.sanzenkai.mangatracker.data.backup
 
 import android.app.Application
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
+import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
@@ -27,6 +28,7 @@ class MangaBackupJsonCodecTest {
     fun encodedBackupIncludesLibraryProgressAndSavedConfiguration() {
         val backup = MangaBackupSnapshot(
             exportedAtEpochMillis = 100L,
+            libraryLayout = LibraryLayout.GRID,
             mangas = listOf(
                 MangaBackupEntry(
                     manga = Manga(
@@ -105,6 +107,7 @@ class MangaBackupJsonCodecTest {
 
         assertEquals(MangaBackupSnapshot.CURRENT_FORMAT_VERSION, json.getInt("formatVersion"))
         assertEquals(100L, json.getLong("exportedAtEpochMillis"))
+        assertEquals("GRID", json.getString("libraryLayout"))
         assertTrue(mangaEntry.getJSONObject("manga").isNull("originalCoverUrl"))
         assertTrue(chapter.getBoolean("isRead"))
         assertEquals("READ", mangaEntry.getJSONArray("readingHistory").getJSONObject(0).getString("action"))
@@ -166,6 +169,21 @@ class MangaBackupJsonCodecTest {
         assertThrows(IllegalArgumentException::class.java) {
             MangaBackupJsonCodec.decode(MangaBackupJsonCodec.encode(backup))
         }
+    }
+
+    @Test
+    fun decodeAcceptsLegacyVersionOneAndDefaultsToListLayout() {
+        val json = JSONObject()
+            .put("format", "com.sanzenkai.mangatracker.backup")
+            .put("formatVersion", 1)
+            .put("exportedAtEpochMillis", 100L)
+            .put("mangas", JSONArray())
+            .put("siteConfigurations", JSONArray())
+
+        val snapshot = MangaBackupJsonCodec.decode(json.toString())
+
+        assertEquals(LibraryLayout.LIST, snapshot.libraryLayout)
+        assertEquals(MangaBackupSnapshot.CURRENT_FORMAT_VERSION, snapshot.formatVersion)
     }
 
     @Test

@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AppContainer(context: Context) {
+    private val appVersionName =
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.1.0"
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dataContainer = DataContainer(context)
     private val discoveryEngine = SiteDiscoveryEngine(ParserRegistry(MangaSiteParsers.default()))
@@ -58,10 +60,12 @@ class AppContainer(context: Context) {
     private val mangaBackupExporter: MangaBackupExporter = JsonMangaBackupExporter(
         mangaRepository = mangaRepository,
         contentResolver = context.contentResolver,
+        libraryPreferencesRepository = libraryPreferencesRepository,
     )
     private val mangaBackupImporter: MangaBackupImporter = JsonMangaBackupImporter(
         mangaRepository = mangaRepository,
         contentResolver = context.contentResolver,
+        libraryPreferencesRepository = libraryPreferencesRepository,
     )
     val monitoringScheduler: MonitoringScheduler = WorkManagerMonitoringScheduler(context)
     val chapterNotificationPublisher = ChapterNotificationManager(context)
@@ -98,6 +102,7 @@ class AppContainer(context: Context) {
             mangaBackupImporter,
             monitoringScheduler,
             GitHubAppUpdater(context),
+            appVersionName,
         )
 
     fun mangaDetailViewModelFactory(mangaId: String): ViewModelProvider.Factory =
@@ -165,6 +170,7 @@ private class SettingsViewModelFactory(
     private val mangaBackupImporter: MangaBackupImporter,
     private val monitoringScheduler: MonitoringScheduler,
     private val appUpdater: AppUpdater,
+    private val appVersionName: String,
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(SettingsViewModel::class.java)) {
@@ -175,6 +181,7 @@ private class SettingsViewModelFactory(
                 mangaBackupImporter,
                 monitoringScheduler,
                 appUpdater,
+                appVersionName,
             ) as T
         }
         throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")

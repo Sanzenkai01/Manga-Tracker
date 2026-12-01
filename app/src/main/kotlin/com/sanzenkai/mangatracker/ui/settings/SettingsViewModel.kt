@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 class SettingsViewModel(
     private val preferencesRepository: LibraryPreferencesRepository,
@@ -34,6 +35,7 @@ class SettingsViewModel(
     private val mangaBackupImporter: MangaBackupImporter,
     private val monitoringScheduler: MonitoringScheduler = NoOpMonitoringScheduler,
     private val appUpdater: AppUpdater = NoOpAppUpdater,
+    private val appVersionName: String = "0.1.0",
 ) : ViewModel() {
     private val actionError = MutableStateFlow<String?>(null)
     private val backupState = MutableStateFlow(BackupUiState())
@@ -72,6 +74,7 @@ class SettingsViewModel(
                 appUpdateDownloadedFile = appUpdate.downloadedFile,
                 appUpdateMessage = appUpdate.message,
                 isAppUpdateError = appUpdate.isError,
+                appVersionName = appVersionName,
             )
         }
         .catch { error ->
@@ -146,18 +149,19 @@ class SettingsViewModel(
         if (appUpdateState.value.isChecking || appUpdateState.value.isDownloading) return
         appUpdateState.value = AppUpdateUiState(isChecking = true)
         viewModelScope.launch {
-            try {
+            val startedAt = System.currentTimeMillis()
+            val nextState = try {
                 when (val result = appUpdater.check()) {
-                    is AppUpdateCheckResult.Available -> appUpdateState.value =
+                    is AppUpdateCheckResult.Available ->
                         AppUpdateUiState(update = result.update)
-                    AppUpdateCheckResult.UpToDate -> appUpdateState.value =
+                    AppUpdateCheckResult.UpToDate ->
                         AppUpdateUiState(
                             message = localizedMessage(
                                 english = "Manga Tracker is up to date.",
                                 portugueseBrazilian = "O Manga Tracker está atualizado.",
                             ),
                         )
-                    AppUpdateCheckResult.RateLimited -> appUpdateState.value =
+                    AppUpdateCheckResult.RateLimited ->
                         AppUpdateUiState(
                             message = localizedMessage(
                                 english = "GitHub update checks are temporarily limited. Try again later.",
@@ -165,11 +169,11 @@ class SettingsViewModel(
                             ),
                             isError = true,
                         )
-                    is AppUpdateCheckResult.Error -> appUpdateState.value =
+                    is AppUpdateCheckResult.Error ->
                         AppUpdateUiState(message = result.message, isError = true)
                 }
             } catch (_: IOException) {
-                appUpdateState.value = AppUpdateUiState(
+                AppUpdateUiState(
                     message = localizedMessage(
                         english = "The update could not be checked.",
                         portugueseBrazilian = "Não foi possível verificar a atualização.",
@@ -177,7 +181,7 @@ class SettingsViewModel(
                     isError = true,
                 )
             } catch (_: JSONException) {
-                appUpdateState.value = AppUpdateUiState(
+                AppUpdateUiState(
                     message = localizedMessage(
                         english = "GitHub returned an invalid update response.",
                         portugueseBrazilian = "O GitHub retornou uma resposta de atualização inválida.",
@@ -185,7 +189,7 @@ class SettingsViewModel(
                     isError = true,
                 )
             } catch (_: IllegalArgumentException) {
-                appUpdateState.value = AppUpdateUiState(
+                AppUpdateUiState(
                     message = localizedMessage(
                         english = "GitHub returned an unsupported update.",
                         portugueseBrazilian = "O GitHub retornou uma atualização incompatível.",
@@ -193,7 +197,14 @@ class SettingsViewModel(
                     isError = true,
                 )
             }
+            val elapsed = System.currentTimeMillis() - startedAt
+            delay((MIN_APP_UPDATE_CHECK_DISPLAY_MILLIS - elapsed).coerceAtLeast(0L))
+            appUpdateState.value = nextState
         }
+    }
+
+    private companion object {
+        const val MIN_APP_UPDATE_CHECK_DISPLAY_MILLIS = 800L
     }
 
     fun downloadAppUpdate(update: AppUpdate) {

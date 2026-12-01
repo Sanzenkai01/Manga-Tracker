@@ -2,6 +2,28 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-11-30 — Versão de teste 0.1.2
+
+### Alterações
+
+- Incrementado `versionCode` para 3 e `versionName` para `0.1.2`.
+- Incluídas a versão atual nas Configurações, backup de visualização da biblioteca e melhoria da checagem automática na abertura.
+- A release de teste usa os assets `manga-tracker.apk` e `manga-tracker.apk.sha256`.
+
+## 2026-11-30 — Ajustando Configurações e backup
+
+### Alterações
+
+- Adicionada a versão atual do aplicativo ao card de atualização nas Configurações.
+- A checagem automática de atualização mantém o estado ativo por pelo menos 800 ms, permitindo que "Checando Atualizações" apareça abaixo do ícone durante a abertura.
+- Removida a opção duplicada de visualização da biblioteca das Configurações.
+- Removidos os textos explicativos finais de idioma e notificações, mantendo apenas as ações úteis.
+- O backup passou para o formato v2 e salva/restaura `LIST` ou `GRID`; backups v1 continuam aceitos e usam `LIST` como padrão.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :core:data:testDebugUnitTest :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` — **BUILD SUCCESSFUL**.
+
 ## 2026-11-30 — Versão de teste 0.1.1
 
 ### Alterações
