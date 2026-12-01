@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Manga Tracker</string>
     <string name="opening_animation_content_description">Manga Tracker opening animation</string>
+    <string name="opening_checking_updates">Checking for updates…</string>
     <string name="library_title">My library</string>
     <string name="library_empty_title">Your library is empty</string>
     <string name="library_empty_body">Manga you add will appear here.</string>

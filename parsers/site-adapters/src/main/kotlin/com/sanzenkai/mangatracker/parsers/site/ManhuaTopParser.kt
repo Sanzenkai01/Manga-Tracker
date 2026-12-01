@@ -105,13 +105,15 @@ class ManhuaTopParser : SiteParser {
         val mangaId = items.optJSONObject(0)?.readString("mangaId")
         val hasMore = root.optBoolean("hasMore", true)
         val total = root.opt("total") as? Number
+        val declaredTotal = total?.toInt() ?: 0
         val currentChapter = requestedChapter?.let { requested ->
             chapters.firstOrNull { it.url == requested.url }
         } ?: chapters.first()
         val parsedPage = basePage.copy(
             currentChapter = currentChapter,
             chapters = chapters,
-            isChapterListComplete = !hasMore,
+            isChapterListComplete =
+                !hasMore && (declaredTotal <= 0 || chapters.size >= declaredTotal),
             isLatestChapterKnown = true,
             metadata = basePage.metadata + buildMap {
                 mangaId?.let { put("manhuatop:manga_id", it) }
@@ -261,7 +263,7 @@ class ManhuaTopParser : SiteParser {
     companion object {
         const val CHAPTERS_RESPONSE_KEY = "manhuatop:chapters"
         const val CHAPTERS_FAILURE_KEY = "manhuatop:chapters_error"
-        const val MAX_CHAPTERS_PER_RESPONSE = 50
+        const val MAX_CHAPTERS_PER_RESPONSE = 1000
 
         private val SUPPORTED_HOSTS = setOf("manhuatop.org", "www.manhuatop.org")
         private val COVER_HOSTS = setOf("cache.manhuatop.org", "manhuatop.org", "www.manhuatop.org")

@@ -6,8 +6,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +43,7 @@ import kotlinx.coroutines.selects.select
 @Composable
 fun OpeningAnimation(
     skipEntrance: Boolean,
+    checkingUpdates: Boolean,
     onStarted: () -> Unit,
     onFinished: () -> Unit,
 ) {
@@ -100,17 +106,26 @@ fun OpeningAnimation(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher),
-            contentDescription = stringResource(R.string.opening_animation_content_description),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(192.dp)
-                .graphicsLayer {
-                    alpha = iconAlpha.value
-                    scaleX = iconScale.value
-                    scaleY = iconScale.value
-                },
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                painter = painterResource(R.drawable.ic_launcher),
+                contentDescription = stringResource(R.string.opening_animation_content_description),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(192.dp)
+                    .graphicsLayer {
+                        alpha = iconAlpha.value
+                        scaleX = iconScale.value
+                        scaleY = iconScale.value
+                    },
+            )
+            if (checkingUpdates) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.opening_checking_updates),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
     }
 }

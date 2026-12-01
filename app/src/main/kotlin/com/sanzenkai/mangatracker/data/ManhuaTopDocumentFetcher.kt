@@ -11,6 +11,9 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 class ManhuaTopDocumentFetcher(
     private val htmlFetcher: HtmlDocumentFetcher,
@@ -30,24 +33,89 @@ class ManhuaTopDocumentFetcher(
             return htmlFetcher.fetch(rawUrl)
         }
 
-        val path = "/manhua/${route.slug}/?tab=chapters&chapter_page=1&chapter_order=desc"
-        val encodedPath = URLEncoder.encode(path, StandardCharsets.UTF_8.name()).replace("+", "%20")
-        val requestUrl =
-            "https://manhuatop.org/api/reader?resource=chapters&path=$encodedPath"
-        return when (val result = jsonFetcher.fetch(requestUrl)) {
-            is JsonFetchResult.Success -> HtmlFetchResult.Success(
-                document.withSupplementalData(
-                    requestedUrl = rawUrl,
-                    values = mapOf(ManhuaTopParser.CHAPTERS_RESPONSE_KEY to result.json),
-                ),
-            )
-            is JsonFetchResult.Failure -> HtmlFetchResult.Success(
-                document.withSupplementalData(
-                    requestedUrl = rawUrl,
-                    values = mapOf(ManhuaTopParser.CHAPTERS_FAILURE_KEY to result.reason),
-                ),
-            )
+        val mergedItems = JSONArray()
+        var total = 0
+        var reachedLastPage = false
+        for (page in 1..MAX_CHAPTER_PAGES) {
+            val path =
+                "/manhua/${route.slug}/?tab=chapters&chapter_page=$page&chapter_order=desc"
+            val encodedPath =
+                URLEncoder.encode(path, StandardCharsets.UTF_8.name()).replace("+", "%20")
+            val requestUrl =
+                "https://manhuatop.org/api/reader?resource=chapters&path=$encodedPath"
+            when (val result = jsonFetcher.fetch(requestUrl)) {
+                is JsonFetchResult.Success -> {
+                    val root = try {
+                        JSONObject(result.json)
+                    } catch (_: JSONException) {
+                        return HtmlFetchResult.Success(
+                            document.withSupplementalData(
+                                requestedUrl = rawUrl,
+                                values = mapOf(
+                                    ManhuaTopParser.CHAPTERS_FAILURE_KEY to
+                                        "The public chapter endpoint returned invalid JSON.",
+                                ),
+                            ),
+                        )
+                    }
+                    val items = root.optJSONArray("items")
+                        ?: return HtmlFetchResult.Success(
+                            document.withSupplementalData(
+                                requestedUrl = rawUrl,
+                                values = mapOf(
+                                    ManhuaTopParser.CHAPTERS_FAILURE_KEY to
+                                        "The public chapter endpoint returned no chapter list.",
+                                ),
+                            ),
+                        )
+                    if (root.optInt("page", page) != page ||
+                        items.length() > CHAPTERS_PER_PAGE
+                    ) {
+                        return HtmlFetchResult.Success(
+                            document.withSupplementalData(
+                                requestedUrl = rawUrl,
+                                values = mapOf(
+                                    ManhuaTopParser.CHAPTERS_FAILURE_KEY to
+                                        "The public chapter endpoint returned an invalid page.",
+                                ),
+                            ),
+                        )
+                    }
+                    for (index in 0 until items.length()) {
+                        mergedItems.put(items.get(index))
+                    }
+                    if (root.optInt("total", 0) > 0) {
+                        total = root.optInt("total")
+                    }
+                    val hasMore = root.optBoolean("hasMore", false)
+                    if (!hasMore) {
+                        reachedLastPage = true
+                        break
+                    }
+                }
+                is JsonFetchResult.Failure -> return HtmlFetchResult.Success(
+                    document.withSupplementalData(
+                        requestedUrl = rawUrl,
+                        values = mapOf(
+                            ManhuaTopParser.CHAPTERS_FAILURE_KEY to result.reason,
+                        ),
+                    ),
+                )
+            }
         }
+        val hasMore = !reachedLastPage || (total > 0 && mergedItems.length() < total)
+        val combined = JSONObject()
+            .put("items", mergedItems)
+            .put("page", 1)
+            .put("hasMore", hasMore)
+            .put("total", if (total > 0) total else mergedItems.length())
+            .put("order", "desc")
+        return HtmlFetchResult.Success(
+            document.withSupplementalData(
+                requestedUrl = rawUrl,
+                values = mapOf(ManhuaTopParser.CHAPTERS_RESPONSE_KEY to combined.toString()),
+            ),
+        )
     }
 
     private fun ParserDocument.withSupplementalData(
@@ -89,5 +157,7 @@ class ManhuaTopDocumentFetcher(
         val SUPPORTED_HOSTS = setOf("manhuatop.org", "www.manhuatop.org")
         val SERIES_PATTERN = Regex("""(?i)^/manhua/([a-z0-9-]+)/?$""")
         val CHAPTER_PATTERN = Regex("""(?i)^/manhua/([a-z0-9-]+)/chapter-[a-z0-9.-]+/?$""")
+        const val CHAPTERS_PER_PAGE = 50
+        const val MAX_CHAPTER_PAGES = 20
     }
 }

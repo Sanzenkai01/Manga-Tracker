@@ -2,6 +2,28 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-11-30 — Versão de teste 0.1.1
+
+### Alterações
+
+- Incrementado `versionCode` para 2 e `versionName` para `0.1.1`.
+- Esta versão publica a correção da paginação do ManhuaTop e o texto "Checando Atualizações" na abertura.
+- A release de teste usa o APK debug assinado pela chave local de debug e os assets padronizados `manga-tracker.apk` / `manga-tracker.apk.sha256`.
+
+## 2026-11-30 — Corrigindo paginação e abertura do app
+
+### Alterações
+
+- O fetcher do ManhuaTop agora segue todas as páginas públicas em lotes de até 50 capítulos, até `hasMore=false` ou o limite seguro de 20 páginas.
+- Falha em qualquer página interrompe a leitura completa, em vez de tratar uma janela parcial como uma lista confirmada.
+- O parser aceita até 1000 capítulos por resposta combinada e usa a URL/chapter atual como linha de base quando esse capítulo está presente no conjunto completo.
+- A animação de abertura mostra abaixo do ícone a frase localizada "Checando Atualizações" enquanto a verificação automática do GitHub está ativa.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` — **BUILD SUCCESSFUL**.
+- Foram adicionados testes de paginação com duas páginas e seleção do capítulo 173 dentro da janela completa.
+
 ## 2026-11-30 — Padronizando tags e releases do autoupdater
 
 ### Alterações

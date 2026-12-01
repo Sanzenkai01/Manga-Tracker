@@ -57,6 +57,40 @@ class ManhuaTopParserTest {
         )
     }
 
+    @Test
+    fun usesChapter173WhenItIsPresentInTheFetchedWindow() {
+        val response = """
+            {
+              "items": [
+                {"id":"995005","mangaId":"72425","slug":"chapter-350","title":"Chapter 350","date":"2026-11-27T14:01:29Z","path":"/manhua/overgeared-org/chapter-350/"},
+                {"id":"995004","mangaId":"72425","slug":"chapter-349","title":"Chapter 349","date":"2026-11-20T14:01:15Z","path":"/manhua/overgeared-org/chapter-349/"},
+                {"id":"900173","mangaId":"72425","slug":"chapter-173","title":"Chapter 173","date":"2025-01-01T00:00:00Z","path":"/manhua/overgeared-org/chapter-173/"}
+              ],
+              "page":1,
+              "hasMore":false,
+              "total":363,
+              "order":"desc"
+            }
+        """.trimIndent()
+        val result = ManhuaTopParser().parse(
+            ParserDocument(
+                pageUrl = "https://manhuatop.org/manhua/overgeared-org/",
+                contentType = "text/html",
+                html = fixture("fixtures/manhuatop-series.html"),
+                requestedUrl =
+                    "https://manhuatop.org/manhua/overgeared-org/chapter-173/",
+                supplementalData = mapOf(
+                    ManhuaTopParser.CHAPTERS_RESPONSE_KEY to response,
+                ),
+            ),
+        )
+
+        assertTrue(result is SiteParseResult.Success)
+        val page = (result as SiteParseResult.Success).page
+        assertEquals("Chapter 173", page.currentChapter?.label)
+        assertTrue(page.chapters.any { it.label == "Chapter 173" })
+    }
+
     private fun document(
         pageUrl: String = "https://manhuatop.org/manhua/overgeared-org/",
         requestedUrl: String = pageUrl,

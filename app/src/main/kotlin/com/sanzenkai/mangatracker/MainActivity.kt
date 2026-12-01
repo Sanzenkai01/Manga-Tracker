@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
                     if (openingAnimationState != OPENING_FINISHED) {
                         OpeningAnimation(
                             skipEntrance = openingAnimationState == OPENING_RUNNING,
+                            checkingUpdates = settingsState.value.isAppUpdateChecking,
                             onStarted = {
                                 if (openingAnimationState == OPENING_NOT_STARTED) {
                                     openingAnimationState = OPENING_RUNNING
