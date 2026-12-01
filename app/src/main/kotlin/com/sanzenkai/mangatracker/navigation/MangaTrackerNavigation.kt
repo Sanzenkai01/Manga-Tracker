@@ -41,6 +41,7 @@ import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
 import com.sanzenkai.mangatracker.ui.settings.SettingsScreen
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.update.AppUpdateInstaller
+import com.sanzenkai.mangatracker.update.AppUpdateInstallResult
 
 private const val LIBRARY_ROUTE = "library"
 private const val SITE_DISCOVERY_ROUTE = "site-discovery"
@@ -189,7 +190,23 @@ fun MangaTrackerNavigation(
                 },
                 onInstallAppUpdate = { file ->
                     try {
-                        AppUpdateInstaller.install(context, file)
+                        when (AppUpdateInstaller.install(context, file)) {
+                            AppUpdateInstallResult.INSTALL_REQUESTED -> Unit
+                            AppUpdateInstallResult.UNKNOWN_SOURCES_SETTINGS_OPENED ->
+                                android.widget.Toast.makeText(
+                                    context,
+                                    context.getString(
+                                        R.string.app_update_unknown_sources_permission,
+                                    ),
+                                    android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                        }
+                    } catch (_: ActivityNotFoundException) {
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.app_update_install_error),
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
                     } catch (_: IOException) {
                         android.widget.Toast.makeText(
                             context,

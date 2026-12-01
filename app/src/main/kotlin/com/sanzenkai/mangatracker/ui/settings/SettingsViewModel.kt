@@ -200,6 +200,9 @@ class SettingsViewModel(
             val elapsed = System.currentTimeMillis() - startedAt
             delay((MIN_APP_UPDATE_CHECK_DISPLAY_MILLIS - elapsed).coerceAtLeast(0L))
             appUpdateState.value = nextState
+            if (nextState.update != null) {
+                downloadAppUpdate(nextState.update)
+            }
         }
     }
 

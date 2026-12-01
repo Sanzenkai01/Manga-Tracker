@@ -1,21 +1,24 @@
 package com.sanzenkai.mangatracker
 
 import android.os.Bundle
-import android.os.SystemClock
 import android.provider.Settings
 import android.content.Intent
+import android.content.ActivityNotFoundException
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
+import android.util.Log
+import java.io.IOException
+import android.widget.Toast
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.sanzenkai.mangatracker.navigation.MangaTrackerNavigation
@@ -23,18 +26,12 @@ import com.sanzenkai.mangatracker.ui.opening.OpeningAnimation
 import com.sanzenkai.mangatracker.ui.opening.shouldShowOpeningAnimation
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.ui.theme.MangaTrackerTheme
+import com.sanzenkai.mangatracker.update.AppUpdateInstaller
+import com.sanzenkai.mangatracker.update.AppUpdateInstallResult
 
 class MainActivity : ComponentActivity() {
-    private var themePreferenceLoaded = false
-    private var splashStartedAtMillis = 0L
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
-        splashStartedAtMillis = SystemClock.uptimeMillis()
-        splashScreen.setKeepOnScreenCondition {
-            !themePreferenceLoaded &&
-                SystemClock.uptimeMillis() - splashStartedAtMillis < MAX_THEME_LOAD_WAIT_MILLIS
-        }
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -55,9 +52,47 @@ class MainActivity : ComponentActivity() {
                 factory = container.settingsViewModelFactory,
             )
             val settingsState = settingsViewModel.uiState.collectAsStateWithLifecycle()
-            SideEffect {
-                if (settingsState.value.isThemePreferenceLoaded) {
-                    themePreferenceLoaded = true
+            LaunchedEffect(settingsState.value.appUpdateDownloadedFile) {
+                settingsState.value.appUpdateDownloadedFile?.let { apk ->
+                    try {
+                        when (AppUpdateInstaller.install(applicationContext, apk)) {
+                            AppUpdateInstallResult.INSTALL_REQUESTED -> Unit
+                            AppUpdateInstallResult.UNKNOWN_SOURCES_SETTINGS_OPENED ->
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    R.string.app_update_unknown_sources_permission,
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                        }
+                    } catch (error: ActivityNotFoundException) {
+                        Log.w(TAG, "Could not open the Android update installer.", error)
+                        Toast.makeText(
+                            this@MainActivity,
+                            R.string.app_update_install_error,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    } catch (_: IOException) {
+                        Log.w(TAG, "Could not open the Android update installer.")
+                        Toast.makeText(
+                            this@MainActivity,
+                            R.string.app_update_install_error,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    } catch (_: SecurityException) {
+                        Log.w(TAG, "Could not open the Android update installer.")
+                        Toast.makeText(
+                            this@MainActivity,
+                            R.string.app_update_install_error,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    } catch (_: IllegalStateException) {
+                        Log.w(TAG, "Could not open the Android update installer.")
+                        Toast.makeText(
+                            this@MainActivity,
+                            R.string.app_update_install_error,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             }
             MangaTrackerTheme(themeMode = settingsState.value.themeMode) {
@@ -71,7 +106,9 @@ class MainActivity : ComponentActivity() {
                     if (openingAnimationState != OPENING_FINISHED) {
                         OpeningAnimation(
                             skipEntrance = openingAnimationState == OPENING_RUNNING,
-                            checkingUpdates = settingsState.value.isAppUpdateChecking,
+                            checkingUpdates = openingAnimationState != OPENING_FINISHED ||
+                                settingsState.value.isAppUpdateChecking ||
+                                settingsState.value.isAppUpdateDownloading,
                             onStarted = {
                                 if (openingAnimationState == OPENING_NOT_STARTED) {
                                     openingAnimationState = OPENING_RUNNING
@@ -86,7 +123,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val MAX_THEME_LOAD_WAIT_MILLIS = 600L
+        const val TAG = "MangaTrackerUpdate"
         const val OPENING_NOT_STARTED = 0
         const val OPENING_RUNNING = 1
         const val OPENING_FINISHED = 2

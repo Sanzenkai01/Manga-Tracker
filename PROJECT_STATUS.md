@@ -4,11 +4,17 @@
 
 **Release convention (2026-12-01):** Agent and release instructions now require SemVer, matching `vX.Y.Z` tags, signed `manga-tracker.apk`, lowercase `manga-tracker.apk.sha256`, and verified tests/builds before publication. This is repository policy, not evidence that signing credentials or a GitHub Release currently exist.
 
+**Update installation flow (2026-11-30):** The PackageInstaller receiver now opens Android's user-confirmation screen, and missing permission to install updates opens the relevant Android settings with a retry message. The Settings copy is simplified in English and pt-BR. The `0.1.2` version is unchanged; unit tests, debug lint, and debug assembly passed. Actual installation and confirmation remain unverified on a device/emulator.
+
+**Opening animation update (2026-11-30):** Removed the extra native splash hold and the Compose icon's size expansion. The opening overlay now keeps the checking label visible and bounces the icon with a spring while the overlay is active. The app remains at `0.1.2`; tests, lint, and debug assembly passed. Device-level visual validation remains pending.
+
 **ManhuaTop pagination (2026-11-30):** The public reader API is now fetched across all bounded pages instead of stopping at page 1. Chapter 173 is matched as the registration baseline when present in the combined window, and the opening overlay shows localized update-check status while GitHub updates are being checked.
 
 **Settings and backup (2026-11-30):** Settings shows the installed app version, no longer duplicates library layout controls or explanatory language/notification paragraphs, and keeps the opening update-check label visible while the check is running. Backup format v2 persists LIST/GRID and imports legacy v1 safely as LIST.
 
-**Opening animation (2026-11-17):** System splash and a Compose icon overlay are implemented for cold launcher starts when system animations are enabled; notification launches and recreated activities do not restart the entrance. The splash waits for the persisted theme preference up to 600 ms to avoid a light frame before a dark app theme. `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` passed (72 JVM tests, no failures). No Android device/emulator was connected, so visual validation on Android 8–11 and 12+ remains unverified.
+**Automatic update fix (2026-11-30):** The opening status is white and update checks keep a minimum 800 ms visible state. When a newer release is detected, the app now starts downloading automatically and hands the completed APK to Android Package Installer. These fixes remain in app version `0.1.2`; no version bump or replacement release was performed by this change.
+
+**Opening animation (2026-11-17):** System splash and a Compose icon overlay are implemented for cold launcher starts when system animations are enabled; notification launches and recreated activities do not restart the entrance. The native splash now releases on the first app frame rather than waiting up to 600 ms for the persisted theme preference. Device-level visual behavior remains unverified.
 
 **Large cover images (2026-11-16):** Two Império da Britannia PNG covers were verified to return HTTP 200 with sizes of 12.3 MB and 18.0 MB; the app's image client previously rejected responses above 2 MiB. Image loading now streams responses within a 20 MiB cap and allows longer transfer timeouts. Core data tests, app lint, and debug assembly passed; rendering on the user's device remains unverified.
 

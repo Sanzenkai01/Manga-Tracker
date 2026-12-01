@@ -9,6 +9,10 @@ import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepos
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
+import com.sanzenkai.mangatracker.update.AppUpdate
+import com.sanzenkai.mangatracker.update.AppUpdateCheckResult
+import com.sanzenkai.mangatracker.update.AppUpdateDownloadProgress
+import com.sanzenkai.mangatracker.update.AppUpdater
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +41,32 @@ import org.robolectric.annotation.Config
 class SettingsViewModelTest {
     @get:Rule
     val mainDispatcherRule = SettingsMainDispatcherRule()
+
+    @Test
+    fun availableUpdateIsDownloadedAutomatically() = runTest {
+        val updater = FakeAppUpdater()
+        val viewModel = SettingsViewModel(
+            FakeLibraryPreferencesRepository(),
+            FakeMangaBackupExporter(),
+            FakeMangaBackupImporter(),
+            appUpdater = updater,
+        )
+        val viewModelStore = ViewModelStore().apply { put("settings", viewModel) }
+        var collection: Job? = null
+        try {
+            collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect()
+            }
+            advanceUntilIdle()
+
+            assertEquals(true, updater.downloadCalled)
+            assertEquals(false, viewModel.uiState.value.isAppUpdateDownloading)
+            assertEquals(true, viewModel.uiState.value.appUpdateDownloadedFile != null)
+        } finally {
+            collection?.cancel()
+            viewModelStore.clear()
+        }
+    }
 
     @Test
     fun selectedThemeIsPersistedAndPublishedInUiState() = runTest {
@@ -270,6 +300,36 @@ class SettingsViewModelTest {
         override suspend fun importBackup(source: Uri) {
             this.source = source
             failure?.let { throw it }
+        }
+    }
+
+    private class FakeAppUpdater : AppUpdater {
+        var downloadCalled = false
+
+        override suspend fun check(): AppUpdateCheckResult =
+            AppUpdateCheckResult.Available(
+                AppUpdate(
+                    versionName = "0.1.3",
+                    publishedAt = null,
+                    notes = "Test update",
+                    apkUrl = "https://github.com/Sanzenkai01/Manga-Tracker/releases/download/v0.1.3/manga-tracker.apk",
+                    checksumUrl = "https://github.com/Sanzenkai01/Manga-Tracker/releases/download/v0.1.3/manga-tracker.apk.sha256",
+                ),
+            )
+
+        override suspend fun download(
+            update: AppUpdate,
+            onProgress: (AppUpdateDownloadProgress) -> Unit,
+        ): java.io.File {
+            downloadCalled = true
+            onProgress(
+                AppUpdateDownloadProgress(
+                    downloadedBytes = 100L,
+                    totalBytes = 100L,
+                    speedBytesPerSecond = 100L,
+                ),
+            )
+            return java.io.File.createTempFile("manga-tracker-test", ".apk")
         }
     }
 

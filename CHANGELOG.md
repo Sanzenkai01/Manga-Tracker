@@ -2,6 +2,49 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-11-30 — Unificando a animação de abertura
+
+### Alterações
+
+- Removido o tempo de espera adicional da splash nativa para que a abertura Compose comece sem a pausa prolongada do ícone menor.
+- A sobreposição de abertura usa um único tamanho de ícone, mantém “Checando Atualizações” visível durante a abertura e aplica um salto com efeito de mola.
+- A animação continua pulável por toque e a versão permanece `0.1.2`.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` — **BUILD SUCCESSFUL**.
+- A aparência final ainda não foi conferida em dispositivo/emulador.
+
+## 2026-11-30 — Corrigindo a instalação manual da atualização
+
+### Alterações
+
+- As Configurações agora usam mensagens simples para a busca e instalação de atualizações, em português e inglês.
+- O instalador abre a confirmação do Android quando o sistema solicita ação do usuário.
+- Quando a permissão para instalar atualizações estiver desativada, o app abre as configurações correspondentes e orienta a pessoa a tentar novamente.
+- Falhas de instalação são comunicadas e sessões que não chegaram ao envio são abandonadas.
+- A versão do app permanece em `0.1.2`; nenhuma release foi publicada por esta alteração.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.update.UpdateInstallReceiverTest`.
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` — **BUILD SUCCESSFUL**.
+- A instalação real e a confirmação do Android ainda precisam ser verificadas em um dispositivo/emulador.
+
+## 2026-11-30 — Corrigindo atualização automática da versão 0.1.2
+
+### Alterações
+
+- O texto da abertura foi definido como branco.
+- Ao encontrar uma atualização disponível, o app agora inicia o download automaticamente em vez de aguardar apenas a ação manual nas Configurações.
+- Ao concluir o download, o app abre o Android Package Installer automaticamente.
+- A checagem continua visível durante o estado de instalação e a versão permanece em `0.1.2`.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` — **BUILD SUCCESSFUL**.
+- Adicionado teste de ViewModel que confirma início automático do download quando a resposta contém uma release disponível.
+
 ## 2026-11-30 — Versão de teste 0.1.2
 
 ### Alterações

@@ -22,11 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,8 +49,8 @@ fun OpeningAnimation(
     onStarted: () -> Unit,
     onFinished: () -> Unit,
 ) {
-    val iconAlpha = remember { Animatable(if (skipEntrance) 1f else 0f) }
-    val iconScale = remember { Animatable(if (skipEntrance) 1f else 0.85f) }
+    val iconOffsetY = remember { Animatable(0f) }
+    val density = LocalDensity.current.density
     val overlayAlpha = remember { Animatable(1f) }
     var skipRequested by remember { mutableStateOf(false) }
     var isExiting by remember { mutableStateOf(false) }
@@ -57,21 +59,7 @@ fun OpeningAnimation(
         onStarted()
         if (!skipEntrance) {
             coroutineScope {
-                val entrance = launch {
-                    coroutineScope {
-                        launch { iconAlpha.animateTo(1f, tween(durationMillis = 300)) }
-                        launch {
-                            iconScale.animateTo(
-                                targetValue = 1f,
-                                animationSpec = spring(
-                                    dampingRatio = 0.9f,
-                                    stiffness = 240f,
-                                ),
-                            )
-                        }
-                    }
-                    delay(400)
-                }
+                val entrance = launch { delay(OPENING_DURATION_MILLIS) }
                 val skipWatcher = async {
                     snapshotFlow { skipRequested }.first { it }
                 }
@@ -87,6 +75,25 @@ fun OpeningAnimation(
         isExiting = true
         overlayAlpha.animateTo(0f, tween(durationMillis = 300))
         onFinished()
+    }
+
+    LaunchedEffect(checkingUpdates, isExiting) {
+        if (checkingUpdates && !isExiting) {
+            while (true) {
+                iconOffsetY.animateTo(
+                    targetValue = -BOING_HEIGHT_DP,
+                    animationSpec = tween(durationMillis = 160),
+                )
+                iconOffsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.3f,
+                        stiffness = 500f,
+                    ),
+                )
+                delay(BOING_INTERVAL_MILLIS)
+            }
+        }
     }
 
     Box(
@@ -112,11 +119,9 @@ fun OpeningAnimation(
                 contentDescription = stringResource(R.string.opening_animation_content_description),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(192.dp)
+                    .size(128.dp)
                     .graphicsLayer {
-                        alpha = iconAlpha.value
-                        scaleX = iconScale.value
-                        scaleY = iconScale.value
+                        translationY = iconOffsetY.value * density
                     },
             )
             if (checkingUpdates) {
@@ -124,8 +129,13 @@ fun OpeningAnimation(
                 Text(
                     text = stringResource(R.string.opening_checking_updates),
                     style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
                 )
             }
         }
     }
 }
+
+private const val OPENING_DURATION_MILLIS = 1_000L
+private const val BOING_INTERVAL_MILLIS = 500L
+private const val BOING_HEIGHT_DP = 20f
