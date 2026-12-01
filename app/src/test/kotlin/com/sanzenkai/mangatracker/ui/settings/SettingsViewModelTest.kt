@@ -1,5 +1,6 @@
 package com.sanzenkai.mangatracker.ui.settings
 
+import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
@@ -37,7 +38,7 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], manifest = Config.NONE)
+@Config(sdk = [28], manifest = Config.NONE, application = Application::class)
 class SettingsViewModelTest {
     @get:Rule
     val mainDispatcherRule = SettingsMainDispatcherRule()
@@ -195,10 +196,15 @@ class SettingsViewModelTest {
         )
         val viewModelStore = ViewModelStore().apply { put("settings", viewModel) }
         val source = Uri.parse("content://backup/source.json")
+        val events = mutableListOf<SettingsEvent>()
         var collection: Job? = null
+        var eventCollection: Job? = null
         try {
             collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
                 viewModel.uiState.collect()
+            }
+            eventCollection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                viewModel.events.collect { event -> events.add(event) }
             }
             advanceUntilIdle()
 
@@ -209,8 +215,10 @@ class SettingsViewModelTest {
             assertEquals(false, viewModel.uiState.value.isBackupInProgress)
             assertEquals(true, viewModel.uiState.value.backupMessage?.contains("merged") == true)
             assertEquals(false, viewModel.uiState.value.isBackupError)
+            assertEquals(listOf(SettingsEvent.BACKUP_IMPORT_SUCCEEDED), events)
         } finally {
             collection?.cancel()
+            eventCollection?.cancel()
             viewModelStore.clear()
         }
     }
@@ -226,10 +234,15 @@ class SettingsViewModelTest {
             importer,
         )
         val viewModelStore = ViewModelStore().apply { put("settings", viewModel) }
+        val events = mutableListOf<SettingsEvent>()
         var collection: Job? = null
+        var eventCollection: Job? = null
         try {
             collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
                 viewModel.uiState.collect()
+            }
+            eventCollection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                viewModel.events.collect { event -> events.add(event) }
             }
             advanceUntilIdle()
 
@@ -239,8 +252,10 @@ class SettingsViewModelTest {
             assertEquals(false, viewModel.uiState.value.isBackupInProgress)
             assertEquals(true, viewModel.uiState.value.isBackupError)
             org.junit.Assert.assertNotNull(viewModel.uiState.value.backupMessage)
+            assertEquals(emptyList<SettingsEvent>(), events)
         } finally {
             collection?.cancel()
+            eventCollection?.cancel()
             viewModelStore.clear()
         }
     }

@@ -126,6 +126,15 @@ private fun MangaDetailsContent(
         item {
             MangaDetailsHeader(manga, chapters, monitoringSettings)
         }
+        if (manga.normalizedDomain in setOf("mangadex.org", "www.mangadex.org")) {
+            item {
+                Text(
+                    text = stringResource(R.string.mangadex_source_credit),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
         if (state.isMonitoringProblem) {
             item {
                 Text(

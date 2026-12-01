@@ -67,12 +67,14 @@ class HiveToonsArticleParser : SiteParser {
 
 object MangaSiteParsers {
     fun default(): Set<SiteParser> = setOf(
+        MangaDexParser(),
         ManhuaTopParser(),
         HiveToonsSeriesParser(),
         HiveToonsArticleParser(),
         ImperioDaBritanniaParser(),
         MairimashitaIrumaKunParser(),
         RoliaScanParser(),
+        WebtoonParser(),
         com.sanzenkai.mangatracker.core.parser.engine.SyndicationFeedParser(),
         com.sanzenkai.mangatracker.core.parser.engine.WordPressStructureParser(),
         com.sanzenkai.mangatracker.core.parser.engine.StructuredMetadataParser(),

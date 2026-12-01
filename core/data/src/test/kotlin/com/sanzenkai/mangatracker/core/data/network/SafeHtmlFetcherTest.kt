@@ -43,6 +43,23 @@ class SafeHtmlFetcherTest {
     }
 
     @Test
+    fun acceptsPublicRssFeedsWithoutTreatingThemAsHtmlPages() = runBlocking {
+        val rssBody = """<?xml version="1.0"?><rss><channel><title>Sample</title></channel></rss>"""
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "application/rss+xml; charset=utf-8")
+                .setBody(rssBody),
+        )
+
+        val result = fetcher().fetch(server.url("/series/rss").toString())
+
+        assertTrue(result is HtmlFetchResult.Success)
+        val document = (result as HtmlFetchResult.Success).document
+        assertEquals("application/rss+xml", document.contentType)
+        assertEquals(rssBody, document.html)
+    }
+
+    @Test
     fun followsSameHostRedirectsButRejectsCrossHostRedirects() = runBlocking {
         server.enqueue(
             MockResponse()

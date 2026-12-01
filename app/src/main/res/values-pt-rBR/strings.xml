@@ -69,6 +69,7 @@
     <string name="settings_configure_site">Analisar ou configurar um site</string>
     <string name="manga_details_title">Detalhes do mangá</string>
     <string name="manga_details_unavailable">Os detalhes do mangá não estão disponíveis.</string>
+    <string name="mangadex_source_credit">Informações dos capítulos fornecidas pelo MangaDex.</string>
     <string name="refresh_now">Atualizar agora</string>
     <string name="monitoring_switch">Buscar capítulos novos</string>
     <string name="last_successful_check">Última verificação bem-sucedida: %1$s</string>

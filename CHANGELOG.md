@@ -2,6 +2,33 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-01 — Retorno à biblioteca após importar backup
+
+### Alterações
+
+- Após importar um backup com sucesso, o app fecha as Configurações e retorna à biblioteca. Se a importação falhar, permanece nas Configurações e mostra o erro.
+- Atualizada a versão do app para `0.1.4` (`versionCode` 5). Nenhuma tag ou GitHub Release foi publicada.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.settings.SettingsViewModelTest`.
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` — **BUILD SUCCESSFUL**.
+- O APK release gerado não está assinado e não é uma atualização distribuível.
+
+## 2026-12-01 — Suporte a MangaDex e WEBTOON
+
+### Alterações
+
+- Adicionado suporte à API pública documentada do MangaDex para metadados e capítulos recentes em inglês/português, com crédito visível à fonte e sem baixar páginas de leitura.
+- Adicionado suporte ao feed RSS oficial do WEBTOON, limitado a metadados de episódios e sem acessar imagens de capítulos.
+- A versão do app foi atualizada para `0.1.3` (`versionCode` 4). Nenhuma tag ou GitHub Release foi publicada.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test :core:data:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` — **BUILD SUCCESSFUL**.
+- Os testes usam fixtures offline; cadastro/atualização ao vivo e validação visual em dispositivo/emulador continuam pendentes.
+- O APK release gerado não está assinado e não pode ser tratado como uma atualização distribuível.
+
 ## 2026-11-30 — Unificando a animação de abertura
 
 ### Alterações

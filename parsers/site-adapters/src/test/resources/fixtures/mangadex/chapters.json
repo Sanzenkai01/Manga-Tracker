@@ -1,0 +1,57 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "a0a2de9b-93f5-4e69-add7-4ee80abdf5f5",
+      "type": "chapter",
+      "attributes": {
+        "chapter": "173",
+        "title": "A descoberta",
+        "translatedLanguage": "pt-br",
+        "publishAt": "2025-03-10T12:00:00+00:00",
+        "isUnavailable": false
+      },
+      "relationships": [
+        {
+          "id": "6b958848-c885-4735-9201-12ee77abcb3c",
+          "type": "manga"
+        }
+      ]
+    },
+    {
+      "id": "b31bdb6a-7460-40e3-b130-45ac1131f4cd",
+      "type": "chapter",
+      "attributes": {
+        "chapter": "173",
+        "title": "The discovery",
+        "translatedLanguage": "en",
+        "publishAt": "2025-03-10T11:00:00+00:00",
+        "isUnavailable": false
+      },
+      "relationships": [
+        {
+          "id": "6b958848-c885-4735-9201-12ee77abcb3c",
+          "type": "manga"
+        }
+      ]
+    },
+    {
+      "id": "9dd73eec-c6f7-4617-a6f5-8e683933b811",
+      "type": "chapter",
+      "attributes": {
+        "chapter": "172",
+        "title": null,
+        "translatedLanguage": "pt-br",
+        "publishAt": "2025-03-03T12:00:00+00:00",
+        "isUnavailable": false
+      },
+      "relationships": [
+        {
+          "id": "6b958848-c885-4735-9201-12ee77abcb3c",
+          "type": "manga"
+        }
+      ]
+    }
+  ]
+}

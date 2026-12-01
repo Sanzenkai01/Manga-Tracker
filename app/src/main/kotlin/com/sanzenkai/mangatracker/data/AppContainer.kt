@@ -29,6 +29,7 @@ import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.update.GitHubAppUpdater
 import com.sanzenkai.mangatracker.update.AppUpdater
 import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,17 +42,31 @@ class AppContainer(context: Context) {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dataContainer = DataContainer(context)
     private val discoveryEngine = SiteDiscoveryEngine(ParserRegistry(MangaSiteParsers.default()))
-    private val siteDocumentFetcher = RoliaScanDocumentFetcher(
-        htmlFetcher = ManhuaTopDocumentFetcher(
-            htmlFetcher = MairimashitaIrumaKunDocumentFetcher(
-                htmlFetcher = ImperioDaBritanniaDocumentFetcher(
-                    htmlFetcher = dataContainer.safeHtmlFetcher,
-                    jsonFetcher = dataContainer.safeJsonFetcher,
+    private val siteDocumentFetcher = WebtoonDocumentFetcher(
+        htmlFetcher = MangaDexDocumentFetcher(
+            htmlFetcher = RoliaScanDocumentFetcher(
+                htmlFetcher = ManhuaTopDocumentFetcher(
+                    htmlFetcher = MairimashitaIrumaKunDocumentFetcher(
+                        htmlFetcher = ImperioDaBritanniaDocumentFetcher(
+                            htmlFetcher = dataContainer.safeHtmlFetcher,
+                            jsonFetcher = dataContainer.safeJsonFetcher,
+                        ),
+                    ),
+                    jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("manhuatop.org")),
+                ),
+                jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("roliascan.com")),
+            ),
+            jsonFetcher = SafeJsonFetcher(
+                allowedHosts = setOf("api.mangadex.org"),
+                requestHeadersByHost = mapOf(
+                    "api.mangadex.org" to mapOf(
+                        "User-Agent" to
+                            "MangaTracker/$appVersionName (+https://github.com/Sanzenkai01/Manga-Tracker)",
+                    ),
                 ),
             ),
-            jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("manhuatop.org")),
+            deviceLanguage = Locale.getDefault().language,
         ),
-        jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("roliascan.com")),
     )
     val mangaRepository: MangaRepository = dataContainer.mangaRepository
     private val siteProblemNotificationRepository = dataContainer.siteProblemNotificationRepository

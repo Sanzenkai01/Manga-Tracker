@@ -21,8 +21,10 @@ import com.sanzenkai.mangatracker.update.AppUpdateInstaller
 import com.sanzenkai.mangatracker.update.NoOpAppUpdater
 import java.io.IOException
 import org.json.JSONException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -40,6 +42,9 @@ class SettingsViewModel(
     private val actionError = MutableStateFlow<String?>(null)
     private val backupState = MutableStateFlow(BackupUiState())
     private val appUpdateState = MutableStateFlow(AppUpdateUiState())
+    private val navigationEvents = Channel<SettingsEvent>(Channel.BUFFERED)
+
+    val events = navigationEvents.receiveAsFlow()
 
     init {
         checkForAppUpdate()
@@ -328,6 +333,7 @@ class SettingsViewModel(
                         portugueseBrazilian = "Backup carregado. Os dados existentes foram mantidos e mesclados.",
                     ),
                 )
+                navigationEvents.send(SettingsEvent.BACKUP_IMPORT_SUCCEEDED)
             } catch (error: IOException) {
                 backupState.value = BackupUiState(
                     message = localizedMessage(
@@ -377,6 +383,7 @@ class SettingsViewModel(
                     isError = true,
                 )
             }
+
         }
     }
 
@@ -397,4 +404,8 @@ class SettingsViewModel(
         val message: String? = null,
         val isError: Boolean = false,
     )
+}
+
+enum class SettingsEvent {
+    BACKUP_IMPORT_SUCCEEDED,
 }

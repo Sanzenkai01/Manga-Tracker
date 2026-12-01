@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sanzenkai.mangatracker.ui.settings.SettingsEvent
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -42,6 +44,7 @@ import com.sanzenkai.mangatracker.ui.settings.SettingsScreen
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.update.AppUpdateInstaller
 import com.sanzenkai.mangatracker.update.AppUpdateInstallResult
+import kotlinx.coroutines.flow.collect
 
 private const val LIBRARY_ROUTE = "library"
 private const val SITE_DISCOVERY_ROUTE = "site-discovery"
@@ -77,6 +80,14 @@ fun MangaTrackerNavigation(
         mutableStateOf<String?>(null)
     }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(settingsViewModel, navController) {
+        settingsViewModel.events.collect { event ->
+            if (event == SettingsEvent.BACKUP_IMPORT_SUCCEEDED) {
+                navController.popBackStack(LIBRARY_ROUTE, inclusive = false)
+            }
+        }
+    }
 
     fun navigateToManga(mangaId: String) {
         navController.navigate("manga/${Uri.encode(mangaId)}") {

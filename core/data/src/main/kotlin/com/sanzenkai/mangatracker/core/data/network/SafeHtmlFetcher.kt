@@ -185,7 +185,10 @@ class SafeHtmlFetcher(
             }
             val request = Request.Builder()
                 .url(currentUrl)
-                .header("Accept", "text/html,application/xhtml+xml")
+                .header(
+                    "Accept",
+                    "text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/xml,text/xml",
+                )
                 .get()
                 .build()
             val requestClient = client.newBuilder()
@@ -338,10 +341,7 @@ class SafeHtmlFetcher(
         val mediaTypeName = mediaType?.let {
             "${it.type}/${it.subtype}".lowercase(Locale.ROOT)
         }
-        if (mediaTypeName != null &&
-            mediaTypeName != "text/html" &&
-            mediaTypeName != "application/xhtml+xml"
-        ) {
+        if (mediaTypeName != null && mediaTypeName !in ALLOWED_DOCUMENT_MEDIA_TYPES) {
             return failure(
                 localizedMessage("The response is not an HTML document.", "A resposta não é um documento HTML."),
                 HtmlFetchFailureCode.NOT_HTML,
@@ -457,6 +457,14 @@ class SafeHtmlFetcher(
         HtmlFetchResult.Failure(reason, code)
 
     private companion object {
+        val ALLOWED_DOCUMENT_MEDIA_TYPES = setOf(
+            "text/html",
+            "application/xhtml+xml",
+            "application/rss+xml",
+            "application/atom+xml",
+            "application/xml",
+            "text/xml",
+        )
         const val DEFAULT_MAX_RESPONSE_BYTES = 2L * 1024 * 1024
         const val DEFAULT_MAX_REDIRECTS = 5
 

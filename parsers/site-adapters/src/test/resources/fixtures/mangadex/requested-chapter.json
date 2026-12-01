@@ -1,0 +1,21 @@
+{
+  "result": "ok",
+  "response": "entity",
+  "data": {
+    "id": "a0a2de9b-93f5-4e69-add7-4ee80abdf5f5",
+    "type": "chapter",
+    "attributes": {
+      "chapter": "173",
+      "title": "A descoberta",
+      "translatedLanguage": "pt-br",
+      "publishAt": "2025-03-10T12:00:00+00:00",
+      "isUnavailable": false
+    },
+    "relationships": [
+      {
+        "id": "6b958848-c885-4735-9201-12ee77abcb3c",
+        "type": "manga"
+      }
+    ]
+  }
+}

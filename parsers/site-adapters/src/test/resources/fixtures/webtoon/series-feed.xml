@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example Tower</title>
+    <link>https://www.webtoons.com/en/fantasy/example-tower/list?title_no=95</link>
+    <image>
+      <title>Example Tower</title>
+      <url>https://swebtoon-phinf.pstatic.net/example-cover.jpg</url>
+      <link>https://www.webtoons.com/en/fantasy/example-tower/list?title_no=95</link>
+    </image>
+    <item>
+      <title>[Season 3] Ep. 235</title>
+      <link>https://www.webtoons.com/en/fantasy/example-tower/season-3-ep-235/viewer?title_no=95&amp;episode_no=653</link>
+      <description>&lt;img src="https://images.example.test/ignored.jpg"/&gt;</description>
+      <pubDate>Mon, 24 Feb 2025 02:01:48 GMT</pubDate>
+    </item>
+    <item>
+      <title>[Season 3] Ep. 234</title>
+      <link>https://www.webtoons.com/en/fantasy/example-tower/season-3-ep-234/viewer?title_no=95&amp;episode_no=652</link>
+      <pubDate>Mon, 17 Feb 2025 02:01:56 GMT</pubDate>
+    </item>
+    <item>
+      <title>[Season 3] Ep. 233</title>
+      <link>https://www.webtoons.com/en/fantasy/example-tower/season-3-ep-233/viewer?title_no=95&amp;episode_no=651</link>
+      <pubDate>Mon, 10 Feb 2025 02:01:50 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

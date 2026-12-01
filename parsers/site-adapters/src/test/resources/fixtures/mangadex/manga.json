@@ -1,0 +1,28 @@
+{
+  "result": "ok",
+  "response": "entity",
+  "data": {
+    "id": "6b958848-c885-4735-9201-12ee77abcb3c",
+    "type": "manga",
+    "attributes": {
+      "title": {
+        "ja-ro": "Example Saga"
+      },
+      "altTitles": [
+        {
+          "en": "Example Saga",
+          "pt-br": "Saga de Exemplo"
+        }
+      ]
+    },
+    "relationships": [
+      {
+        "id": "eddd9d08-9e83-4d12-8f2f-3149098f18f9",
+        "type": "cover_art",
+        "attributes": {
+          "fileName": "cover.jpg"
+        }
+      }
+    ]
+  }
+}
