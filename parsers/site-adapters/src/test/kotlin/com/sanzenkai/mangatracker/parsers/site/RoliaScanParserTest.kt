@@ -5,12 +5,28 @@ import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
 import com.sanzenkai.mangatracker.core.parser.engine.ParserRegistry
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
 import java.nio.charset.StandardCharsets
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class RoliaScanParserTest {
+    private var originalLocale = Locale.getDefault()
+
+    @Before
+    fun useBrazilianPortugueseForLocalizedLabels() {
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("pt-BR"))
+    }
+
+    @After
+    fun restoreDefaultLocale() {
+        Locale.setDefault(originalLocale)
+    }
+
     @Test
     fun parsesPublicChapterWindowAndSeriesCover() {
         val result = SiteDiscoveryEngine(

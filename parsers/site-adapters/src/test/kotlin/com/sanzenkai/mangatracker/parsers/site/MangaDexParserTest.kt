@@ -2,13 +2,28 @@ package com.sanzenkai.mangatracker.parsers.site
 
 import com.sanzenkai.mangatracker.core.parser.api.ParserDocument
 import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class MangaDexParserTest {
     private val parser = MangaDexParser()
+    private var originalLocale = Locale.getDefault()
+
+    @Before
+    fun useBrazilianPortugueseForLocalizedLabels() {
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("pt-BR"))
+    }
+
+    @After
+    fun restoreDefaultLocale() {
+        Locale.setDefault(originalLocale)
+    }
 
     @Test
     fun parsesMangaDetailsAndDeduplicatesTranslationsUsingThePreferredLanguage() {
