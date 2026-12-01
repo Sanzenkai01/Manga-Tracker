@@ -67,6 +67,8 @@ class HiveToonsArticleParser : SiteParser {
 
 object MangaSiteParsers {
     fun default(): Set<SiteParser> = setOf(
+        ComizyParser(),
+        MangaPillParser(),
         MangaDexParser(),
         ManhuaTopParser(),
         HiveToonsSeriesParser(),

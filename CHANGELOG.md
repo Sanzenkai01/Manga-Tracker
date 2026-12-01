@@ -2,6 +2,21 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-01 — Ampliando o suporte a sites antes da release 0.1.4
+
+### Alterações
+
+- Adicionados adaptadores para as páginas públicas do Comizy e MangaPill, com listas recentes ordenadas, validação de domínio/URL e uso da página da série quando a entrada é um capítulo.
+- O rastreador lê metadados e links de capítulos; não baixa páginas/imagens de leitura e não declara as janelas recentes como arquivos completos.
+- A versão permanece `0.1.4` (`versionCode` 5), que ainda não foi publicada.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test :app:testDebugUnitTest`.
+- Passou: `.\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug :app:assembleRelease`.
+- As páginas públicas foram inspecionadas e os parsers/fetchers foram testados com fixtures offline; cadastro/monitoramento real em dispositivo não foi verificado.
+- `app-release-unsigned.apk` foi gerado, mas `apksigner verify` retornou `DOES NOT VERIFY`. A tag/release não foi criada porque não há configuração ou chave de assinatura disponível.
+
 ## 2026-12-01 — Retorno à biblioteca após importar backup
 
 ### Alterações
