@@ -2,18 +2,19 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 2026-12-01 — Preparando atualização de teste 0.1.5
+## 2026-12-01 — Publicando atualização de teste 0.1.5
 
 ### Alterações
 
 - Incrementado `versionName` para `0.1.5` e `versionCode` para 6, sem mudanças funcionais, para testar o fluxo de atualização da `0.1.4`.
-- A próxima release deve usar a mesma keystore da `0.1.4`; a tag e a publicação dependem da verificação do APK assinado.
+- Publicada a release completa `v0.1.5` com APK assinado e checksum, usando a mesma chave de assinatura da `0.1.4`.
 
 ### Verificação
 
 - Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
 - `aapt dump badging` confirmou `versionName 0.1.5` e `versionCode 6` no APK debug.
-- A release assinada e o teste real do autoupdater ainda dependem do build local com a mesma keystore da `0.1.4`.
+- `aapt dump badging` confirmou `versionName 0.1.5` e `versionCode 6` no APK release; `apksigner verify` passou e o certificado corresponde ao da `0.1.4`.
+- O SHA-256 minúsculo corresponde ao APK local e ao digest publicado. O teste de atualização em dispositivo ainda depende de abrir a `0.1.4` e aceitar a instalação.
 
 ## 2026-12-01 — Publicando a release 0.1.4 com nova chave
 
