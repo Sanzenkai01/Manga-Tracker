@@ -17,6 +17,8 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Passou: `.\gradlew.bat --no-daemon :app:compileDebugAndroidTestKotlin`.
 - A execução dos testes instrumentados não foi possível porque não há dispositivo/emulador conectado ao `adb`.
 - `:app:assembleRelease` compilou/minificou o app, mas falhou em `packageRelease` por falta das variáveis de assinatura; nenhum APK release assinado foi produzido.
+- Depois, o APK release local assinado foi validado (`versionName` 0.3.0, `versionCode` 9) e publicado como `v0.3.0` com `manga-tracker.apk` e `manga-tracker.apk.sha256`. O certificado corresponde ao da `v0.2.0`; SHA-256 do APK: `f8b2ca7cc6a5a270c9605b6f657068279bdad0a278c6698befa7fc06e923b46a`.
+- O workflow acionado pela tag validou a versão, mas parou na restauração da chave porque os GitHub Actions Secrets de assinatura não estão configurados. A publicação foi feita manualmente a partir do APK local assinado.
 
 ## 2026-12-22 — Corrigindo leitura da lista do Vortex Scans
 
