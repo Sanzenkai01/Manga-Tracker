@@ -74,7 +74,6 @@ fun LibraryScreen(
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
     onRefreshAll: () -> Unit,
     onMangaClick: (String) -> Unit,
-    onChangeCover: (String) -> Unit,
     onMangaLongPress: (String) -> Unit,
     onMangaSelectionToggle: (String) -> Unit,
     onClearSelection: () -> Unit,
@@ -347,7 +346,6 @@ fun LibraryScreen(
                                         selectionMode = state.isSelectionMode,
                                         isSelected = manga.id in state.selectedMangaIds,
                                         onClick = { onMangaClick(manga.id) },
-                                        onChangeCover = { onChangeCover(manga.id) },
                                         onLongPress = { onMangaLongPress(manga.id) },
                                         onSelectionToggle = { onMangaSelectionToggle(manga.id) },
                                     )
@@ -367,7 +365,6 @@ fun LibraryScreen(
                                         selectionMode = state.isSelectionMode,
                                         isSelected = manga.id in state.selectedMangaIds,
                                         onClick = { onMangaClick(manga.id) },
-                                        onChangeCover = { onChangeCover(manga.id) },
                                         onLongPress = { onMangaLongPress(manga.id) },
                                         onSelectionToggle = { onMangaSelectionToggle(manga.id) },
                                     )
@@ -436,7 +433,6 @@ private fun MangaRow(
     selectionMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onChangeCover: () -> Unit,
     onLongPress: () -> Unit,
     onSelectionToggle: () -> Unit,
 ) {
@@ -467,7 +463,6 @@ private fun MangaRow(
                 modifier = Modifier
                     .size(width = 64.dp, height = 88.dp)
                     .clip(RoundedCornerShape(8.dp)),
-                onChangeCover = if (selectionMode) null else onChangeCover,
             )
             MangaSummaryContent(
                 manga = manga,
@@ -492,7 +487,6 @@ private fun MangaTile(
     selectionMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onChangeCover: () -> Unit,
     onLongPress: () -> Unit,
     onSelectionToggle: () -> Unit,
 ) {
@@ -521,7 +515,6 @@ private fun MangaTile(
                     .fillMaxWidth()
                     .height(196.dp)
                     .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
-                onChangeCover = if (selectionMode) null else onChangeCover,
             )
             Row(
                 modifier = Modifier.padding(12.dp),
@@ -546,13 +539,11 @@ private fun MangaTile(
 private fun CoverImage(
     manga: MangaSummary,
     modifier: Modifier = Modifier,
-    onChangeCover: (() -> Unit)? = null,
 ) {
     MangaCoverImage(
         title = manga.title,
         imageUri = manga.coverImageUri,
         modifier = modifier,
-        onChangeCover = onChangeCover,
     )
 }
 

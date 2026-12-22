@@ -91,28 +91,6 @@ class LibraryViewModel(
         interactionState.value = interactionState.value.copy(readFilter = filter)
     }
 
-    fun setCustomCoverUri(mangaId: String, uri: String) {
-        viewModelScope.launch {
-            try {
-                if (!mangaRepository.setCustomCoverUri(mangaId, uri)) {
-                    interactionState.value = interactionState.value.copy(
-                        actionError = coverUpdateError(),
-                    )
-                } else {
-                    interactionState.value = interactionState.value.copy(actionError = null)
-                }
-            } catch (_: SQLiteException) {
-                interactionState.value = interactionState.value.copy(
-                    actionError = coverUpdateError(),
-                )
-            }
-        }
-    }
-
-    fun reportCoverSelectionFailure() {
-        interactionState.value = interactionState.value.copy(actionError = coverUpdateError())
-    }
-
     fun refreshAllMonitoredManga() {
         val current = interactionState.value
         if (current.isRefreshing || current.isActionInProgress) return
@@ -272,11 +250,6 @@ class LibraryViewModel(
         val selectedMangaIds: Set<String> = emptySet(),
         val isActionInProgress: Boolean = false,
         val actionError: String? = null,
-    )
-
-    private fun coverUpdateError() = localizedMessage(
-        english = "The cover image could not be updated. Choose another image and try again.",
-        portugueseBrazilian = "Não foi possível atualizar a capa. Escolha outra imagem e tente novamente.",
     )
 
     private companion object {

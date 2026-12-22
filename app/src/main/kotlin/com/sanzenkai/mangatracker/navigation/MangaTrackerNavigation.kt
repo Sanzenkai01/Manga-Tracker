@@ -130,14 +130,6 @@ fun MangaTrackerNavigation(
                 factory = container.libraryViewModelFactory,
             )
             val state = viewModel.uiState.collectAsStateWithLifecycle()
-            val coverPicker = rememberCoverImagePicker(
-                onImageSelected = { mangaId, uri ->
-                    viewModel.setCustomCoverUri(mangaId, uri.toString())
-                },
-                onPermissionFailure = {
-                    viewModel.reportCoverSelectionFailure()
-                },
-            )
             LibraryScreen(
                 state = state.value,
                 notificationsAvailable = notificationsAvailable &&
@@ -149,7 +141,6 @@ fun MangaTrackerNavigation(
                 onReadFilterChanged = viewModel::setReadFilter,
                 onRefreshAll = viewModel::refreshAllMonitoredManga,
                 onMangaLongPress = viewModel::selectManga,
-                onChangeCover = coverPicker,
                 onMangaSelectionToggle = viewModel::toggleMangaSelection,
                 onClearSelection = viewModel::clearSelection,
                 onMarkSelectedAsRead = viewModel::markSelectedAsRead,

@@ -136,29 +136,6 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun choosingCoverImageSavesItsUriThroughTheRepository() = runTest {
-        val repository = TestMangaRepository(flowOf(emptyList()))
-        val viewModel = LibraryViewModel(
-            mangaRepository = repository,
-            preferencesRepository = TestLibraryPreferencesRepository,
-            checkMonitoredManga = { error("Not used in this test") },
-        )
-        val store = ViewModelStore().apply { put("library", viewModel) }
-        val job = launch(StandardTestDispatcher(testScheduler)) {
-            viewModel.uiState.collect()
-        }
-        advanceUntilIdle()
-
-        viewModel.setCustomCoverUri("manga-1", "content://images/custom-cover")
-        advanceUntilIdle()
-
-        assertEquals("manga-1" to "content://images/custom-cover", repository.lastCustomCover)
-        assertEquals(null, viewModel.uiState.value.actionError)
-        job.cancel()
-        store.clear()
-    }
-
-    @Test
     fun selectedMangaCanBeReadOrRemovedAndItsBackgroundWorkIsCancelled() = runTest {
         val repository = TestMangaRepository(flowOf(emptyList()))
         val scheduler = RecordingMonitoringScheduler()
@@ -290,7 +267,6 @@ class LibraryViewModelTest {
         var lastReadAction: ReadingAction? = null
         var lastReadOrigin: ReadingActionOrigin? = null
         var removedMangaIds: Set<String>? = null
-        var lastCustomCover: Pair<String, String?>? = null
 
         override suspend fun createBackupSnapshot(exportedAtEpochMillis: Long) =
             error("Not used in this test")
@@ -304,10 +280,7 @@ class LibraryViewModelTest {
 
         override suspend fun saveManga(manga: Manga) = error("Not used in this test")
 
-        override suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean {
-            lastCustomCover = mangaId to uri
-            return true
-        }
+        override suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean = true
 
         override suspend fun fillMissingMangaMetadata(
             mangaId: String,

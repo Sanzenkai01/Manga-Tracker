@@ -2,6 +2,21 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Limitando a troca de capa aos detalhes (0.3.4)
+
+### Alterações
+
+- A ação para escolher uma capa personalizada agora aparece somente na tela de detalhes do mangá; a biblioteca continua exibindo as capas sem o botão de edição.
+- Removido da tela/ViewModel da biblioteca o fluxo que não é mais usado.
+- Atualizada a versão para `0.3.4` (`versionCode` 13).
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Passou: `git diff --check`.
+- Os testes instrumentados de interface foram compilados, mas não executados porque `adb` não está disponível neste ambiente.
+- A build release assinada e sua publicação dependem da validação do workflow acionado pela tag `v0.3.4`.
+
 ## 2026-12-22 — Corrigindo capítulos e personalizando capas (0.3.3)
 
 ### Alterações
