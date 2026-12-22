@@ -17,7 +17,9 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Passou: `.\gradlew.bat --no-daemon :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Passou: `git diff --check`.
 - O teste instrumentado da ação de editar capa foi compilado, mas não executado: `adb` não está disponível neste ambiente.
-- A build release assinada e sua publicação dependem da validação do workflow acionado pela tag `v0.3.3`.
+- Passou no GitHub Actions: testes, lint, `:app:assembleRelease`, verificação da assinatura e dos metadados do APK e geração do checksum.
+- Publicada a release completa `v0.3.3`, com `manga-tracker.apk` e `manga-tracker.apk.sha256`. SHA-256 do APK: `eebec3fec54e6ac2d630022514872923a597c225ad8ae0e5c37805e5d6a67ba3`.
+- A assinatura do APK publicado foi comparada localmente com a `v0.3.2` e usa o mesmo certificado.
 
 ## 2026-12-22 — Corrigindo cadastro por link direto
 
