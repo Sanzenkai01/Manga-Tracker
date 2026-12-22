@@ -10,7 +10,9 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 ### Verificação
 
-- A execução do workflow de release será registrada após publicar a tag `v0.3.1`; ainda não foi verificada.
+- Passou localmente: `.\gradlew.bat --no-daemon :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Passou no GitHub Actions: testes, lint, `:app:assembleRelease`, validação da assinatura, versão e checksum.
+- Publicada a release completa `v0.3.1` (`versionCode` 10) com os dois assets do atualizador. O APK usa o mesmo certificado de `v0.3.0`; SHA-256: `00b5dcc376f36e156d8c9f9d2370f0e2364681fc9ec04c711c0eb6041c8bd2ef`.
 
 ## 2026-12-22 — Exibindo atualização e progresso durante a abertura
 
