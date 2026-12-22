@@ -18,6 +18,14 @@ class NewMangaSitesParserTest {
         assertEquals("https://vortexscans.org/series/solo-leveling-ragnarok", page.seriesUrl)
         assertEquals("Chapter 76", page.currentChapter?.label)
         assertEquals(listOf("Chapter 77", "Chapter 76", "Chapter 75"), page.chapters.map { it.label })
+        assertEquals(
+            listOf(
+                "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-77",
+                "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-76",
+                "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-75",
+            ),
+            page.chapters.map { it.url },
+        )
         assertTrue(page.isLatestChapterKnown)
     }
 

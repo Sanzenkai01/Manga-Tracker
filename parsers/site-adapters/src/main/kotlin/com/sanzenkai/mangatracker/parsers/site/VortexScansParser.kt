@@ -74,6 +74,8 @@ class VortexScansParser : SiteParser {
         val seenUrls = mutableSetOf<String>()
         val seenNumbers = mutableListOf<BigDecimal>()
         for (anchor in html.select("a[href]")) {
+            val label = anchor.text().trim()
+            if (label.startsWith("Read Comic", ignoreCase = true)) continue
             val resolvedUrl = PageMetadataExtractor.resolveHttpUrl(
                 anchor.attr("href").trim(),
                 route.pageUrl,
@@ -82,9 +84,15 @@ class VortexScansParser : SiteParser {
                 ?.takeIf { it.isChapter && it.host == route.host && it.slug == route.slug }
                 ?: continue
             val number = chapterRoute.chapterNumber ?: continue
-            val label = anchor.text().trim().ifEmpty {
-                anchor.attr("title").trim()
-            }.takeIf(String::isNotEmpty) ?: "Chapter ${number.stripTrailingZeros().toPlainString()}"
+            val chapterLabel = CHAPTER_LABEL_PATTERN.find(label)
+                ?.groupValues
+                ?.get(1)
+                ?.replace('-', '.')
+                ?.let { "Chapter $it" }
+                ?: anchor.attr("title")
+                    .trim()
+                    .takeIf(String::isNotEmpty)
+                    ?: "Chapter ${number.stripTrailingZeros().toPlainString()}"
             if (!seenUrls.add(resolvedUrl) || seenNumbers.any { it.compareTo(number) == 0 }) {
                 return null
             }
@@ -94,7 +102,7 @@ class VortexScansParser : SiteParser {
                 number = number,
                 chapter = ParsedChapter(
                     sourceKey = "vortex:${route.slug}:${number.stripTrailingZeros().toPlainString()}",
-                    label = label,
+                    label = chapterLabel,
                     url = resolvedUrl,
                     publishedAtEpochMillis = null,
                 ),
@@ -192,5 +200,7 @@ class VortexScansParser : SiteParser {
         val PATH_PATTERN = Regex(
             """(?i)^/series/([a-z0-9]+(?:-[a-z0-9]+)*)(?:/chapter-([0-9]+(?:[.-][0-9]+)?))?/?$""",
         )
+        val CHAPTER_LABEL_PATTERN =
+            Regex("""(?i)\bchapter\s*#?\s*([0-9]+(?:[.-][0-9]+)?)\b""")
     }
 }

@@ -2,6 +2,21 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Corrigindo leitura da lista do Vortex Scans
+
+### Alterações
+
+- Corrigida a rejeição da página da série do Vortex, que inclui o atalho “Read Comic Chapter 0” antes da lista recente.
+- O parser agora ignora esse atalho e mantém apenas o número do capítulo no rótulo, sem anexar idade/contagem de comentários.
+- Atualizada a versão para `0.2.1` (`versionCode` 8).
+- Removida a etapa redundante `setup-android` do workflow de release: ela falhou no GitHub Actions ao solicitar o pacote Android SDK obsoleto `tools`; o runner já fornece o SDK usado pelo CI.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test --tests com.sanzenkai.mangatracker.parsers.site.NewMangaSitesParserTest`.
+- Passou: `.\gradlew.bat --no-daemon :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- `:app:assembleRelease` permanece pendente porque a keystore/senhas da release não estão configuradas neste ambiente.
+
 ## 2026-12-22 — Suporte aos sites Vortex, Dark Magician e Demonic Revolution
 
 ### Alterações
