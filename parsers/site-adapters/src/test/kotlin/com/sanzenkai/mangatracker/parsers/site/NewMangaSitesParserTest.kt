@@ -49,6 +49,10 @@ class NewMangaSitesParserTest {
         val page = (parser.parse(document) as SiteParseResult.Success).page
         assertEquals("The Dark Magician Transmigrates After 66666 Years", page.title)
         assertEquals("Chapter 153.5", page.currentChapter?.label)
+        assertEquals(
+            "https://darkmagiciantransmigrate.com/wp-content/uploads/2025/03/The-Dark-Magician-Transmigrates-After-66666-Years.jpg",
+            page.originalCoverUrl,
+        )
     }
 
     @Test
@@ -64,6 +68,10 @@ class NewMangaSitesParserTest {
         assertEquals("Demonic Evolution", page.title)
         assertEquals("Chapter 82", page.currentChapter?.label)
         assertEquals("https://demonicrevolution.com/", page.seriesUrl)
+        assertEquals(
+            listOf("Chapter 152", "Chapter 151", "Chapter 82"),
+            page.chapters.map { it.label },
+        )
     }
 
     @Test

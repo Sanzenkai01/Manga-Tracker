@@ -13,7 +13,9 @@ import com.sanzenkai.mangatracker.core.parser.engine.PageMetadataExtractor
 import java.math.BigDecimal
 import java.net.URI
 import java.net.URISyntaxException
+import java.util.Locale
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
 
 class WordPressChapterParser : SiteParser {
     override val id: String = "wordpress-manga-chapter-window"
@@ -46,7 +48,10 @@ class WordPressChapterParser : SiteParser {
         } catch (_: IllegalArgumentException) {
             return invalidPage()
         }
-        val title = html.selectFirst("h1")?.text()?.trim()?.takeIf(String::isNotEmpty)
+        val title = (html.selectFirst("h1.entry-title") ?: html.selectFirst("h1"))
+            ?.text()
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
             ?: metadata.title
             ?: return incomplete
         val chapters = parseChapters(html, host)
@@ -57,7 +62,8 @@ class WordPressChapterParser : SiteParser {
         } ?: chapters.first().chapter
         val page = ParsedSitePage(
             title = title,
-            originalCoverUrl = metadata.originalCoverUrl,
+            originalCoverUrl = metadata.originalCoverUrl
+                ?: findSeriesCover(html, title, document.pageUrl, host),
             seriesUrl = "https://$host/",
             currentChapter = currentChapter,
             chapters = chapters.map(ChapterEntry::chapter),
@@ -76,6 +82,8 @@ class WordPressChapterParser : SiteParser {
         val seenUrls = mutableSetOf<String>()
         val seenNumbers = mutableListOf<BigDecimal>()
         for (anchor in html.select("a[href]")) {
+            val label = anchor.text().trim()
+            if (CHAPTER_NAVIGATION_PATTERN.containsMatchIn(label)) continue
             val href = anchor.attr("href").trim()
             val resolved = PageMetadataExtractor.resolveHttpUrl(href, "https://$host/")
                 ?: continue
@@ -83,8 +91,7 @@ class WordPressChapterParser : SiteParser {
             val routeHost = DomainNormalizer.normalizedHostFromUrl(resolved)
                 ?: continue
             if (routeHost != host) continue
-            val label = anchor.text().trim()
-                .takeIf(String::isNotEmpty)
+            val chapterLabel = label.takeIf(String::isNotEmpty)
                 ?: "Chapter ${number.stripTrailingZeros().toPlainString()}"
             if (!seenUrls.add(resolved) || seenNumbers.any { it.compareTo(number) == 0 }) {
                 return null
@@ -95,7 +102,7 @@ class WordPressChapterParser : SiteParser {
                 number = number,
                 chapter = ParsedChapter(
                     sourceKey = "$host:${number.stripTrailingZeros().toPlainString()}",
-                    label = label,
+                    label = chapterLabel,
                     url = resolved,
                     publishedAtEpochMillis = null,
                 ),
@@ -103,6 +110,63 @@ class WordPressChapterParser : SiteParser {
             if (chapters.size == MAX_RECENT_CHAPTERS) break
         }
         return chapters.takeIf { it.size >= MIN_RECENT_CHAPTERS }
+    }
+
+    private fun findSeriesCover(
+        html: org.jsoup.nodes.Document,
+        title: String,
+        pageUrl: String,
+        expectedHost: String,
+    ): String? {
+        val normalizedTitle = normalizeImageLabel(title)
+        if (normalizedTitle.isEmpty()) return null
+        return html.select("img[src], img[data-src], img[data-lazy-src], img[data-original], img[srcset]")
+            .firstNotNullOfOrNull { image ->
+                val url = image.imageUrls()
+                    .firstNotNullOfOrNull { PageMetadataExtractor.resolveHttpUrl(it, pageUrl) }
+                    ?.takeIf { isSameHostHttpsUrl(it, expectedHost) }
+                    ?: return@firstNotNullOfOrNull null
+                val imageLabel = normalizeImageLabel(
+                    listOf(image.attr("alt"), image.attr("title"), imageFileName(url))
+                        .joinToString(" "),
+                )
+                url.takeIf {
+                    imageLabel.isNotEmpty() &&
+                        (imageLabel.contains(normalizedTitle) || normalizedTitle.contains(imageLabel))
+                }
+            }
+    }
+
+    private fun Element.imageUrls(): Sequence<String> = sequenceOf(
+        attr("src"),
+        attr("data-src"),
+        attr("data-lazy-src"),
+        attr("data-original"),
+        attr("srcset").substringBefore(',').trim().substringBefore(' '),
+    ).filter(String::isNotBlank)
+
+    private fun imageFileName(rawUrl: String): String = try {
+        URI(rawUrl).path.orEmpty().substringAfterLast('/')
+            .substringBeforeLast('.')
+            .replace('-', ' ')
+            .replace('_', ' ')
+    } catch (_: URISyntaxException) {
+        ""
+    }
+
+    private fun normalizeImageLabel(value: String): String =
+        value.lowercase(Locale.ROOT).replace(NON_ALPHANUMERIC_PATTERN, " ").trim()
+
+    private fun isSameHostHttpsUrl(rawUrl: String, expectedHost: String): Boolean {
+        val uri = try {
+            URI(rawUrl)
+        } catch (_: URISyntaxException) {
+            return false
+        }
+        return uri.scheme.equals("https", ignoreCase = true) &&
+            uri.rawUserInfo == null &&
+            (uri.port == -1 || uri.port == 443) &&
+            DomainNormalizer.normalizedHostFromUrl(rawUrl) == expectedHost
     }
 
     private fun chapterNumber(rawUrl: String): BigDecimal? {
@@ -165,5 +229,8 @@ class WordPressChapterParser : SiteParser {
             Regex("""(?i)^/manga/.+-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
         val DEMONIC_PATTERN =
             Regex("""(?i)^/manga/demonic-evolution-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
+        val CHAPTER_NAVIGATION_PATTERN =
+            Regex("""(?i)^\s*(?:first chapter|new chapter)\b""")
+        val NON_ALPHANUMERIC_PATTERN = Regex("[^a-z0-9]+")
     }
 }

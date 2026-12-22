@@ -8,6 +8,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 - Corrigida a rejeição da página da série do Vortex, que inclui o atalho “Read Comic Chapter 0” antes da lista recente.
 - O parser agora ignora esse atalho e mantém apenas o número do capítulo no rótulo, sem anexar idade/contagem de comentários.
+- Os parsers WordPress ignoram os atalhos “First Chapter” e “New Chapter” fora da lista ordenada; o Dark Magician também obtém a capa do `<img>` correspondente ao título quando a página não fornece `og:image`.
 - Atualizada a versão para `0.2.1` (`versionCode` 8).
 - Removida a etapa redundante `setup-android` do workflow de release: ela falhou no GitHub Actions ao solicitar o pacote Android SDK obsoleto `tools`; o runner já fornece o SDK usado pelo CI.
 
