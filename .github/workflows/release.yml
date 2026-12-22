@@ -102,9 +102,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f tag_name="$RELEASE_TAG" \
+            -f target_commitish="$GITHUB_SHA" \
+            --jq '.body' > "$notes_file"
+          sed -i '/^[[:space:]]*\*\*Full Changelog\*\*:/Id' "$notes_file"
           gh release create "$RELEASE_TAG" \
             --verify-tag \
             --title "Manga Tracker $RELEASE_TAG" \
-            --generate-notes \
+            --notes-file "$notes_file" \
             release-assets/manga-tracker.apk \
             release-assets/manga-tracker.apk.sha256

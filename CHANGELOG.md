@@ -2,6 +2,18 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Removendo o rodapé automático das atualizações
+
+### Alterações
+
+- O workflow remove das notas de release a linha automática “Full Changelog” com o link comparativo do GitHub, mantendo as demais notas geradas.
+- O corpo da release version-only `v0.3.1` foi limpo; o APK e o checksum permaneceram inalterados.
+
+### Verificação
+
+- Confirmado que o corpo da release `v0.3.1` está vazio e que os assets `manga-tracker.apk` e `manga-tracker.apk.sha256` continuam anexados.
+- As notas geradas pelo endpoint do GitHub foram testadas com o filtro para confirmar que a linha e o link são removidos.
+
 ## 2026-12-22 — Testando assinatura automática da release
 
 ### Alterações
