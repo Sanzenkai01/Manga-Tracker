@@ -44,7 +44,7 @@ class SettingsViewModelTest {
     val mainDispatcherRule = SettingsMainDispatcherRule()
 
     @Test
-    fun availableUpdateIsDownloadedAutomatically() = runTest {
+    fun startupUpdateWaitsForUserBeforeDownloading() = runTest {
         val updater = FakeAppUpdater()
         val viewModel = SettingsViewModel(
             FakeLibraryPreferencesRepository(),
@@ -60,9 +60,48 @@ class SettingsViewModelTest {
             }
             advanceUntilIdle()
 
+            assertEquals(false, updater.downloadCalled)
+            assertEquals(true, viewModel.uiState.value.shouldShowStartupAppUpdateFlow)
+            val update = requireNotNull(viewModel.uiState.value.appUpdate)
+            assertEquals("0.1.3", update.versionName)
+
+            viewModel.downloadAppUpdate(update)
+            advanceUntilIdle()
+
             assertEquals(true, updater.downloadCalled)
             assertEquals(false, viewModel.uiState.value.isAppUpdateDownloading)
             assertEquals(true, viewModel.uiState.value.appUpdateDownloadedFile != null)
+            assertEquals(true, viewModel.uiState.value.shouldShowStartupAppUpdateFlow)
+        } finally {
+            viewModel.uiState.value.appUpdateDownloadedFile?.delete()
+            collection?.cancel()
+            viewModelStore.clear()
+        }
+    }
+
+    @Test
+    fun dismissingStartupOfferKeepsUpdateAvailableInSettings() = runTest {
+        val updater = FakeAppUpdater()
+        val viewModel = SettingsViewModel(
+            FakeLibraryPreferencesRepository(),
+            FakeMangaBackupExporter(),
+            FakeMangaBackupImporter(),
+            appUpdater = updater,
+        )
+        val viewModelStore = ViewModelStore().apply { put("settings", viewModel) }
+        var collection: Job? = null
+        try {
+            collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect()
+            }
+            advanceUntilIdle()
+
+            viewModel.dismissAppUpdatePrompt()
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.uiState.value.shouldShowStartupAppUpdateFlow)
+            assertEquals("0.1.3", viewModel.uiState.value.appUpdate?.versionName)
+            assertEquals(false, updater.downloadCalled)
         } finally {
             collection?.cancel()
             viewModelStore.clear()

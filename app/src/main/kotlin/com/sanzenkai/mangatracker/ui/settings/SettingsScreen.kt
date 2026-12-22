@@ -192,6 +192,14 @@ fun SettingsScreen(
                                 ),
                                 style = MaterialTheme.typography.titleSmall,
                             )
+                            if (state.isAppUpdateError) {
+                                state.appUpdateMessage?.let { message ->
+                                    Text(
+                                        text = message,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
                             if (state.appUpdate.notes.isNotBlank()) {
                                 Text(
                                     text = state.appUpdate.notes,
@@ -392,6 +400,7 @@ private fun AppDownloadProgress(
 ) {
     val progressColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val percentage = if (totalBytes > 0L) (fraction * 100f).toInt() else null
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -401,33 +410,37 @@ private fun AppDownloadProgress(
             modifier = Modifier.size(88.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(modifier = Modifier.size(88.dp)) {
-                val stroke = 9.dp.toPx()
-                val inset = stroke / 2f
-                val arcSize = Size(size.width - stroke, size.height - stroke)
-                drawArc(
-                    color = trackColor,
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-                drawArc(
-                    color = progressColor,
-                    startAngle = -90f,
-                    sweepAngle = 360f * fraction,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+            if (percentage == null) {
+                CircularProgressIndicator(modifier = Modifier.size(56.dp))
+            } else {
+                Canvas(modifier = Modifier.size(88.dp)) {
+                    val stroke = 9.dp.toPx()
+                    val inset = stroke / 2f
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    drawArc(
+                        color = trackColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                    drawArc(
+                        color = progressColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * fraction,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                }
+                Text(
+                    text = "$percentage%",
+                    style = MaterialTheme.typography.titleMedium,
                 )
             }
-            Text(
-                text = "${(fraction * 100f).toInt()}%",
-                style = MaterialTheme.typography.titleMedium,
-            )
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -437,7 +450,11 @@ private fun AppDownloadProgress(
                 text = stringResource(
                     R.string.app_update_downloaded_amount,
                     formatBytes(downloadedBytes),
-                    formatBytes(totalBytes),
+                    if (totalBytes > 0L) {
+                        formatBytes(totalBytes)
+                    } else {
+                        stringResource(R.string.app_update_unknown_size)
+                    },
                 ),
                 style = MaterialTheme.typography.bodyLarge,
             )

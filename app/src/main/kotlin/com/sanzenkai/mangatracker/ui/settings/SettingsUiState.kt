@@ -21,10 +21,17 @@ data class SettingsUiState(
     val appUpdate: AppUpdate? = null,
     val isAppUpdateChecking: Boolean = false,
     val isAppUpdateDownloading: Boolean = false,
+    val isAppUpdatePromptDismissed: Boolean = false,
+    val isStartupAppUpdateFlow: Boolean = false,
     val appUpdateDownloadProgress: AppUpdateDownloadProgress =
         AppUpdateDownloadProgress(0L, 0L, 0L),
     val appUpdateDownloadedFile: File? = null,
     val appUpdateMessage: String? = null,
     val isAppUpdateError: Boolean = false,
     val appVersionName: String = "0.1.0",
-)
+) {
+    val shouldShowStartupAppUpdateFlow: Boolean
+        get() = isStartupAppUpdateFlow &&
+            !isAppUpdatePromptDismissed &&
+            (isAppUpdateChecking || isAppUpdateDownloading || appUpdate != null)
+}

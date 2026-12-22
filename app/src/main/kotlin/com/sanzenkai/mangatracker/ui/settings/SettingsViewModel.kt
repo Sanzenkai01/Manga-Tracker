@@ -47,7 +47,7 @@ class SettingsViewModel(
     val events = navigationEvents.receiveAsFlow()
 
     init {
-        checkForAppUpdate()
+        checkForAppUpdate(isStartupCheck = true)
     }
 
     val uiState = combine(
@@ -75,6 +75,8 @@ class SettingsViewModel(
                 appUpdate = appUpdate.update,
                 isAppUpdateChecking = appUpdate.isChecking,
                 isAppUpdateDownloading = appUpdate.isDownloading,
+                isAppUpdatePromptDismissed = appUpdate.isPromptDismissed,
+                isStartupAppUpdateFlow = appUpdate.isStartupFlow,
                 appUpdateDownloadProgress = appUpdate.progress,
                 appUpdateDownloadedFile = appUpdate.downloadedFile,
                 appUpdateMessage = appUpdate.message,
@@ -151,20 +153,31 @@ class SettingsViewModel(
     }
 
     fun checkForAppUpdate() {
+        checkForAppUpdate(isStartupCheck = false)
+    }
+
+    private fun checkForAppUpdate(isStartupCheck: Boolean) {
         if (appUpdateState.value.isChecking || appUpdateState.value.isDownloading) return
-        appUpdateState.value = AppUpdateUiState(isChecking = true)
+        appUpdateState.value = AppUpdateUiState(
+            isChecking = true,
+            isStartupFlow = isStartupCheck,
+        )
         viewModelScope.launch {
             val startedAt = System.currentTimeMillis()
             val nextState = try {
                 when (val result = appUpdater.check()) {
                     is AppUpdateCheckResult.Available ->
-                        AppUpdateUiState(update = result.update)
+                        AppUpdateUiState(
+                            update = result.update,
+                            isStartupFlow = isStartupCheck,
+                        )
                     AppUpdateCheckResult.UpToDate ->
                         AppUpdateUiState(
                             message = localizedMessage(
                                 english = "Manga Tracker is up to date.",
                                 portugueseBrazilian = "O Manga Tracker está atualizado.",
                             ),
+                            isStartupFlow = isStartupCheck,
                         )
                     AppUpdateCheckResult.RateLimited ->
                         AppUpdateUiState(
@@ -173,9 +186,14 @@ class SettingsViewModel(
                                 portugueseBrazilian = "As verificações no GitHub estão temporariamente limitadas. Tente novamente mais tarde.",
                             ),
                             isError = true,
+                            isStartupFlow = isStartupCheck,
                         )
                     is AppUpdateCheckResult.Error ->
-                        AppUpdateUiState(message = result.message, isError = true)
+                        AppUpdateUiState(
+                            message = result.message,
+                            isError = true,
+                            isStartupFlow = isStartupCheck,
+                        )
                 }
             } catch (_: IOException) {
                 AppUpdateUiState(
@@ -184,6 +202,7 @@ class SettingsViewModel(
                         portugueseBrazilian = "Não foi possível verificar a atualização.",
                     ),
                     isError = true,
+                    isStartupFlow = isStartupCheck,
                 )
             } catch (_: JSONException) {
                 AppUpdateUiState(
@@ -192,6 +211,7 @@ class SettingsViewModel(
                         portugueseBrazilian = "O GitHub retornou uma resposta de atualização inválida.",
                     ),
                     isError = true,
+                    isStartupFlow = isStartupCheck,
                 )
             } catch (_: IllegalArgumentException) {
                 AppUpdateUiState(
@@ -200,14 +220,12 @@ class SettingsViewModel(
                         portugueseBrazilian = "O GitHub retornou uma atualização incompatível.",
                     ),
                     isError = true,
+                    isStartupFlow = isStartupCheck,
                 )
             }
             val elapsed = System.currentTimeMillis() - startedAt
             delay((MIN_APP_UPDATE_CHECK_DISPLAY_MILLIS - elapsed).coerceAtLeast(0L))
             appUpdateState.value = nextState
-            if (nextState.update != null) {
-                downloadAppUpdate(nextState.update)
-            }
         }
     }
 
@@ -216,8 +234,15 @@ class SettingsViewModel(
     }
 
     fun downloadAppUpdate(update: AppUpdate) {
-        if (appUpdateState.value.isDownloading) return
-        appUpdateState.value = AppUpdateUiState(update = update, isDownloading = true)
+        val currentState = appUpdateState.value
+        if (currentState.isDownloading || currentState.downloadedFile != null) return
+        appUpdateState.value = currentState.copy(
+            update = update,
+            isDownloading = true,
+            progress = AppUpdateDownloadProgress(0L, 0L, 0L),
+            message = null,
+            isError = false,
+        )
         viewModelScope.launch {
             try {
                 val file = appUpdater.download(update) { progress ->
@@ -226,14 +251,11 @@ class SettingsViewModel(
                 appUpdateState.value = appUpdateState.value.copy(
                     isDownloading = false,
                     downloadedFile = file,
-                    message = localizedMessage(
-                        english = "Download complete. Android will now open the installer.",
-                        portugueseBrazilian = "Download concluído. O Android abrirá o instalador.",
-                    ),
+                    message = null,
                 )
             } catch (error: IOException) {
-                appUpdateState.value = AppUpdateUiState(
-                    update = update,
+                appUpdateState.value = appUpdateState.value.copy(
+                    isDownloading = false,
                     message = error.message ?: localizedMessage(
                         english = "The update could not be downloaded.",
                         portugueseBrazilian = "Não foi possível baixar a atualização.",
@@ -241,8 +263,8 @@ class SettingsViewModel(
                     isError = true,
                 )
             } catch (_: IllegalStateException) {
-                appUpdateState.value = AppUpdateUiState(
-                    update = update,
+                appUpdateState.value = appUpdateState.value.copy(
+                    isDownloading = false,
                     message = localizedMessage(
                         english = "The update could not be downloaded.",
                         portugueseBrazilian = "Não foi possível baixar a atualização.",
@@ -250,6 +272,12 @@ class SettingsViewModel(
                     isError = true,
                 )
             }
+        }
+    }
+
+    fun dismissAppUpdatePrompt() {
+        if (appUpdateState.value.update != null) {
+            appUpdateState.value = appUpdateState.value.copy(isPromptDismissed = true)
         }
     }
 
@@ -398,6 +426,8 @@ class SettingsViewModel(
         val update: AppUpdate? = null,
         val isChecking: Boolean = false,
         val isDownloading: Boolean = false,
+        val isPromptDismissed: Boolean = false,
+        val isStartupFlow: Boolean = false,
         val progress: AppUpdateDownloadProgress =
             AppUpdateDownloadProgress(0L, 0L, 0L),
         val downloadedFile: java.io.File? = null,

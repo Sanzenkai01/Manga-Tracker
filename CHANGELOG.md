@@ -2,6 +2,22 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Exibindo atualização e progresso durante a abertura
+
+### Alterações
+
+- A tela de abertura permanece visível durante a verificação e, se houver uma versão nova, pergunta se a pessoa quer baixar agora ou depois.
+- O download aceito permanece nessa tela e exibe a porcentagem, bytes recebidos e velocidade; quando o servidor não informa o tamanho, usa uma barra indeterminada sem inventar porcentagem.
+- Depois do download, a tela oferece a ação de instalação; a confirmação final continua sendo feita pelo instalador do Android.
+- A atualização automática deixa de baixar e abrir o instalador sem ação prévia da pessoa. A versão foi incrementada para `0.3.0` (`versionCode` 9).
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Passou: `.\gradlew.bat --no-daemon :app:compileDebugAndroidTestKotlin`.
+- A execução dos testes instrumentados não foi possível porque não há dispositivo/emulador conectado ao `adb`.
+- `:app:assembleRelease` compilou/minificou o app, mas falhou em `packageRelease` por falta das variáveis de assinatura; nenhum APK release assinado foi produzido.
+
 ## 2026-12-22 — Corrigindo leitura da lista do Vortex Scans
 
 ### Alterações

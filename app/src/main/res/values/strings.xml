@@ -2,6 +2,8 @@
     <string name="app_name">Manga Tracker</string>
     <string name="opening_animation_content_description">Manga Tracker opening animation</string>
     <string name="opening_checking_updates">Checking for updates…</string>
+    <string name="opening_downloading_update">%1$d%% downloaded</string>
+    <string name="opening_downloading_update_indeterminate">Downloading update…</string>
     <string name="library_title">My library</string>
     <string name="library_empty_title">Your library is empty</string>
     <string name="library_empty_body">Manga you add will appear here.</string>
@@ -34,9 +36,11 @@
     <string name="app_update_checking">Checking for updates…</string>
     <string name="app_update_available">Version %1$s is available</string>
     <string name="app_update_download_action">Download update</string>
+    <string name="app_update_later">Later</string>
     <string name="app_update_ready">Download complete.</string>
     <string name="app_update_install_action">Install update</string>
     <string name="app_update_downloaded_amount">%1$s / %2$s</string>
+    <string name="app_update_unknown_size">Unknown size</string>
     <string name="app_update_download_speed">%1$s</string>
     <string name="app_update_network_error">Could not check for updates. Check your connection and try again.</string>
     <string name="app_update_check_error">Could not check for app updates.</string>

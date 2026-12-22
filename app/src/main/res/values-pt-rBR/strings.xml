@@ -2,6 +2,8 @@
     <string name="app_name">Manga Tracker</string>
     <string name="opening_animation_content_description">Animação de abertura do Manga Tracker</string>
     <string name="opening_checking_updates">Checando Atualizações</string>
+    <string name="opening_downloading_update">Baixando atualização: %1$d%%</string>
+    <string name="opening_downloading_update_indeterminate">Baixando atualização…</string>
     <string name="library_title">Minha biblioteca</string>
     <string name="library_empty_title">Sua biblioteca está vazia</string>
     <string name="library_empty_body">Os mangás adicionados aparecerão aqui.</string>
@@ -34,9 +36,11 @@
     <string name="app_update_checking">Verificando atualizações…</string>
     <string name="app_update_available">A versão %1$s está disponível</string>
     <string name="app_update_download_action">Baixar atualização</string>
+    <string name="app_update_later">Mais tarde</string>
     <string name="app_update_ready">Download concluído.</string>
     <string name="app_update_install_action">Instalar atualização</string>
     <string name="app_update_downloaded_amount">%1$s / %2$s</string>
+    <string name="app_update_unknown_size">Tamanho desconhecido</string>
     <string name="app_update_download_speed">%1$s</string>
     <string name="app_update_network_error">Não foi possível verificar atualizações. Confira a conexão e tente novamente.</string>
     <string name="app_update_check_error">Não foi possível buscar atualizações do aplicativo.</string>

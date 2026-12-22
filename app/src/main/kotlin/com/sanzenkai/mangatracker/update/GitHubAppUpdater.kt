@@ -108,7 +108,7 @@ class GitHubAppUpdater(
                         onProgress(
                             AppUpdateDownloadProgress(
                                 downloadedBytes = downloaded,
-                                totalBytes = if (total >= 0L) total else downloaded,
+                                totalBytes = total,
                                 speedBytesPerSecond = speed,
                             ),
                         )
@@ -128,7 +128,7 @@ class GitHubAppUpdater(
             onProgress(
                 AppUpdateDownloadProgress(
                     downloadedBytes = downloaded,
-                    totalBytes = if (total >= 0L) total else downloaded,
+                    totalBytes = total,
                     speedBytesPerSecond = downloaded * 1000L /
                         (SystemClock.elapsedRealtime() - started).coerceAtLeast(1L),
                 ),

@@ -18,6 +18,9 @@ data class AppUpdateDownloadProgress(
     val fraction: Float =
         if (totalBytes > 0L) (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
         else 0f
+
+    val percentage: Int?
+        get() = if (totalBytes > 0L) (fraction * 100f).toInt() else null
 }
 
 sealed interface AppUpdateCheckResult {

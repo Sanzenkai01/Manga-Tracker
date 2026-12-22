@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import java.io.IOException
+import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
@@ -42,8 +42,6 @@ import com.sanzenkai.mangatracker.ui.library.LibraryScreen
 import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
 import com.sanzenkai.mangatracker.ui.settings.SettingsScreen
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
-import com.sanzenkai.mangatracker.update.AppUpdateInstaller
-import com.sanzenkai.mangatracker.update.AppUpdateInstallResult
 import kotlinx.coroutines.flow.collect
 
 private const val LIBRARY_ROUTE = "library"
@@ -55,6 +53,7 @@ private const val DETAIL_ROUTE = "manga/{mangaId}"
 fun MangaTrackerNavigation(
     container: AppContainer,
     settingsViewModel: SettingsViewModel,
+    onInstallAppUpdate: (File) -> Unit,
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -199,45 +198,7 @@ fun MangaTrackerNavigation(
                         settingsViewModel::downloadAppUpdate,
                     )
                 },
-                onInstallAppUpdate = { file ->
-                    try {
-                        when (AppUpdateInstaller.install(context, file)) {
-                            AppUpdateInstallResult.INSTALL_REQUESTED -> Unit
-                            AppUpdateInstallResult.UNKNOWN_SOURCES_SETTINGS_OPENED ->
-                                android.widget.Toast.makeText(
-                                    context,
-                                    context.getString(
-                                        R.string.app_update_unknown_sources_permission,
-                                    ),
-                                    android.widget.Toast.LENGTH_LONG,
-                                ).show()
-                        }
-                    } catch (_: ActivityNotFoundException) {
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.app_update_install_error),
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
-                    } catch (_: IOException) {
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.app_update_install_error),
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
-                    } catch (_: SecurityException) {
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.app_update_install_error),
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
-                    } catch (_: IllegalStateException) {
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.app_update_install_error),
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                },
+                onInstallAppUpdate = onInstallAppUpdate,
             )
         }
         composable(DETAIL_ROUTE) { backStackEntry ->
