@@ -1,0 +1,84 @@
+package com.sanzenkai.mangatracker.parsers.site
+
+import com.sanzenkai.mangatracker.core.parser.api.ParserDocument
+import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NewMangaSitesParserTest {
+    @Test
+    fun vortexParsesRecentWindowAndSubmittedChapterFallback() {
+        val parser = VortexScansParser()
+        val result = parser.parse(vortexDocument())
+        assertTrue(result is SiteParseResult.Success)
+        val page = (result as SiteParseResult.Success).page
+        assertEquals("Solo Leveling: Ragnarok", page.title)
+        assertEquals("https://vortexscans.org/series/solo-leveling-ragnarok", page.seriesUrl)
+        assertEquals("Chapter 76", page.currentChapter?.label)
+        assertEquals(listOf("Chapter 77", "Chapter 76", "Chapter 75"), page.chapters.map { it.label })
+        assertTrue(page.isLatestChapterKnown)
+    }
+
+    @Test
+    fun vortexFallsBackWhenSubmittedChapterIsOutsideWindow() {
+        val parser = VortexScansParser()
+        val document = vortexDocument(requestedUrl = "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-47")
+        val page = (parser.parse(document) as SiteParseResult.Success).page
+        assertEquals("Chapter 77", page.currentChapter?.label)
+    }
+
+    @Test
+    fun darkMagicianParsesDecimalChapter() {
+        val parser = WordPressChapterParser()
+        val document = ParserDocument(
+            pageUrl = "https://darkmagiciantransmigrate.com/",
+            requestedUrl = "https://darkmagiciantransmigrate.com/manga/the-dark-magician-transmigrates-after-66666-years-chapter-153-5/",
+            contentType = "text/html",
+            html = fixture("dark-magician-chapters.html"),
+        )
+        val page = (parser.parse(document) as SiteParseResult.Success).page
+        assertEquals("The Dark Magician Transmigrates After 66666 Years", page.title)
+        assertEquals("Chapter 153.5", page.currentChapter?.label)
+    }
+
+    @Test
+    fun demonicEvolutionParsesSubmittedChapter() {
+        val parser = WordPressChapterParser()
+        val document = ParserDocument(
+            pageUrl = "https://demonicrevolution.com/",
+            requestedUrl = "https://demonicrevolution.com/manga/demonic-evolution-chapter-82/",
+            contentType = "text/html",
+            html = fixture("demonic-evolution-chapters.html"),
+        )
+        val page = (parser.parse(document) as SiteParseResult.Success).page
+        assertEquals("Demonic Evolution", page.title)
+        assertEquals("Chapter 82", page.currentChapter?.label)
+        assertEquals("https://demonicrevolution.com/", page.seriesUrl)
+    }
+
+    @Test
+    fun lookalikeHostsDoNotMatch() {
+        val parser = WordPressChapterParser()
+        assertNull(parser.match(ParserDocument(
+            pageUrl = "https://darkmagiciantransmigrate.com.example.test/",
+            contentType = "text/html",
+            html = fixture("dark-magician-chapters.html"),
+        )))
+    }
+
+    private fun vortexDocument(
+        requestedUrl: String = "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-76",
+    ) = ParserDocument(
+        pageUrl = "https://vortexscans.org/series/solo-leveling-ragnarok",
+        requestedUrl = requestedUrl,
+        contentType = "text/html",
+        html = fixture("vortex-solo-leveling-ragnarok.html"),
+    )
+
+    private fun fixture(name: String): String =
+        requireNotNull(javaClass.getResource("/fixtures/$name")) {
+            "Missing fixture $name"
+        }.readText()
+}

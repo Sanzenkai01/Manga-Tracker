@@ -2,6 +2,22 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Suporte aos sites Vortex, Dark Magician e Demonic Revolution
+
+### Alterações
+
+- Atualizada a versão para `0.2.0` (`versionCode` 7), como funcionalidade nova de suporte a fontes.
+- Adicionados adaptadores e roteamento de páginas de capítulo para `vortexscans.org`, `darkmagiciantransmigrate.com` e `demonicrevolution.com`.
+- Vortex usa a página da série e uma janela recente valida; Dark Magician e Demonic Evolution usam a página raiz estática e links WordPress de capítulos.
+- Capítulos decimais e links fora da janela recente são tratados sem inventar valores ou declarar o arquivo completo.
+- Adicionado workflow de release no GitHub Actions para validar tag/versão, executar testes/lint, montar e verificar APK assinado e publicar a release com APK e SHA-256. A chave de assinatura deve ser configurada nos GitHub Actions Secrets antes de criar a tag.
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test --tests com.sanzenkai.mangatracker.parsers.site.NewMangaSitesParserTest :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.data.ThreeNewMangaSitesDocumentFetcherTest`.
+- Os fixtures são representativos e offline; inscrição e atualização ao vivo no aplicativo continuam sem validação em dispositivo.
+- O workflow foi adicionado, mas nenhuma tag ou GitHub Release foi criada: os secrets de assinatura exigidos ainda não estão configurados no repositório.
+
 ## 2026-12-01 — Publicando atualização de teste 0.1.5
 
 ### Alterações

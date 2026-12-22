@@ -1,6 +1,10 @@
 # Project status
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-22
+
+**New site support (2026-12-22):** Added Vortex Scans, Dark Magician Transmigrates and Demonic Revolution adapters with exact-domain matching, chapter-to-series/root fetch routing, ordered recent-window validation and decimal chapter support. App version is `0.2.0` (`versionCode` 7). Focused parser/fetcher unit tests passed; live registration and monitoring remain unverified, and no archive-complete or fully-compatible claim is made.
+
+**GitHub Actions release workflow (2026-12-22):** Added tag-triggered signed release automation that checks the tag against `versionName`, runs all configured unit tests and lint, assembles and verifies the signed APK, and publishes only `manga-tracker.apk` and its lowercase SHA-256 checksum. No signing secrets are configured in the repository at this time, so no release tag was pushed and automatic update is not yet available for `0.2.0`. Configure `MANGA_TRACKER_RELEASE_KEYSTORE_BASE64`, `MANGA_TRACKER_RELEASE_STORE_PASSWORD`, `MANGA_TRACKER_RELEASE_KEY_ALIAS`, and `MANGA_TRACKER_RELEASE_KEY_PASSWORD` with the same signing identity as the currently published release before tagging.
 
 **Test update v0.1.5 (2026-12-01):** Published the version-only update `v0.1.5` (`versionCode` 6) to test the updater from `v0.1.4`. App tests, debug lint, debug assembly, release manifest inspection, and APK signature verification passed; the signing certificate matches v0.1.4 and the published APK digest matches its SHA-256. A real device update/installer confirmation remains unverified.
 

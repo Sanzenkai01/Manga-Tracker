@@ -1,0 +1,169 @@
+package com.sanzenkai.mangatracker.parsers.site
+
+import com.sanzenkai.mangatracker.core.localization.localizedMessage
+import com.sanzenkai.mangatracker.core.parser.api.ParsedChapter
+import com.sanzenkai.mangatracker.core.parser.api.ParsedSitePage
+import com.sanzenkai.mangatracker.core.parser.api.ParserDocument
+import com.sanzenkai.mangatracker.core.parser.api.ParserMatch
+import com.sanzenkai.mangatracker.core.parser.api.SiteParseIssue
+import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
+import com.sanzenkai.mangatracker.core.parser.api.SiteParser
+import com.sanzenkai.mangatracker.core.parser.engine.DomainNormalizer
+import com.sanzenkai.mangatracker.core.parser.engine.PageMetadataExtractor
+import java.math.BigDecimal
+import java.net.URI
+import java.net.URISyntaxException
+import org.jsoup.Jsoup
+
+class WordPressChapterParser : SiteParser {
+    override val id: String = "wordpress-manga-chapter-window"
+
+    override fun match(document: ParserDocument): ParserMatch? {
+        val host = DomainNormalizer.normalizedHostFromUrl(document.requestedUrl)
+            ?: DomainNormalizer.normalizedHostFromUrl(document.pageUrl)
+            ?: return null
+        if (host !in SUPPORTED_HOSTS) return null
+        return ParserMatch(
+            confidence = 100,
+            evidence = localizedMessage(
+                "The supported WordPress manga page exposes a public chapter list.",
+                "A página WordPress de mangá compatível expõe uma lista pública de capítulos.",
+            ),
+        )
+    }
+
+    override fun parse(document: ParserDocument): SiteParseResult {
+        val host = DomainNormalizer.normalizedHostFromUrl(document.requestedUrl)
+            ?: return noMatch()
+        if (host !in SUPPORTED_HOSTS) return noMatch()
+        val html = try {
+            Jsoup.parse(document.html, document.pageUrl)
+        } catch (_: IllegalArgumentException) {
+            return invalidPage()
+        }
+        val metadata = try {
+            PageMetadataExtractor.extract(document)
+        } catch (_: IllegalArgumentException) {
+            return invalidPage()
+        }
+        val title = html.selectFirst("h1")?.text()?.trim()?.takeIf(String::isNotEmpty)
+            ?: metadata.title
+            ?: return incomplete
+        val chapters = parseChapters(html, host)
+            ?: return incomplete
+        val requestedNumber = chapterNumber(document.requestedUrl)
+        val currentChapter = requestedNumber?.let { requested ->
+            chapters.firstOrNull { it.number.compareTo(requested) == 0 }?.chapter
+        } ?: chapters.first().chapter
+        val page = ParsedSitePage(
+            title = title,
+            originalCoverUrl = metadata.originalCoverUrl,
+            seriesUrl = "https://$host/",
+            currentChapter = currentChapter,
+            chapters = chapters.map(ChapterEntry::chapter),
+            isChapterListComplete = false,
+            isLatestChapterKnown = true,
+            metadata = metadata.metadata + ("wordpress:window_size" to chapters.size.toString()),
+        )
+        return SiteParseResult.Success(page)
+    }
+
+    private fun parseChapters(
+        html: org.jsoup.nodes.Document,
+        host: String,
+    ): List<ChapterEntry>? {
+        val chapters = mutableListOf<ChapterEntry>()
+        val seenUrls = mutableSetOf<String>()
+        val seenNumbers = mutableListOf<BigDecimal>()
+        for (anchor in html.select("a[href]")) {
+            val href = anchor.attr("href").trim()
+            val resolved = PageMetadataExtractor.resolveHttpUrl(href, "https://$host/")
+                ?: continue
+            val number = chapterNumber(resolved) ?: continue
+            val routeHost = DomainNormalizer.normalizedHostFromUrl(resolved)
+                ?: continue
+            if (routeHost != host) continue
+            val label = anchor.text().trim()
+                .takeIf(String::isNotEmpty)
+                ?: "Chapter ${number.stripTrailingZeros().toPlainString()}"
+            if (!seenUrls.add(resolved) || seenNumbers.any { it.compareTo(number) == 0 }) {
+                return null
+            }
+            if (chapters.isNotEmpty() && seenNumbers.last() <= number) return null
+            seenNumbers += number
+            chapters += ChapterEntry(
+                number = number,
+                chapter = ParsedChapter(
+                    sourceKey = "$host:${number.stripTrailingZeros().toPlainString()}",
+                    label = label,
+                    url = resolved,
+                    publishedAtEpochMillis = null,
+                ),
+            )
+            if (chapters.size == MAX_RECENT_CHAPTERS) break
+        }
+        return chapters.takeIf { it.size >= MIN_RECENT_CHAPTERS }
+    }
+
+    private fun chapterNumber(rawUrl: String): BigDecimal? {
+        val uri = try {
+            URI(rawUrl)
+        } catch (_: URISyntaxException) {
+            return null
+        }
+        val host = DomainNormalizer.normalizedHostFromUrl(rawUrl) ?: return null
+        if (host == "darkmagiciantransmigrate.com" || host == "www.darkmagiciantransmigrate.com") {
+            val match = DARK_PATTERN.matchEntire(uri.path.orEmpty()) ?: return null
+            return match.groupValues[1].replace('-', '.').toBigDecimalOrNull()?.stripTrailingZeros()
+        }
+        if (host == "demonicrevolution.com" || host == "www.demonicrevolution.com") {
+            val match = DEMONIC_PATTERN.matchEntire(uri.path.orEmpty()) ?: return null
+            return match.groupValues[1].replace('-', '.').toBigDecimalOrNull()?.stripTrailingZeros()
+        }
+        return null
+    }
+
+    private fun noMatch() = SiteParseResult.RequiresConfiguration(
+        reason = localizedMessage(
+            "The manga or chapter URL does not match a supported WordPress source.",
+            "O endereço do mangá ou capítulo não corresponde a uma fonte WordPress compatível.",
+        ),
+        issue = SiteParseIssue.NO_MATCH,
+    )
+
+    private fun invalidPage() = SiteParseResult.Failure(
+        reason = localizedMessage(
+            "The manga page is invalid or exceeds the parsing size limit.",
+            "A página do mangá é inválida ou excede o limite de análise.",
+        ),
+        issue = SiteParseIssue.INVALID_HTML,
+    )
+
+    private val incomplete = SiteParseResult.RequiresConfiguration(
+        reason = localizedMessage(
+            "The WordPress manga page did not expose a verifiable recent chapter list.",
+            "A página WordPress do mangá não apresentou uma lista recente de capítulos que pudesse ser validada.",
+        ),
+        issue = SiteParseIssue.INCOMPLETE_CHAPTER_LIST,
+    )
+
+    private data class ChapterEntry(
+        val number: BigDecimal,
+        val chapter: ParsedChapter,
+    )
+
+    private companion object {
+        const val MIN_RECENT_CHAPTERS = 3
+        const val MAX_RECENT_CHAPTERS = 100
+        val SUPPORTED_HOSTS = setOf(
+            "darkmagiciantransmigrate.com",
+            "www.darkmagiciantransmigrate.com",
+            "demonicrevolution.com",
+            "www.demonicrevolution.com",
+        )
+        val DARK_PATTERN =
+            Regex("""(?i)^/manga/.+-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
+        val DEMONIC_PATTERN =
+            Regex("""(?i)^/manga/demonic-evolution-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
+    }
+}

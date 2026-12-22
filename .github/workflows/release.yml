@@ -1,0 +1,113 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 and cache Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Validate tag matches app version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
+          name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
+          code = re.search(r'versionCode\s*=\s*(\d+)', gradle)
+          tag = os.environ["RELEASE_TAG"]
+          if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+              raise SystemExit("The pushed tag must use the vX.Y.Z format.")
+          if not name or name.group(1) != tag.removeprefix("v") or not code:
+              raise SystemExit("The pushed tag does not match app/build.gradle.kts versionName.")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"APP_VERSION_CODE={code.group(1)}\n")
+          PY
+
+      - name: Restore release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MANGA_TRACKER_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MANGA_TRACKER_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MANGA_TRACKER_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MANGA_TRACKER_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Required Android release signing secrets are not configured." >&2
+            exit 1
+          fi
+          key_path="$RUNNER_TEMP/manga-tracker-release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          chmod 600 "$key_path"
+          {
+            printf 'MANGA_TRACKER_RELEASE_STORE_FILE=%s\n' "$key_path"
+            printf 'MANGA_TRACKER_RELEASE_STORE_PASSWORD=%s\n' "$STORE_PASSWORD"
+            printf 'MANGA_TRACKER_RELEASE_KEY_ALIAS=%s\n' "$KEY_ALIAS"
+            printf 'MANGA_TRACKER_RELEASE_KEY_PASSWORD=%s\n' "$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Run tests, lint, and signed release build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon \
+            :core:localization:test \
+            :core:data:testDebugUnitTest \
+            :core:parser-engine:test \
+            :parsers:site-adapters:test \
+            :app:testDebugUnitTest \
+            :app:lintDebug \
+            :app:assembleRelease
+
+      - name: Verify APK and create updater assets
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          build_tools="${ANDROID_HOME}/build-tools"
+          apksigner="$(find "$build_tools" -type f -name apksigner | sort -V | tail -n 1)"
+          aapt="$(find "$build_tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          test -n "$aapt"
+          "$apksigner" verify "$apk"
+          badging="$("$aapt" dump badging "$apk")"
+          printf '%s\n' "$badging" | grep -F "versionName='${RELEASE_VERSION#v}'"
+          printf '%s\n' "$badging" | grep -F "versionCode='${APP_VERSION_CODE}'"
+          mkdir -p release-assets
+          cp "$apk" release-assets/manga-tracker.apk
+          (cd release-assets && sha256sum manga-tracker.apk > manga-tracker.apk.sha256)
+          grep -Eq '^[0-9a-f]{64}  manga-tracker\.apk$' release-assets/manga-tracker.apk.sha256
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            --verify-tag \
+            --title "Manga Tracker $RELEASE_TAG" \
+            --generate-notes \
+            release-assets/manga-tracker.apk \
+            release-assets/manga-tracker.apk.sha256

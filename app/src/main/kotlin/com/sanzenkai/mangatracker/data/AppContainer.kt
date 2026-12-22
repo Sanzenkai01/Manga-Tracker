@@ -43,31 +43,33 @@ class AppContainer(context: Context) {
     private val dataContainer = DataContainer(context)
     private val discoveryEngine = SiteDiscoveryEngine(ParserRegistry(MangaSiteParsers.default()))
     private val siteDocumentFetcher = MangaPillDocumentFetcher(
-        htmlFetcher = ComizyDocumentFetcher(
-            htmlFetcher = WebtoonDocumentFetcher(
-                htmlFetcher = MangaDexDocumentFetcher(
-                    htmlFetcher = RoliaScanDocumentFetcher(
-                        htmlFetcher = ManhuaTopDocumentFetcher(
-                            htmlFetcher = MairimashitaIrumaKunDocumentFetcher(
-                                htmlFetcher = ImperioDaBritanniaDocumentFetcher(
-                                    htmlFetcher = dataContainer.safeHtmlFetcher,
-                                    jsonFetcher = dataContainer.safeJsonFetcher,
+        htmlFetcher = ThreeNewMangaSitesDocumentFetcher(
+            htmlFetcher = ComizyDocumentFetcher(
+                htmlFetcher = WebtoonDocumentFetcher(
+                    htmlFetcher = MangaDexDocumentFetcher(
+                        htmlFetcher = RoliaScanDocumentFetcher(
+                            htmlFetcher = ManhuaTopDocumentFetcher(
+                                htmlFetcher = MairimashitaIrumaKunDocumentFetcher(
+                                    htmlFetcher = ImperioDaBritanniaDocumentFetcher(
+                                        htmlFetcher = dataContainer.safeHtmlFetcher,
+                                        jsonFetcher = dataContainer.safeJsonFetcher,
+                                    ),
+                                ),
+                                jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("manhuatop.org")),
+                            ),
+                            jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("roliascan.com")),
+                        ),
+                        jsonFetcher = SafeJsonFetcher(
+                            allowedHosts = setOf("api.mangadex.org"),
+                            requestHeadersByHost = mapOf(
+                                "api.mangadex.org" to mapOf(
+                                    "User-Agent" to
+                                        "MangaTracker/$appVersionName (+https://github.com/Sanzenkai01/Manga-Tracker)",
                                 ),
                             ),
-                            jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("manhuatop.org")),
                         ),
-                        jsonFetcher = SafeJsonFetcher(allowedHosts = setOf("roliascan.com")),
+                        deviceLanguage = Locale.getDefault().language,
                     ),
-                    jsonFetcher = SafeJsonFetcher(
-                        allowedHosts = setOf("api.mangadex.org"),
-                        requestHeadersByHost = mapOf(
-                            "api.mangadex.org" to mapOf(
-                                "User-Agent" to
-                                    "MangaTracker/$appVersionName (+https://github.com/Sanzenkai01/Manga-Tracker)",
-                            ),
-                        ),
-                    ),
-                    deviceLanguage = Locale.getDefault().language,
                 ),
             ),
         ),
