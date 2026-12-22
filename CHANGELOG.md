@@ -2,6 +2,16 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Testando assinatura automática da release
+
+### Alterações
+
+- Incrementada a versão para `0.3.1` (`versionCode` 10) como atualização patch sem mudanças funcionais, para testar a assinatura e publicação pelo GitHub Actions usando os secrets do repositório.
+
+### Verificação
+
+- A execução do workflow de release será registrada após publicar a tag `v0.3.1`; ainda não foi verificada.
+
 ## 2026-12-22 — Exibindo atualização e progresso durante a abertura
 
 ### Alterações
