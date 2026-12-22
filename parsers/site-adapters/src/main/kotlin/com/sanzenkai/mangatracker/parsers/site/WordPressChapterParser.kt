@@ -238,7 +238,7 @@ class WordPressChapterParser : SiteParser {
         val DEMONIC_PATTERN =
             Regex("""(?i)^/manga/demonic-evolution-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
         val CHAPTER_NAVIGATION_PATTERN =
-            Regex("""(?i)^\s*(?:first chapter|new chapter)\b""")
+            Regex("""(?i)^\s*(?:first\s+chapter|new\s+chapter)(?:\s*chapter)?\b""")
         val NON_ALPHANUMERIC_PATTERN = Regex("[^a-z0-9]+")
     }
 }

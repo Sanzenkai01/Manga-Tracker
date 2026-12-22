@@ -224,6 +224,7 @@ class RoomMangaRepository(
                     id = row.id,
                     title = row.title,
                     originalCoverUrl = row.originalCoverUrl,
+                    customCoverUri = row.customCoverUri,
                     latestChapterLabel = row.latestChapterLabel,
                     latestChapterAtEpochMillis = row.latestChapterAtEpochMillis,
                     unreadChapterCount = row.unreadChapterCount,
@@ -244,6 +245,13 @@ class RoomMangaRepository(
     override suspend fun saveManga(manga: Manga) {
         mangaDao.upsert(manga.toEntity())
     }
+
+    override suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean =
+        mangaDao.setCustomCoverUri(
+            mangaId = mangaId,
+            uri = uri,
+            updatedAtEpochMillis = clock(),
+        ) > 0
 
     override suspend fun fillMissingMangaMetadata(
         mangaId: String,
@@ -698,6 +706,7 @@ private fun Manga.toEntity() =
         normalizedDomain = normalizedDomain,
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
+        customCoverUri = customCoverUri,
     )
 
 private fun MangaEntity.toDomain() =
@@ -710,6 +719,7 @@ private fun MangaEntity.toDomain() =
         normalizedDomain = normalizedDomain,
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
+        customCoverUri = customCoverUri,
     )
 
 private fun DiscoveredChapter.toEntity(

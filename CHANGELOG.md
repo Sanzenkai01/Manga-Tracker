@@ -2,6 +2,23 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Corrigindo capítulos e personalizando capas (0.3.3)
+
+### Alterações
+
+- O parser do Demonic Revolution agora aceita os rótulos concatenados do site e identifica o capítulo enviado no link.
+- O Vortex Scans segue links públicos “Next” do próprio mangá até alcançar a janela recente, preenchendo os capítulos intermediários sem inventar endereços.
+- A biblioteca e os detalhes permitem escolher uma imagem para a capa. A referência fica salva no dispositivo, a URL da capa original é preservada e não é solicitada permissão ampla de armazenamento. A imagem personalizada não é incluída no backup JSON.
+- A migração Room 3 → 4 adiciona a referência local da capa sem remover dados existentes.
+- Atualizada a versão para `0.3.3` (`versionCode` 12).
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Passou: `git diff --check`.
+- O teste instrumentado da ação de editar capa foi compilado, mas não executado: `adb` não está disponível neste ambiente.
+- A build release assinada e sua publicação dependem da validação do workflow acionado pela tag `v0.3.3`.
+
 ## 2026-12-22 — Corrigindo cadastro por link direto
 
 ### Alterações

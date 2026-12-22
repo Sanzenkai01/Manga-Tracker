@@ -9,4 +9,7 @@ data class Manga(
     val normalizedDomain: String,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
-)
+    val customCoverUri: String? = null,
+) {
+    val coverImageUri: String? get() = customCoverUri ?: originalCoverUrl
+}

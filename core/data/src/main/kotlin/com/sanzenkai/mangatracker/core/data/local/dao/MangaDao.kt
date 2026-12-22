@@ -17,6 +17,7 @@ interface MangaDao {
             manga.id AS id,
             manga.title AS title,
             manga.originalCoverUrl AS originalCoverUrl,
+            manga.customCoverUri AS customCoverUri,
             (
                 SELECT chapter.label
                 FROM chapter
@@ -99,6 +100,19 @@ interface MangaDao {
 
     @Upsert
     suspend fun upsert(manga: MangaEntity)
+
+    @Query(
+        """
+        UPDATE manga
+        SET customCoverUri = :uri, updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE id = :mangaId
+        """,
+    )
+    suspend fun setCustomCoverUri(
+        mangaId: String,
+        uri: String?,
+        updatedAtEpochMillis: Long,
+    ): Int
 
     @Query(
         """

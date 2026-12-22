@@ -73,6 +73,8 @@
     <string name="settings_configure_site">Analyze or configure a site</string>
     <string name="manga_details_title">Manga details</string>
     <string name="manga_details_unavailable">Manga details are unavailable.</string>
+    <string name="manga_change_cover">Change cover image</string>
+    <string name="manga_cover_update_error">The cover image could not be updated. Choose another image and try again.</string>
     <string name="mangadex_source_credit">Chapter information provided by MangaDex.</string>
     <string name="refresh_now">Refresh now</string>
     <string name="monitoring_switch">Check for new chapters</string>

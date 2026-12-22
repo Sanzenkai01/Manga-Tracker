@@ -130,6 +130,14 @@ fun MangaTrackerNavigation(
                 factory = container.libraryViewModelFactory,
             )
             val state = viewModel.uiState.collectAsStateWithLifecycle()
+            val coverPicker = rememberCoverImagePicker(
+                onImageSelected = { mangaId, uri ->
+                    viewModel.setCustomCoverUri(mangaId, uri.toString())
+                },
+                onPermissionFailure = {
+                    viewModel.reportCoverSelectionFailure()
+                },
+            )
             LibraryScreen(
                 state = state.value,
                 notificationsAvailable = notificationsAvailable &&
@@ -141,6 +149,7 @@ fun MangaTrackerNavigation(
                 onReadFilterChanged = viewModel::setReadFilter,
                 onRefreshAll = viewModel::refreshAllMonitoredManga,
                 onMangaLongPress = viewModel::selectManga,
+                onChangeCover = coverPicker,
                 onMangaSelectionToggle = viewModel::toggleMangaSelection,
                 onClearSelection = viewModel::clearSelection,
                 onMarkSelectedAsRead = viewModel::markSelectedAsRead,
@@ -207,12 +216,21 @@ fun MangaTrackerNavigation(
                 factory = container.mangaDetailViewModelFactory(mangaId),
             )
             val state = viewModel.uiState.collectAsStateWithLifecycle()
+            val coverPicker = rememberCoverImagePicker(
+                onImageSelected = { _, uri ->
+                    viewModel.setCustomCoverUri(uri.toString())
+                },
+                onPermissionFailure = {
+                    viewModel.reportCoverSelectionFailure()
+                },
+            )
             MangaDetailScreen(
                 state = state.value,
                 onBack = { navController.popBackStack() },
                 onRefresh = viewModel::refreshManually,
                 onMonitoringChanged = viewModel::setMonitoringEnabled,
                 onChapterReadChanged = viewModel::setChapterReadState,
+                onChangeCover = { coverPicker(mangaId) },
                 onOpenChapter = { url ->
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
@@ -267,5 +285,38 @@ fun MangaTrackerNavigation(
                 onBack = { navController.popBackStack() },
             )
         }
+    }
+}
+
+@Composable
+private fun rememberCoverImagePicker(
+    onImageSelected: (String, Uri) -> Unit,
+    onPermissionFailure: (String) -> Unit,
+): (String) -> Unit {
+    val context = LocalContext.current
+    var pendingMangaId by rememberSaveable { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val mangaId = pendingMangaId
+        pendingMangaId = null
+        if (uri == null || mangaId == null) return@rememberLauncherForActivityResult
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (_: SecurityException) {
+            onPermissionFailure(mangaId)
+            return@rememberLauncherForActivityResult
+        } catch (_: IllegalArgumentException) {
+            onPermissionFailure(mangaId)
+            return@rememberLauncherForActivityResult
+        }
+        onImageSelected(mangaId, uri)
+    }
+    return { mangaId ->
+        pendingMangaId = mangaId
+        launcher.launch(arrayOf("image/*"))
     }
 }

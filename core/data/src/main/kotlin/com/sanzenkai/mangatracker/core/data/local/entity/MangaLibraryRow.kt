@@ -12,4 +12,5 @@ data class MangaLibraryRow(
     val lastAttemptAtEpochMillis: Long?,
     val lastSuccessAtEpochMillis: Long?,
     val lastOutcome: String?,
+    val customCoverUri: String?,
 )

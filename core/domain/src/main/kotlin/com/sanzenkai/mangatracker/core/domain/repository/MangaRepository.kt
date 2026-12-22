@@ -29,6 +29,8 @@ interface MangaRepository {
 
     suspend fun saveManga(manga: Manga)
 
+    suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean
+
     suspend fun fillMissingMangaMetadata(
         mangaId: String,
         metadata: MangaMetadataUpdate,

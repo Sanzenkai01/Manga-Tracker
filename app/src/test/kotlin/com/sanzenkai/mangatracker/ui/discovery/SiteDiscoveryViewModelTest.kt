@@ -521,6 +521,9 @@ class SiteDiscoveryViewModelTest {
 
         override suspend fun saveManga(manga: Manga) = error("Not used in this test")
 
+        override suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean =
+            error("Not used in this test")
+
         override suspend fun fillMissingMangaMetadata(
             mangaId: String,
             metadata: MangaMetadataUpdate,

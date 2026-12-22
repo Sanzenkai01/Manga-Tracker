@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_1_2
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_2_3
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
@@ -921,6 +922,7 @@ class RoomMangaRepositoryTest {
             repositoryAfterMigration().observeChapters("legacy-manga").first().single()
 
         assertEquals("Legacy manga", database.mangaDao().getById("legacy-manga")?.title)
+        assertNull(database.mangaDao().getById("legacy-manga")?.customCoverUri)
         assertEquals("""{"chapter":"a.chapter"}""", migratedConfiguration?.configJson)
         assertTrue(migratedSettings?.isEnabled == true)
         assertTrue(migratedReadState?.isRead == true)
@@ -935,6 +937,30 @@ class RoomMangaRepositoryTest {
         )
         assertNull(database.siteConfigurationDao().getByHost("missing.test"))
         assertNotNull(database.monitoringSettingsDao().getByMangaId("legacy-manga"))
+    }
+
+    @Test
+    fun customCoverIsPersistedWithoutReplacingTheOriginalCover() = runBlocking {
+        val manga = testManga.copy(
+            originalCoverUrl = "https://cdn.example.test/original-cover.jpg",
+        )
+        repository.saveManga(manga)
+
+        assertTrue(
+            repository.setCustomCoverUri(
+                mangaId = manga.id,
+                uri = "content://images/custom-cover",
+            ),
+        )
+        val savedManga = repository.observeManga(manga.id).first()
+        val summary = repository.observeLibrary().first().single()
+
+        assertEquals("content://images/custom-cover", savedManga?.customCoverUri)
+        assertEquals("content://images/custom-cover", savedManga?.coverImageUri)
+        assertEquals(manga.originalCoverUrl, savedManga?.originalCoverUrl)
+        assertEquals("content://images/custom-cover", summary.customCoverUri)
+        assertEquals("content://images/custom-cover", summary.coverImageUri)
+        assertFalse(repository.setCustomCoverUri("missing-manga", "content://images/other"))
     }
 
     @Test
@@ -1144,7 +1170,7 @@ class RoomMangaRepositoryTest {
             context,
             MangaTrackerDatabase::class.java,
             databaseName,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
 

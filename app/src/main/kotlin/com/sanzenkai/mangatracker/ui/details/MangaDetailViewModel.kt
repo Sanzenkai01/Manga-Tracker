@@ -84,7 +84,7 @@ class MangaDetailViewModel(
                         ),
                     )
                 }
-            } catch (error: SQLiteException) {
+            } catch (_: SQLiteException) {
                 operations.value = DetailOperationState(
                     error = localizedMessage(
                         english = "The reading status could not be saved.",
@@ -133,6 +133,24 @@ class MangaDetailViewModel(
                 )
             }
         }
+    }
+
+    fun setCustomCoverUri(uri: String) {
+        viewModelScope.launch {
+            try {
+                if (mangaRepository.setCustomCoverUri(mangaId, uri)) {
+                    operations.value = DetailOperationState()
+                } else {
+                    operations.value = DetailOperationState(error = coverUpdateError())
+                }
+            } catch (error: SQLiteException) {
+                operations.value = DetailOperationState(error = coverUpdateError())
+            }
+        }
+    }
+
+    fun reportCoverSelectionFailure() {
+        operations.value = DetailOperationState(error = coverUpdateError())
     }
 
     fun reportOpenFailure() {
@@ -190,6 +208,11 @@ class MangaDetailViewModel(
         val isRefreshing: Boolean = false,
         val error: String? = null,
         val message: String? = null,
+    )
+
+    private fun coverUpdateError() = localizedMessage(
+        english = "The cover image could not be updated. Choose another image and try again.",
+        portugueseBrazilian = "Não foi possível atualizar a capa. Escolha outra imagem e tente novamente.",
     )
 
     private companion object {

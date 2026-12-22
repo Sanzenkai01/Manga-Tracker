@@ -17,4 +17,5 @@ data class MangaEntity(
     val normalizedDomain: String,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
+    val customCoverUri: String? = null,
 )

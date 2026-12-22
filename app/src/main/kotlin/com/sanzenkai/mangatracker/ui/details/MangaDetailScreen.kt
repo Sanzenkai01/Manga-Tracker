@@ -34,18 +34,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_OUTCOME_INCOMPLETE_LIST
 import com.sanzenkai.mangatracker.ui.components.ReadingStatusBadge
+import com.sanzenkai.mangatracker.ui.components.MangaCoverImage
 import com.sanzenkai.mangatracker.ui.readingStatusAt
 import java.time.Instant
 import java.time.ZoneId
@@ -62,6 +61,7 @@ fun MangaDetailScreen(
     onMonitoringChanged: (Boolean) -> Unit,
     onChapterReadChanged: (String, Boolean) -> Unit,
     onOpenChapter: (String) -> Unit,
+    onChangeCover: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -99,6 +99,7 @@ fun MangaDetailScreen(
                 onMonitoringChanged = onMonitoringChanged,
                 onChapterReadChanged = onChapterReadChanged,
                 onOpenChapter = onOpenChapter,
+                onChangeCover = onChangeCover,
             )
         }
     }
@@ -115,6 +116,7 @@ private fun MangaDetailsContent(
     onMonitoringChanged: (Boolean) -> Unit,
     onChapterReadChanged: (String, Boolean) -> Unit,
     onOpenChapter: (String) -> Unit,
+    onChangeCover: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -124,7 +126,7 @@ private fun MangaDetailsContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            MangaDetailsHeader(manga, chapters, monitoringSettings)
+            MangaDetailsHeader(manga, chapters, monitoringSettings, onChangeCover)
         }
         if (manga.normalizedDomain in setOf("mangadex.org", "www.mangadex.org")) {
             item {
@@ -226,26 +228,20 @@ private fun MangaDetailsHeader(
     manga: Manga,
     chapters: List<TrackedChapter>,
     monitoringSettings: MonitoringSettings?,
+    onChangeCover: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(
+        MangaCoverImage(
+            title = manga.title,
+            imageUri = manga.coverImageUri,
             modifier = Modifier
                 .size(width = 112.dp, height = 152.dp)
                 .clip(RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            manga.originalCoverUrl?.let { coverUrl ->
-                AsyncImage(
-                    model = coverUrl,
-                    contentDescription = manga.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            }
-        }
+            onChangeCover = onChangeCover,
+        )
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp),

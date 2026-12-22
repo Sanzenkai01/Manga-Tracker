@@ -44,6 +44,51 @@ class NewMangaSitesParserTest {
     }
 
     @Test
+    fun vortexUsesVerifiedAdjacentLinksToFillTheGapBeforeTheRecentWindow() {
+        val parser = VortexScansParser()
+        val chapter47Url = "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-47"
+        val chapterPage = ParserDocument(
+            pageUrl = chapter47Url,
+            requestedUrl = chapter47Url,
+            contentType = "text/html",
+            html = """
+                <a href="/series/solo-leveling-ragnarok/chapter-46">Prev</a>
+                <a href="/series/solo-leveling-ragnarok/chapter-48">Next→</a>
+                <a href="https://other.example/series/solo-leveling-ragnarok/chapter-99">Next</a>
+            """.trimIndent(),
+        )
+        val recentSeriesPage = ParserDocument(
+            pageUrl = "https://vortexscans.org/series/solo-leveling-ragnarok",
+            requestedUrl = chapter47Url,
+            contentType = "text/html",
+            html = buildString {
+                append("<h1>Solo Leveling: Ragnarok</h1>")
+                for (number in 58 downTo 53) {
+                    append(
+                        """<a href="/series/solo-leveling-ragnarok/chapter-$number">Chapter $number</a>""",
+                    )
+                }
+            },
+            supplementalData = mapOf(
+                VortexScansParser.SUPPLEMENTAL_CHAPTER_URLS to
+                    (48..52).joinToString("\n") {
+                        "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-$it"
+                    },
+            ),
+        )
+
+        assertEquals(
+            "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-48",
+            parser.nextChapterUrl(chapterPage),
+        )
+        val page = (parser.parse(recentSeriesPage) as SiteParseResult.Success).page
+        assertEquals(
+            (58 downTo 47).map { "Chapter $it" },
+            page.chapters.map { it.label },
+        )
+    }
+
+    @Test
     fun darkMagicianParsesDecimalChapter() {
         val parser = WordPressChapterParser()
         val document = ParserDocument(

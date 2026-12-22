@@ -2,7 +2,6 @@ package com.sanzenkai.mangatracker.ui.library
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,16 +51,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.ui.components.MangaCoverImage
 import com.sanzenkai.mangatracker.ui.components.ReadingStatusBadge
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +74,7 @@ fun LibraryScreen(
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
     onRefreshAll: () -> Unit,
     onMangaClick: (String) -> Unit,
+    onChangeCover: (String) -> Unit,
     onMangaLongPress: (String) -> Unit,
     onMangaSelectionToggle: (String) -> Unit,
     onClearSelection: () -> Unit,
@@ -348,6 +347,7 @@ fun LibraryScreen(
                                         selectionMode = state.isSelectionMode,
                                         isSelected = manga.id in state.selectedMangaIds,
                                         onClick = { onMangaClick(manga.id) },
+                                        onChangeCover = { onChangeCover(manga.id) },
                                         onLongPress = { onMangaLongPress(manga.id) },
                                         onSelectionToggle = { onMangaSelectionToggle(manga.id) },
                                     )
@@ -367,6 +367,7 @@ fun LibraryScreen(
                                         selectionMode = state.isSelectionMode,
                                         isSelected = manga.id in state.selectedMangaIds,
                                         onClick = { onMangaClick(manga.id) },
+                                        onChangeCover = { onChangeCover(manga.id) },
                                         onLongPress = { onMangaLongPress(manga.id) },
                                         onSelectionToggle = { onMangaSelectionToggle(manga.id) },
                                     )
@@ -435,6 +436,7 @@ private fun MangaRow(
     selectionMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
+    onChangeCover: () -> Unit,
     onLongPress: () -> Unit,
     onSelectionToggle: () -> Unit,
 ) {
@@ -465,6 +467,7 @@ private fun MangaRow(
                 modifier = Modifier
                     .size(width = 64.dp, height = 88.dp)
                     .clip(RoundedCornerShape(8.dp)),
+                onChangeCover = if (selectionMode) null else onChangeCover,
             )
             MangaSummaryContent(
                 manga = manga,
@@ -489,6 +492,7 @@ private fun MangaTile(
     selectionMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
+    onChangeCover: () -> Unit,
     onLongPress: () -> Unit,
     onSelectionToggle: () -> Unit,
 ) {
@@ -517,6 +521,7 @@ private fun MangaTile(
                     .fillMaxWidth()
                     .height(196.dp)
                     .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
+                onChangeCover = if (selectionMode) null else onChangeCover,
             )
             Row(
                 modifier = Modifier.padding(12.dp),
@@ -541,20 +546,14 @@ private fun MangaTile(
 private fun CoverImage(
     manga: MangaSummary,
     modifier: Modifier = Modifier,
+    onChangeCover: (() -> Unit)? = null,
 ) {
-    Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-    ) {
-        manga.originalCoverUrl?.let { coverUrl ->
-            AsyncImage(
-                model = coverUrl,
-                contentDescription = manga.title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        }
-    }
+    MangaCoverImage(
+        title = manga.title,
+        imageUri = manga.coverImageUri,
+        modifier = modifier,
+        onChangeCover = onChangeCover,
+    )
 }
 
 @Composable

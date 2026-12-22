@@ -30,6 +30,36 @@ class VortexScansParser : SiteParser {
         )
     }
 
+    fun chapterNumber(rawUrl: String): BigDecimal? = routeFor(rawUrl)?.chapterNumber
+
+    fun nextChapterUrl(document: ParserDocument): String? {
+        val route = routeFor(document.requestedUrl) ?: routeFor(document.pageUrl) ?: return null
+        val currentNumber = route.chapterNumber ?: return null
+        val html = try {
+            Jsoup.parse(document.html, document.pageUrl)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        return html.select("a[href]")
+            .asSequence()
+            .filter { NEXT_CHAPTER_LINK_PATTERN.containsMatchIn(it.text().trim()) }
+            .mapNotNull { anchor ->
+                val url = PageMetadataExtractor.resolveHttpUrl(
+                    anchor.attr("href").trim(),
+                    document.pageUrl,
+                ) ?: return@mapNotNull null
+                val nextRoute = routeFor(url) ?: return@mapNotNull null
+                val nextNumber = nextRoute.chapterNumber ?: return@mapNotNull null
+                url.takeIf {
+                    nextRoute.host == route.host &&
+                        nextRoute.slug == route.slug &&
+                        nextNumber > currentNumber
+                }
+            }
+            .distinct()
+            .singleOrNull()
+    }
+
     override fun parse(document: ParserDocument): SiteParseResult {
         val route = routeFor(document.requestedUrl) ?: routeFor(document.pageUrl)
             ?: return unavailableForMissingRoute()
@@ -63,12 +93,16 @@ class VortexScansParser : SiteParser {
                 }
         }
         val chapterWindow = (
-            chapters + listOfNotNull(
-                requestedEntry?.takeIf { requested ->
-                    chapters.none { it.number.compareTo(requested.number) == 0 }
-                },
+            chapters +
+            parseSupplementalChapters(document, route, requestedEntry, chapters) +
+                listOfNotNull(
+                    requestedEntry?.takeIf { requested ->
+                        chapters.none { it.number.compareTo(requested.number) == 0 }
+                    },
+                )
             )
-        ).sortedByDescending { it.number }
+            .distinctBy { it.number.stripTrailingZeros() }
+            .sortedByDescending { it.number }
         val currentChapter = requestedEntry?.chapter ?: chapters.first().chapter
         val page = ParsedSitePage(
             title = title,
@@ -83,6 +117,40 @@ class VortexScansParser : SiteParser {
             metadata = metadata.metadata + ("vortex:window_size" to chapters.size.toString()),
         )
         return SiteParseResult.Success(page)
+    }
+
+    private fun parseSupplementalChapters(
+        document: ParserDocument,
+        route: MangaRoute,
+        requestedEntry: ChapterEntry?,
+        recentChapters: List<ChapterEntry>,
+    ): List<ChapterEntry> {
+        val requestedNumber = requestedEntry?.number ?: return emptyList()
+        val oldestRecentNumber = recentChapters.minOfOrNull(ChapterEntry::number) ?: return emptyList()
+        return document.supplementalData[SUPPLEMENTAL_CHAPTER_URLS]
+            ?.lineSequence()
+            ?.mapNotNull { rawUrl ->
+                val supplementalRoute = routeFor(rawUrl) ?: return@mapNotNull null
+                val number = supplementalRoute.chapterNumber ?: return@mapNotNull null
+                if (supplementalRoute.host != route.host ||
+                    supplementalRoute.slug != route.slug ||
+                    number <= requestedNumber ||
+                    number >= oldestRecentNumber
+                ) {
+                    return@mapNotNull null
+                }
+                ChapterEntry(
+                    number = number,
+                    chapter = ParsedChapter(
+                        sourceKey = "vortex:${route.slug}:${number.stripTrailingZeros().toPlainString()}",
+                        label = "Chapter ${number.stripTrailingZeros().toPlainString()}",
+                        url = rawUrl,
+                        publishedAtEpochMillis = null,
+                    ),
+                )
+            }
+            ?.toList()
+            .orEmpty()
     }
 
     private fun parseChapters(
@@ -212,14 +280,16 @@ class VortexScansParser : SiteParser {
         val chapter: ParsedChapter,
     )
 
-    private companion object {
-        const val MIN_RECENT_CHAPTERS = 3
-        const val MAX_RECENT_CHAPTERS = 100
-        val SUPPORTED_HOSTS = setOf("vortexscans.org", "www.vortexscans.org")
-        val PATH_PATTERN = Regex(
+    companion object {
+        const val SUPPLEMENTAL_CHAPTER_URLS = "vortex:adjacent-chapter-urls"
+        private const val MIN_RECENT_CHAPTERS = 3
+        private const val MAX_RECENT_CHAPTERS = 100
+        private val SUPPORTED_HOSTS = setOf("vortexscans.org", "www.vortexscans.org")
+        private val PATH_PATTERN = Regex(
             """(?i)^/series/([a-z0-9]+(?:-[a-z0-9]+)*)(?:/chapter-([0-9]+(?:[.-][0-9]+)?))?/?$""",
         )
-        val CHAPTER_LABEL_PATTERN =
+        private val NEXT_CHAPTER_LINK_PATTERN = Regex("""(?i)^\s*next\b""")
+        private val CHAPTER_LABEL_PATTERN =
             Regex("""(?i)\bchapter\s*#?\s*([0-9]+(?:[.-][0-9]+)?)\b""")
     }
 }
