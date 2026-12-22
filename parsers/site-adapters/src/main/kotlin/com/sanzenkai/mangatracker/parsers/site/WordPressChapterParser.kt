@@ -81,7 +81,15 @@ class WordPressChapterParser : SiteParser {
         val chapters = mutableListOf<ChapterEntry>()
         val seenUrls = mutableSetOf<String>()
         val seenNumbers = mutableListOf<BigDecimal>()
-        for (anchor in html.select("a[href]")) {
+        val chapterAnchors = if (
+            host == "darkmagiciantransmigrate.com" ||
+            host == "www.darkmagiciantransmigrate.com"
+        ) {
+            html.select("main .entry-content ul.su-posts-list-loop:not(.btn) a[href]")
+        } else {
+            html.select("a[href]")
+        }
+        for (anchor in chapterAnchors) {
             val label = anchor.text().trim()
             if (CHAPTER_NAVIGATION_PATTERN.containsMatchIn(label)) continue
             val href = anchor.attr("href").trim()

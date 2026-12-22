@@ -497,8 +497,15 @@ class SiteDiscoveryViewModel(
     ): RegistrationChapterSelection {
         val currentChapter = checkNotNull(page.currentChapter)
         if (page.isLatestChapterKnown) {
-            val latestFirstWindow = (listOf(currentChapter) + page.chapters)
-                .distinctBy(ParsedChapter::sourceKey)
+            val pageChapterWindow = page.chapters.distinctBy(ParsedChapter::sourceKey)
+            val latestFirstWindow = if (
+                pageChapterWindow.any { it.sourceKey == currentChapter.sourceKey }
+            ) {
+                pageChapterWindow
+            } else {
+                (listOf(currentChapter) + pageChapterWindow)
+                    .distinctBy(ParsedChapter::sourceKey)
+            }
             val inputIdentity = chapterUrlIdentity(inputUrl)
             val matchingChapters = inputIdentity?.let { identity ->
                 latestFirstWindow.filter { chapterUrlIdentity(it.url) == identity }

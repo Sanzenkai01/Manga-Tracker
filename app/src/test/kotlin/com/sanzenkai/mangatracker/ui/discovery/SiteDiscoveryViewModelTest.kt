@@ -229,7 +229,10 @@ class SiteDiscoveryViewModelTest {
             val messageAfterRegistration: String?,
         )
 
-        suspend fun register(inputUrl: String): RegistrationRun {
+        suspend fun register(
+            inputUrl: String,
+            currentChapterSourceKey: String? = null,
+        ): RegistrationRun {
             val repository = RecordingMangaRepository()
             val document = ParserDocument(
                 pageUrl = "https://example.test/manga/sample",
@@ -256,7 +259,9 @@ class SiteDiscoveryViewModelTest {
                         title = "Sample Manga",
                         originalCoverUrl = null,
                         seriesUrl = "https://example.test/manga/sample",
-                        currentChapter = chapters.first(),
+                        currentChapter = chapters.firstOrNull {
+                            it.sourceKey == currentChapterSourceKey
+                        } ?: chapters.first(),
                         chapters = chapters,
                         isChapterListComplete = false,
                         isLatestChapterKnown = true,
@@ -298,7 +303,7 @@ class SiteDiscoveryViewModelTest {
         assertEquals(chapter10Url, latest.entryChapterUrl)
         assertNull(latest.messageBeforeRegistration)
 
-        val middle = register("$chapter9Url/#reader")
+        val middle = register("$chapter9Url/#reader", currentChapterSourceKey = "chapter-9")
         assertEquals(listOf("chapter-10", "chapter-9"), middle.chapterKeys)
         assertEquals(chapter9Url, middle.entryChapterUrl)
         assertNull(middle.messageBeforeRegistration)

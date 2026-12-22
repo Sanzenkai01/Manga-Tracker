@@ -2,6 +2,22 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Corrigindo cadastro por link direto
+
+### Alterações
+
+- O parser do Vortex preserva o capítulo enviado mesmo quando ele está fora da janela recente, sem perder a ordenação dos capítulos mais novos.
+- O cadastro usa a ordem validada da janela para salvar os capítulos mais novos até o capítulo do link, mesmo quando o parser identifica esse link como `currentChapter`.
+- O parser do Dark Magician lê a lista real de capítulos em vez dos atalhos de navegação duplicados, recuperando o título da série, o capítulo 154 e a capa original.
+- Atualizada a versão para `0.3.2` (`versionCode` 11).
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test :app:testDebugUnitTest`.
+- Passou: `:app:lintDebug` e `.\gradlew.bat --no-daemon :app:assembleDebug`.
+- O comando `.\gradlew.bat --no-daemon :app:lintDebug :app:assembleRelease` passou pelo lint, compilação e minificação release, mas falhou em `packageRelease` porque as variáveis de assinatura não estão configuradas neste ambiente; nenhum APK release assinado foi produzido.
+- A inspeção do HTML público do Dark Magician (HTTP 200) confirmou atalhos de navegação duplicados antes da lista real. Cadastro ao vivo no app e validação em dispositivo continuam pendentes; nenhuma release foi publicada.
+
 ## 2026-12-22 — Removendo o rodapé automático das atualizações
 
 ### Alterações

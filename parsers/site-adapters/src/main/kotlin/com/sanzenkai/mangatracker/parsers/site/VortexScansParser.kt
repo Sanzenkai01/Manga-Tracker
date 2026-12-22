@@ -48,9 +48,28 @@ class VortexScansParser : SiteParser {
         val seriesUrl = "https://${route.host}/series/${route.slug}"
         val chapters = parseChapters(html, route)
             ?: return incomplete(titleMissing = false)
-        val currentChapter = route.chapterNumber?.let { requested ->
-            chapters.firstOrNull { it.number.compareTo(requested) == 0 }?.chapter
-        } ?: chapters.first().chapter
+        val requestedEntry = route.chapterNumber?.let { requested ->
+            chapters.firstOrNull { it.number.compareTo(requested) == 0 }
+                ?: requested.takeIf { it <= chapters.first().number }?.let { number ->
+                    ChapterEntry(
+                        number = number,
+                        chapter = ParsedChapter(
+                            sourceKey = "vortex:${route.slug}:${number.stripTrailingZeros().toPlainString()}",
+                            label = "Chapter ${number.stripTrailingZeros().toPlainString()}",
+                            url = document.requestedUrl,
+                            publishedAtEpochMillis = null,
+                        ),
+                    )
+                }
+        }
+        val chapterWindow = (
+            chapters + listOfNotNull(
+                requestedEntry?.takeIf { requested ->
+                    chapters.none { it.number.compareTo(requested.number) == 0 }
+                },
+            )
+        ).sortedByDescending { it.number }
+        val currentChapter = requestedEntry?.chapter ?: chapters.first().chapter
         val page = ParsedSitePage(
             title = title,
             originalCoverUrl = metadata.originalCoverUrl
@@ -58,7 +77,7 @@ class VortexScansParser : SiteParser {
                 ?.takeIf { isHttpsOnVortexHost(it) },
             seriesUrl = seriesUrl,
             currentChapter = currentChapter,
-            chapters = chapters.map(ChapterEntry::chapter),
+            chapters = chapterWindow.map(ChapterEntry::chapter),
             isChapterListComplete = false,
             isLatestChapterKnown = true,
             metadata = metadata.metadata + ("vortex:window_size" to chapters.size.toString()),

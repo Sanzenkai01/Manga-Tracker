@@ -30,11 +30,17 @@ class NewMangaSitesParserTest {
     }
 
     @Test
-    fun vortexFallsBackWhenSubmittedChapterIsOutsideWindow() {
+    fun vortexRetainsSubmittedChapterOutsideRecentWindow() {
         val parser = VortexScansParser()
         val document = vortexDocument(requestedUrl = "https://vortexscans.org/series/solo-leveling-ragnarok/chapter-47")
         val page = (parser.parse(document) as SiteParseResult.Success).page
-        assertEquals("Chapter 77", page.currentChapter?.label)
+        assertEquals("Chapter 47", page.currentChapter?.label)
+        assertEquals(
+            listOf("Chapter 77", "Chapter 76", "Chapter 75", "Chapter 47"),
+            page.chapters.map { it.label },
+        )
+        assertEquals(document.requestedUrl, page.chapters.last().url)
+        assertTrue(page.isLatestChapterKnown)
     }
 
     @Test
@@ -49,6 +55,28 @@ class NewMangaSitesParserTest {
         val page = (parser.parse(document) as SiteParseResult.Success).page
         assertEquals("The Dark Magician Transmigrates After 66666 Years", page.title)
         assertEquals("Chapter 153.5", page.currentChapter?.label)
+        assertEquals(
+            "https://darkmagiciantransmigrate.com/wp-content/uploads/2025/03/The-Dark-Magician-Transmigrates-After-66666-Years.jpg",
+            page.originalCoverUrl,
+        )
+    }
+
+    @Test
+    fun darkMagicianIgnoresNavigationCardsAndParsesSubmittedChapterAndCover() {
+        val parser = WordPressChapterParser()
+        val document = ParserDocument(
+            pageUrl = "https://darkmagiciantransmigrate.com/",
+            requestedUrl = "https://darkmagiciantransmigrate.com/manga/the-dark-magician-transmigrates-after-66666-years-chapter-154/",
+            contentType = "text/html",
+            html = fixture("dark-magician-chapters.html"),
+        )
+        val page = (parser.parse(document) as SiteParseResult.Success).page
+        assertEquals("The Dark Magician Transmigrates After 66666 Years", page.title)
+        assertEquals("Chapter 154", page.currentChapter?.label)
+        assertEquals(
+            listOf("Chapter 205", "Chapter 204", "Chapter 154", "Chapter 153.5"),
+            page.chapters.map { it.label },
+        )
         assertEquals(
             "https://darkmagiciantransmigrate.com/wp-content/uploads/2025/03/The-Dark-Magician-Transmigrates-After-66666-Years.jpg",
             page.originalCoverUrl,
