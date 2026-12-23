@@ -2,6 +2,18 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 2026-12-22 — Corrigindo rótulos do Demonic Revolution (0.3.5)
+
+### Alterações
+
+- Os capítulos do site `demonicrevolution.com` agora exibem somente o rótulo localizado do número, por exemplo `Capítulo 146`, sem anexar textos de data como `10 months ago`.
+- O número continua sendo obtido da URL do capítulo e o texto relativo da página não participa do rótulo persistido.
+- Atualizada a versão para `0.3.5` (`versionCode` 14).
+
+### Verificação
+
+- Passou: `.\gradlew.bat --no-daemon :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+
 ## 2026-12-22 — Limitando a troca de capa aos detalhes (0.3.4)
 
 ### Alterações
@@ -15,7 +27,9 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Passou: `git diff --check`.
 - Os testes instrumentados de interface foram compilados, mas não executados porque `adb` não está disponível neste ambiente.
-- A build release assinada e sua publicação dependem da validação do workflow acionado pela tag `v0.3.4`.
+- Passou no GitHub Actions: testes, lint, `:app:assembleRelease`, verificação da assinatura e dos metadados do APK e geração do checksum.
+- Publicada a release completa `v0.3.4`, com `manga-tracker.apk` e `manga-tracker.apk.sha256`. SHA-256 do APK: `510a107a368937e00f56cc913100a46465aef052ae2c08bd07ea91e95fd9bd51`.
+- A assinatura do APK publicado foi comparada localmente com a `v0.3.3` e usa o mesmo certificado.
 
 ## 2026-12-22 — Corrigindo capítulos e personalizando capas (0.3.3)
 

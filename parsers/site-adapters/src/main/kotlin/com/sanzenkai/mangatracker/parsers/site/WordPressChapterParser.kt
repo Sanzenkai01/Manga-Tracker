@@ -99,8 +99,19 @@ class WordPressChapterParser : SiteParser {
             val routeHost = DomainNormalizer.normalizedHostFromUrl(resolved)
                 ?: continue
             if (routeHost != host) continue
-            val chapterLabel = label.takeIf(String::isNotEmpty)
-                ?: "Chapter ${number.stripTrailingZeros().toPlainString()}"
+            val numberText = number.stripTrailingZeros().toPlainString()
+            val chapterLabel = if (
+                host == "demonicrevolution.com" ||
+                host == "www.demonicrevolution.com"
+            ) {
+                localizedMessage(
+                    "Chapter $numberText",
+                    "Capítulo $numberText",
+                )
+            } else {
+                label.takeIf(String::isNotEmpty)
+                    ?: "Chapter $numberText"
+            }
             if (!seenUrls.add(resolved) || seenNumbers.any { it.compareTo(number) == 0 }) {
                 return null
             }

@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class NewMangaSitesParserTest {
     @Test
@@ -130,21 +131,27 @@ class NewMangaSitesParserTest {
 
     @Test
     fun demonicEvolutionParsesSubmittedChapter() {
-        val parser = WordPressChapterParser()
-        val document = ParserDocument(
-            pageUrl = "https://demonicrevolution.com/",
-            requestedUrl = "https://demonicrevolution.com/manga/demonic-evolution-chapter-82/",
-            contentType = "text/html",
-            html = fixture("demonic-evolution-chapters.html"),
-        )
-        val page = (parser.parse(document) as SiteParseResult.Success).page
-        assertEquals("Demonic Evolution", page.title)
-        assertEquals("Chapter 82", page.currentChapter?.label)
-        assertEquals("https://demonicrevolution.com/", page.seriesUrl)
-        assertEquals(
-            listOf("Chapter 152", "Chapter 151", "Chapter 82"),
-            page.chapters.map { it.label },
-        )
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.US)
+            val parser = WordPressChapterParser()
+            val document = ParserDocument(
+                pageUrl = "https://demonicrevolution.com/",
+                requestedUrl = "https://demonicrevolution.com/manga/demonic-evolution-chapter-82/",
+                contentType = "text/html",
+                html = fixture("demonic-evolution-chapters.html"),
+            )
+            val page = (parser.parse(document) as SiteParseResult.Success).page
+            assertEquals("Demonic Evolution", page.title)
+            assertEquals("Chapter 82", page.currentChapter?.label)
+            assertEquals("https://demonicrevolution.com/", page.seriesUrl)
+            assertEquals(
+                listOf("Chapter 152", "Chapter 151", "Chapter 146", "Chapter 82"),
+                page.chapters.map { it.label },
+            )
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
     }
 
     @Test
