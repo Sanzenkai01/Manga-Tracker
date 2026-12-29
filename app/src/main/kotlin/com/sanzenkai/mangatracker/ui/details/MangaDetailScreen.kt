@@ -1,27 +1,37 @@
 package com.sanzenkai.mangatracker.ui.details
 
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,25 +42,30 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_OUTCOME_INCOMPLETE_LIST
-import com.sanzenkai.mangatracker.ui.components.ReadingStatusBadge
 import com.sanzenkai.mangatracker.ui.components.MangaCoverImage
 import com.sanzenkai.mangatracker.ui.readingStatusAt
 import java.time.Instant
@@ -108,6 +123,26 @@ fun MangaDetailScreen(
                         )
                     }
                 },
+                actions = {
+                    if (state.manga != null) {
+                        IconButton(
+                            onClick = onRefresh,
+                            enabled = !state.isRefreshing,
+                        ) {
+                            if (state.isRefreshing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = stringResource(R.string.refresh_now),
+                                )
+                            }
+                        }
+                    }
+                },
             )
         },
     ) { contentPadding ->
@@ -128,7 +163,6 @@ fun MangaDetailScreen(
                 monitoringSettings = state.monitoringSettings,
                 state = state,
                 contentPadding = contentPadding,
-                onRefresh = onRefresh,
                 onMonitoringChanged = onMonitoringChanged,
                 onChapterReadChanged = onChapterReadChanged,
                 onMarkReadThrough = onMarkReadThrough,
@@ -146,7 +180,6 @@ private fun MangaDetailsContent(
     monitoringSettings: MonitoringSettings?,
     state: MangaDetailUiState,
     contentPadding: PaddingValues,
-    onRefresh: () -> Unit,
     onMonitoringChanged: (Boolean) -> Unit,
     onChapterReadChanged: (String, Boolean) -> Unit,
     onMarkReadThrough: (String) -> Unit,
@@ -157,8 +190,8 @@ private fun MangaDetailsContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             MangaDetailsHeader(manga, chapters, monitoringSettings, onChangeCover)
@@ -191,37 +224,34 @@ private fun MangaDetailsContent(
                 )
             }
         }
+        val lastOutcome = monitoringSettings?.lastOutcome
+        if (lastOutcome == "FAILURE" || lastOutcome == MANGA_CHECK_OUTCOME_INCOMPLETE_LIST) {
+            item {
+                LastFailureDetails(monitoringSettings)
+            }
+        }
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .toggleable(
+                        value = monitoringSettings?.isEnabled == true,
+                        role = Role.Switch,
+                        onValueChange = onMonitoringChanged,
+                    )
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(
-                    onClick = onRefresh,
-                    enabled = !state.isRefreshing,
+                Text(
+                    stringResource(R.string.monitoring_switch),
                     modifier = Modifier.weight(1f),
-                ) {
-                    if (state.isRefreshing) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                    } else {
-                        Text(stringResource(R.string.refresh_now))
-                    }
-                }
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.monitoring_switch),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    Switch(
-                        checked = monitoringSettings?.isEnabled == true,
-                        onCheckedChange = onMonitoringChanged,
-                    )
-                }
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Switch(
+                    checked = monitoringSettings?.isEnabled == true,
+                    onCheckedChange = null,
+                )
             }
         }
         state.error?.let { error ->
@@ -270,6 +300,28 @@ private fun MangaDetailsContent(
 }
 
 @Composable
+private fun LastFailureDetails(settings: MonitoringSettings?) {
+    val outcome = when (settings?.lastOutcome) {
+        MANGA_CHECK_OUTCOME_INCOMPLETE_LIST -> stringResource(R.string.last_check_incomplete)
+        else -> stringResource(R.string.last_check_failed)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = outcome,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        settings?.lastSuccessAtEpochMillis?.let { timestamp ->
+            Text(
+                stringResource(R.string.last_successful_check, formatEpoch(timestamp)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
 private fun MangaDetailsHeader(
     manga: Manga,
     chapters: List<TrackedChapter>,
@@ -278,13 +330,14 @@ private fun MangaDetailsHeader(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         MangaCoverImage(
             title = manga.title,
             imageUri = manga.coverImageUri,
             modifier = Modifier
-                .size(width = 112.dp, height = 152.dp)
+                .size(width = 72.dp, height = 96.dp)
                 .clip(RoundedCornerShape(12.dp)),
             onChangeCover = onChangeCover,
         )
@@ -294,48 +347,21 @@ private fun MangaDetailsHeader(
         ) {
             Text(
                 stringResource(R.string.unread_chapters, chapters.count { !it.isRead }),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleSmall,
             )
+            val lastAttempt = monitoringSettings?.lastAttemptAtEpochMillis
             Text(
-                stringResource(
-                    if (monitoringSettings?.isEnabled == true) {
-                        R.string.monitoring_enabled
-                    } else {
-                        R.string.monitoring_paused
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
+                text = lastAttempt?.let { timestamp ->
+                    stringResource(
+                        R.string.detail_last_checked_relative,
+                        formatRelativeCheck(timestamp),
+                    )
+                } ?: stringResource(R.string.detail_last_checked_never),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            monitoringSettings?.lastAttemptAtEpochMillis?.let { timestamp ->
-                Text(
-                    stringResource(R.string.last_checked, formatEpoch(timestamp)),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            monitoringSettings?.lastSuccessAtEpochMillis?.let { timestamp ->
-                Text(
-                    stringResource(R.string.last_successful_check, formatEpoch(timestamp)),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            monitoringSettings?.lastOutcome?.let { outcome ->
-                val outcomeLabel = when (outcome) {
-                    "SUCCESS" -> stringResource(R.string.last_check_succeeded)
-                    "FAILURE" -> stringResource(R.string.last_check_failed)
-                    MANGA_CHECK_OUTCOME_INCOMPLETE_LIST ->
-                        stringResource(R.string.last_check_incomplete)
-                    else -> stringResource(R.string.last_check_outcome, outcome)
-                }
-                Text(
-                    text = outcomeLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = when (outcome) {
-                        "FAILURE" -> MaterialTheme.colorScheme.error
-                        MANGA_CHECK_OUTCOME_INCOMPLETE_LIST -> MaterialTheme.colorScheme.tertiary
-                        else -> MaterialTheme.colorScheme.secondary
-                    },
-                )
-            }
         }
     }
 }
@@ -348,63 +374,118 @@ private fun ChapterRow(
     onReadChanged: (Boolean) -> Unit,
     onMarkReadThrough: () -> Unit,
 ) {
+    val status = chapter.readingStatusAt(lastSuccessfulCheckAtEpochMillis)
+    val unreadDescription = stringResource(
+        if (status == com.sanzenkai.mangatracker.ui.ReadingStatus.NEW) {
+            R.string.chapter_status_new
+        } else {
+            R.string.chapter_status_unread
+        },
+    )
+    val readActionDescription = stringResource(
+        if (chapter.isRead) {
+            R.string.chapter_mark_unread_accessibility
+        } else {
+            R.string.chapter_mark_read_accessibility
+        },
+        chapter.label,
+    )
+    val moreActionsDescription = stringResource(
+        R.string.chapter_more_actions_accessibility,
+        chapter.label,
+    )
+    var isMenuExpanded by remember(chapter.id) { mutableStateOf(false) }
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable(role = Role.Button, onClick = onOpen),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+                alpha = if (chapter.isRead) 0.2f else 0.38f,
+            ),
         ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val status = chapter.readingStatusAt(lastSuccessfulCheckAtEpochMillis)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = chapter.label,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
+            if (chapter.isRead) {
+                Spacer(Modifier.size(8.dp))
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(
+                            if (status == com.sanzenkai.mangatracker.ui.ReadingStatus.NEW) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                            CircleShape,
+                        )
+                        .semantics { contentDescription = unreadDescription },
                 )
-                ReadingStatusBadge(status)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Text(
+                text = chapter.label,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (chapter.isRead) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            IconButton(
+                onClick = { onReadChanged(!chapter.isRead) },
+                modifier = Modifier.size(48.dp),
             ) {
-                TextButton(onClick = onOpen, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.open_chapter))
-                }
-                FilledTonalButton(
-                    onClick = { onReadChanged(!chapter.isRead) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                Icon(
+                    imageVector = if (chapter.isRead) {
+                        Icons.AutoMirrored.Filled.Undo
+                    } else {
+                        Icons.Filled.Check
+                    },
+                    contentDescription = readActionDescription,
+                    tint = if (chapter.isRead) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                )
+            }
+            Box {
+                IconButton(
+                    onClick = { isMenuExpanded = true },
+                    modifier = Modifier.size(48.dp),
                 ) {
-                    Text(
-                        stringResource(
-                            if (chapter.isRead) R.string.mark_unread else R.string.mark_read,
-                        ),
-                        maxLines = 1,
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = moreActionsDescription,
                     )
                 }
-            }
-            TextButton(
-                onClick = onMarkReadThrough,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.chapter_read_through_action))
+                DropdownMenu(
+                    expanded = isMenuExpanded,
+                    onDismissRequest = { isMenuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chapter_read_through_action)) },
+                        onClick = {
+                            isMenuExpanded = false
+                            onMarkReadThrough()
+                        },
+                    )
+                }
             }
         }
     }
@@ -433,3 +514,10 @@ private fun formatEpoch(epochMillis: Long): String =
             DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
                 .withLocale(Locale.getDefault()),
         )
+
+private fun formatRelativeCheck(epochMillis: Long): String =
+    DateUtils.getRelativeTimeSpanString(
+        epochMillis,
+        System.currentTimeMillis(),
+        DateUtils.MINUTE_IN_MILLIS,
+    ).toString()

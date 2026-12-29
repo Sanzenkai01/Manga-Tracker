@@ -95,6 +95,8 @@
     <string name="refresh_now">Refresh now</string>
     <string name="monitoring_switch">Check for new chapters</string>
     <string name="last_successful_check">Last successful check: %1$s</string>
+    <string name="detail_last_checked_relative">Checked %1$s</string>
+    <string name="detail_last_checked_never">Not checked yet</string>
     <string name="last_check_succeeded">Last check completed successfully</string>
     <string name="last_check_failed">The last check failed</string>
     <string name="last_check_incomplete">The recent chapters could not be verified</string>
@@ -118,6 +120,9 @@
     <string name="chapter_status_read">Already read</string>
     <string name="chapter_status_new">New chapter</string>
     <string name="chapter_status_unread">Unread</string>
+    <string name="chapter_mark_read_accessibility">%1$s: mark as read</string>
+    <string name="chapter_mark_unread_accessibility">%1$s: mark as unread</string>
+    <string name="chapter_more_actions_accessibility">%1$s: more actions</string>
     <string name="open_chapter">Open chapter</string>
     <string name="continue_reading">Continue reading</string>
     <string name="mark_read">Mark as read</string>

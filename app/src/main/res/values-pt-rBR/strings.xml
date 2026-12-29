@@ -95,6 +95,8 @@
     <string name="refresh_now">Atualizar agora</string>
     <string name="monitoring_switch">Buscar capítulos novos</string>
     <string name="last_successful_check">Última verificação bem-sucedida: %1$s</string>
+    <string name="detail_last_checked_relative">Verificado %1$s</string>
+    <string name="detail_last_checked_never">Ainda não verificado</string>
     <string name="last_check_succeeded">Última verificação concluída com sucesso</string>
     <string name="last_check_failed">A última verificação falhou</string>
     <string name="last_check_incomplete">Não foi possível validar os capítulos recentes</string>
@@ -118,6 +120,9 @@
     <string name="chapter_status_read">Já lido</string>
     <string name="chapter_status_new">Novo capítulo</string>
     <string name="chapter_status_unread">Não lido</string>
+    <string name="chapter_mark_read_accessibility">%1$s: marcar como lido</string>
+    <string name="chapter_mark_unread_accessibility">%1$s: marcar como não lido</string>
+    <string name="chapter_more_actions_accessibility">%1$s: mais ações</string>
     <string name="open_chapter">Abrir capítulo</string>
     <string name="continue_reading">Continuar lendo</string>
     <string name="mark_read">Marcar como lido</string>

@@ -9,6 +9,11 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Filtros de leitura em chips selecionáveis, alternância de lista/grade por ícone acessível e resumo da atualização em Snackbar temporário.
 - Grade adaptativa com três colunas em telas comuns, capas 2:3, contagem de não lidos sobre a capa e capítulo mais recente em rótulo localizado.
 
+### Refinamento visual: detalhes do mangá
+
+- Cabeçalho e verificação compactos; atualização por ícone na barra superior; capítulos em linhas com abertura independente e controle acessível de leitura.
+- A ação de marcar o capítulo e os anteriores como lidos permanece disponível no menu da linha.
+
 ### Compartilhamento de link
 
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
