@@ -54,6 +54,16 @@
     <string name="settings_language_follow_system">Follows the device language when available (English fallback).</string>
     <string name="settings_local_storage">Your manga, chapters, and reading history stay saved on this device.</string>
     <string name="settings_monitoring_interval_title">Automatic check interval</string>
+    <string name="settings_network_title">Search network</string>
+    <string name="settings_network_description">This setting applies to automatic background searches. Manual checks remain available.</string>
+    <string name="settings_unmetered_only_title">Only on unmetered networks (Wi-Fi)</string>
+    <string name="settings_unmetered_only_description">Automatic searches wait for a network that is not metered.</string>
+    <string name="settings_quiet_hours_title">Quiet hours</string>
+    <string name="settings_quiet_hours_description">Searches continue during this time; chapter notifications wait until the quiet period ends.</string>
+    <string name="settings_quiet_hours_enabled">Delay chapter notifications during this interval</string>
+    <string name="settings_quiet_hours_start">Start time</string>
+    <string name="settings_quiet_hours_end">End time</string>
+    <string name="settings_quiet_hours_time_accessibility">%1$s: %2$s</string>
     <string name="settings_monitoring_limitation">The app checks using the selected interval when internet and enough battery are available. Android may delay checks.</string>
     <string name="settings_monitoring_interval_1h">Every hour</string>
     <string name="settings_monitoring_interval_3h">Every 3 hours</string>

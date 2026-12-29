@@ -10,12 +10,15 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationDeliveryWorker
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import java.util.concurrent.TimeUnit
 
 class WorkManagerMonitoringScheduler(
     context: Context,
-) : MonitoringScheduler {
+    private val unmeteredOnlyProvider: suspend () -> Boolean = { false },
+) : MonitoringScheduler, PendingChapterNotificationScheduler {
     private val workManager = WorkManager.getInstance(context.applicationContext)
 
     override fun ensurePeriodicMonitoring() {
@@ -46,15 +49,35 @@ class WorkManagerMonitoringScheduler(
             .addTag(TAG_PERIODIC_MONITORING)
             .build()
 
-    override fun enqueueAutomaticMangaCheck(mangaId: String) {
-        val request = OneTimeWorkRequestBuilder<MangaUpdateWorker>()
+    override suspend fun enqueueAutomaticMangaCheck(mangaId: String) {
+        val request = automaticMangaCheckRequest(mangaId, unmeteredOnlyProvider())
+        workManager.enqueueUniqueWork(
+            automaticMangaWorkName(mangaId),
+            ExistingWorkPolicy.KEEP,
+            request,
+        )
+    }
+
+    override suspend fun rescheduleAutomaticMangaChecks(mangaIds: Set<String>) {
+        val unmeteredOnly = unmeteredOnlyProvider()
+        mangaIds.forEach { mangaId ->
+            workManager.enqueueUniqueWork(
+                automaticMangaWorkName(mangaId),
+                ExistingWorkPolicy.REPLACE,
+                automaticMangaCheckRequest(mangaId, unmeteredOnly),
+            )
+        }
+    }
+
+    private fun automaticMangaCheckRequest(mangaId: String, unmeteredOnly: Boolean) =
+        OneTimeWorkRequestBuilder<MangaUpdateWorker>()
             .setInputData(
                 workDataOf(
                     MangaUpdateWorker.KEY_MANGA_ID to mangaId,
                     MangaUpdateWorker.KEY_TRIGGER to TRIGGER_AUTOMATIC,
                 ),
             )
-            .setConstraints(monitoringConstraints())
+            .setConstraints(monitoringConstraints(unmeteredOnly))
             .setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL,
                 RETRY_BACKOFF_MINUTES,
@@ -62,9 +85,14 @@ class WorkManagerMonitoringScheduler(
             )
             .addTag(TAG_AUTOMATIC_MANGA_CHECK)
             .build()
+
+    override fun schedulePendingDelivery(delayMillis: Long) {
+        val request = OneTimeWorkRequestBuilder<PendingChapterNotificationDeliveryWorker>()
+            .setInitialDelay(delayMillis.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+            .build()
         workManager.enqueueUniqueWork(
-            automaticMangaWorkName(mangaId),
-            ExistingWorkPolicy.KEEP,
+            UNIQUE_PENDING_NOTIFICATION_DELIVERY,
+            ExistingWorkPolicy.REPLACE,
             request,
         )
     }
@@ -75,6 +103,8 @@ class WorkManagerMonitoringScheduler(
 
     companion object {
         const val UNIQUE_PERIODIC_MONITORING = "manga-tracker-periodic-monitoring"
+        const val UNIQUE_PENDING_NOTIFICATION_DELIVERY =
+            "manga-tracker-pending-notification-delivery"
         const val TAG_PERIODIC_MONITORING = "manga-tracker-periodic"
         const val TAG_AUTOMATIC_MANGA_CHECK = "manga-tracker-automatic-check"
         const val PERIOD_FLEX_MINUTES = 15L
@@ -83,8 +113,10 @@ class WorkManagerMonitoringScheduler(
 
         fun automaticMangaWorkName(mangaId: String) = "automatic-manga-check:$mangaId"
 
-        fun monitoringConstraints() = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+        fun monitoringConstraints(unmeteredOnly: Boolean = false) = Constraints.Builder()
+            .setRequiredNetworkType(
+                if (unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED,
+            )
             .setRequiresBatteryNotLow(true)
             .build()
     }

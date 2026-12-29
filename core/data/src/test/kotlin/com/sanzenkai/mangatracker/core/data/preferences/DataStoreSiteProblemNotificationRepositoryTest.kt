@@ -28,4 +28,29 @@ class DataStoreSiteProblemNotificationRepositoryTest {
         )
         assertTrue(firstRepository.claimEpisodeNotification(mangaId, "episode-2"))
     }
+
+    @Test
+    fun pendingEpisodeNotificationPersistsAndCanBeRemoved() = runBlocking {
+        val mangaId = UUID.randomUUID().toString()
+        val repository = DataStoreSiteProblemNotificationRepository(
+            RuntimeEnvironment.getApplication(),
+        )
+
+        repository.enqueuePendingEpisodeNotification(mangaId, "episode-1")
+
+        val restoredRepository = DataStoreSiteProblemNotificationRepository(
+            RuntimeEnvironment.getApplication(),
+        )
+        assertTrue(
+            restoredRepository.pendingEpisodeNotifications()
+                .containsKey(mangaId),
+        )
+        assertTrue(
+            restoredRepository.pendingEpisodeNotifications()[mangaId] == "episode-1",
+        )
+
+        restoredRepository.removePendingEpisodeNotification(mangaId)
+
+        assertFalse(restoredRepository.pendingEpisodeNotifications().containsKey(mangaId))
+    }
 }

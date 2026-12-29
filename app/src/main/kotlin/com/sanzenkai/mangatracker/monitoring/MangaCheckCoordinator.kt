@@ -9,6 +9,7 @@ import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.calculateLatestChapterDelta
 import com.sanzenkai.mangatracker.core.domain.model.orderDiscoveredChaptersNewestFirst
@@ -25,7 +26,12 @@ import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfigurationCode
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
 import com.sanzenkai.mangatracker.notifications.NoOpChapterNotificationPublisher
+import com.sanzenkai.mangatracker.notifications.NoOpPendingChapterNotificationScheduler
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationDelivery
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
 import com.sanzenkai.mangatracker.ui.discovery.toDiscoveredChapter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -50,7 +56,17 @@ class MangaCheckCoordinator(
     private val notificationPublisher: ChapterNotificationPublisher = NoOpChapterNotificationPublisher,
     private val siteProblemNotificationRepository: SiteProblemNotificationRepository =
         NoOpSiteProblemNotificationRepository,
+    private val quietHoursProvider: suspend () -> QuietHours = { QuietHours.DISABLED },
+    private val pendingChapterNotificationScheduler: PendingChapterNotificationScheduler =
+        NoOpPendingChapterNotificationScheduler,
 ) {
+    private val pendingChapterNotificationDelivery =
+        PendingChapterNotificationDelivery(
+            mangaRepository,
+            notificationPublisher,
+            siteProblemNotificationRepository,
+        )
+
     private val mangaLocks = ConcurrentHashMap<String, Mutex>()
     private val hostLocks = ConcurrentHashMap<String, Mutex>()
     private val lastHostRequestAt = ConcurrentHashMap<String, Long>()
@@ -274,9 +290,14 @@ class MangaCheckCoordinator(
                                     },
                                     attempt = attempt,
                                 )
+                                try {
+                                    pendingChapterNotificationDelivery
+                                        .clearPendingSiteProblem(mangaId)
+                                } catch (error: IOException) {
+                                    Log.e(TAG, "Could not clear the resolved site alert from the queue.", error)
+                                }
                                 notificationPublisher.clearSiteMonitoringProblem(mangaId)
                                 publishPendingChapterNotifications(
-                                    mangaId = mangaId,
                                     manga = mangaForNotifications,
                                     postedAtEpochMillis = finishedAt,
                                 )
@@ -355,20 +376,30 @@ class MangaCheckCoordinator(
         mangaRepository.observeMonitoringSettings(mangaId).first()?.isEnabled == true
 
     private suspend fun publishPendingChapterNotifications(
-        mangaId: String,
         manga: Manga,
         postedAtEpochMillis: Long,
     ) {
-        val pendingChapters = mangaRepository.getPendingChapterNotifications(mangaId)
-        val postedIds = notificationPublisher.publishNewChapters(manga, pendingChapters)
-        postedIds.forEach { chapterId ->
-            try {
-                if (!mangaRepository.markChapterNotificationPosted(chapterId, postedAtEpochMillis)) {
-                    Log.w(TAG, "Notification was published but its state was already recorded.")
-                }
-            } catch (error: SQLiteException) {
-                Log.e(TAG, "Notification was published but its state could not be saved.", error)
-            }
+        val quietHours = try {
+            quietHoursProvider()
+        } catch (error: IOException) {
+            Log.e(TAG, "Could not read quiet hours; chapter notifications remain queued.", error)
+            schedulePendingNotificationDelivery(NOTIFICATION_RETRY_DELAY_MILLIS)
+            return
+        }
+        val now = Instant.ofEpochMilli(postedAtEpochMillis).atZone(ZoneId.systemDefault())
+        val delayMillis = quietHours.delayUntilEndMillis(now)
+        if (delayMillis > 0L) {
+            schedulePendingNotificationDelivery(delayMillis)
+            return
+        }
+        pendingChapterNotificationDelivery.deliverForManga(manga, postedAtEpochMillis)
+    }
+
+    private fun schedulePendingNotificationDelivery(delayMillis: Long) {
+        try {
+            pendingChapterNotificationScheduler.schedulePendingDelivery(delayMillis)
+        } catch (error: IllegalStateException) {
+            Log.e(TAG, "Could not schedule pending chapter notification delivery.", error)
         }
     }
 
@@ -500,10 +531,29 @@ class MangaCheckCoordinator(
         val episodeId = signals.episodeId ?: return
         val manga = mangaRepository.observeManga(mangaId).first() ?: return
         if (!notificationPublisher.canPostSiteProblemNotifications()) return
-        if (!siteProblemNotificationRepository.claimEpisodeNotification(mangaId, episodeId)) return
+        val quietHours = try {
+            quietHoursProvider()
+        } catch (error: IOException) {
+            Log.e(TAG, "Could not read quiet hours; the site alert remains queued.", error)
+            enqueueSiteProblemNotification(mangaId, episodeId)
+            schedulePendingNotificationDelivery(NOTIFICATION_RETRY_DELAY_MILLIS)
+            return
+        }
+        val now = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault())
+        val delayMillis = quietHours.delayUntilEndMillis(now)
+        if (delayMillis > 0L) {
+            enqueueSiteProblemNotification(mangaId, episodeId)
+            schedulePendingNotificationDelivery(delayMillis)
+            return
+        }
+        pendingChapterNotificationDelivery.deliverSiteProblem(manga, episodeId)
+    }
 
-        if (!notificationPublisher.publishSiteMonitoringProblem(manga, episodeId)) {
-            Log.w(TAG, "The site monitoring problem notification could not be posted.")
+    private suspend fun enqueueSiteProblemNotification(mangaId: String, episodeId: String) {
+        try {
+            siteProblemNotificationRepository.enqueuePendingEpisodeNotification(mangaId, episodeId)
+        } catch (error: IOException) {
+            Log.e(TAG, "Could not persist the pending site monitoring alert.", error)
         }
     }
 
@@ -520,6 +570,7 @@ class MangaCheckCoordinator(
         const val ERROR_HOST_MISMATCH = "HOST_MISMATCH"
         const val ERROR_CONFIGURATION = "INVALID_SAVED_CONFIGURATION"
         const val MANUAL_CONFIGURATION_FORMAT_VERSION = 1
+        const val NOTIFICATION_RETRY_DELAY_MILLIS = 5 * 60 * 1000L
         const val DEFAULT_HOST_REQUEST_INTERVAL_MILLIS = 2_000L
     }
 }

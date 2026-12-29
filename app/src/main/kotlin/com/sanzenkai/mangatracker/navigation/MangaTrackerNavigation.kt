@@ -188,6 +188,8 @@ fun MangaTrackerNavigation(
                 onBack = { navController.popBackStack() },
                 onThemeModeChanged = settingsViewModel::setThemeMode,
                 onMonitoringIntervalChanged = settingsViewModel::setMonitoringInterval,
+                onUnmeteredOnlyChanged = settingsViewModel::setUnmeteredOnly,
+                onQuietHoursChanged = settingsViewModel::setQuietHours,
                 onEnableNotifications = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=

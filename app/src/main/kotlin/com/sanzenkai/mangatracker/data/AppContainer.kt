@@ -24,6 +24,8 @@ import com.sanzenkai.mangatracker.monitoring.WorkManagerMonitoringScheduler
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationActionHandler
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationManager
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationDelivery
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.update.GitHubAppUpdater
 import com.sanzenkai.mangatracker.update.AppUpdater
@@ -61,8 +63,18 @@ class AppContainer(context: Context) {
         contentResolver = context.contentResolver,
         libraryPreferencesRepository = libraryPreferencesRepository,
     )
-    val monitoringScheduler: MonitoringScheduler = WorkManagerMonitoringScheduler(context)
+    private val workManagerScheduler = WorkManagerMonitoringScheduler(context) {
+        libraryPreferencesRepository.observeUnmeteredOnly().first()
+    }
+    val monitoringScheduler: MonitoringScheduler = workManagerScheduler
+    val pendingChapterNotificationScheduler: PendingChapterNotificationScheduler =
+        workManagerScheduler
     val chapterNotificationPublisher = ChapterNotificationManager(context)
+    val pendingChapterNotificationDelivery = PendingChapterNotificationDelivery(
+        mangaRepository,
+        chapterNotificationPublisher,
+        siteProblemNotificationRepository,
+    )
     val chapterNotificationActionHandler = ChapterNotificationActionHandler(
         updateChapterReadState = mangaRepository::setChapterReadState,
         notificationPublisher = chapterNotificationPublisher,
@@ -73,6 +85,8 @@ class AppContainer(context: Context) {
         discoveryEngine = discoveryEngine,
         notificationPublisher = chapterNotificationPublisher,
         siteProblemNotificationRepository = siteProblemNotificationRepository,
+        quietHoursProvider = { libraryPreferencesRepository.observeQuietHours().first() },
+        pendingChapterNotificationScheduler = pendingChapterNotificationScheduler,
     )
     val siteDiscoveryViewModelFactory: ViewModelProvider.Factory =
         SiteDiscoveryViewModelFactory(
@@ -95,8 +109,14 @@ class AppContainer(context: Context) {
             mangaBackupExporter,
             mangaBackupImporter,
             monitoringScheduler,
+            pendingChapterNotificationScheduler,
             GitHubAppUpdater(context),
             appVersionName,
+            activeMonitoredMangaIds = {
+                mangaRepository.observeLibrary().first()
+                    .filter { it.monitoringEnabled }
+                    .mapTo(mutableSetOf()) { it.id }
+            },
         )
 
     fun mangaDetailViewModelFactory(mangaId: String): ViewModelProvider.Factory =
@@ -112,6 +132,10 @@ class AppContainer(context: Context) {
             try {
                 monitoringScheduler.ensurePeriodicMonitoring(
                     libraryPreferencesRepository.observeMonitoringInterval().first(),
+                )
+                val quietHours = libraryPreferencesRepository.observeQuietHours().first()
+                pendingChapterNotificationScheduler.schedulePendingDelivery(
+                    quietHours.delayUntilEndMillis(java.time.ZonedDateTime.now()),
                 )
             } catch (error: IOException) {
                 Log.e(TAG, "Could not load the saved monitoring interval.", error)
@@ -163,8 +187,10 @@ private class SettingsViewModelFactory(
     private val mangaBackupExporter: MangaBackupExporter,
     private val mangaBackupImporter: MangaBackupImporter,
     private val monitoringScheduler: MonitoringScheduler,
+    private val pendingChapterNotificationScheduler: PendingChapterNotificationScheduler,
     private val appUpdater: AppUpdater,
     private val appVersionName: String,
+    private val activeMonitoredMangaIds: suspend () -> Set<String>,
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(SettingsViewModel::class.java)) {
@@ -176,6 +202,8 @@ private class SettingsViewModelFactory(
                 monitoringScheduler,
                 appUpdater,
                 appVersionName,
+                pendingChapterNotificationScheduler,
+                activeMonitoredMangaIds,
             ) as T
         }
         throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")

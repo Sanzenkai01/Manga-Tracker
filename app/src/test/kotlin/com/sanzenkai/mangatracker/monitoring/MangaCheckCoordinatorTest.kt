@@ -13,6 +13,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
@@ -31,6 +32,8 @@ import com.sanzenkai.mangatracker.core.parser.engine.ParserRegistry
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
 import com.sanzenkai.mangatracker.notifications.NoOpChapterNotificationPublisher
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationDelivery
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +42,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -662,6 +667,139 @@ class MangaCheckCoordinatorTest {
         assertTrue(repository.pendingNotificationIds.isEmpty())
     }
 
+    @Test
+    fun quietHoursAlsoQueueSiteProblemAlertsUntilAfterTheQuietPeriod() = runTest {
+        val manga = testManga()
+        val repository = RecordingMangaRepository(manga)
+        repeat(4) { index ->
+            repository.attempts += CheckAttempt(
+                id = "site-failure-$index",
+                mangaId = manga.id,
+                trigger = "AUTOMATIC",
+                startedAtEpochMillis = index * 10L,
+                finishedAtEpochMillis = index * 10L + 1,
+                outcome = "FAILURE",
+                errorCode = HtmlFetchFailureCode.PAGE_UNAVAILABLE.name,
+            )
+        }
+        val publisher = RecordingChapterNotificationPublisher()
+        val notificationRepository = RecordingSiteProblemNotificationRepository()
+        val deliveryScheduler = RecordingPendingDeliveryScheduler()
+        val document = testDocument(manga)
+        val quietHours = QuietHours(
+            isEnabled = true,
+            startMinuteOfDay = 22 * QuietHours.MINUTES_PER_HOUR,
+            endMinuteOfDay = 8 * QuietHours.MINUTES_PER_HOUR,
+        )
+        val now = ZonedDateTime.of(
+            2026,
+            12,
+            29,
+            23,
+            30,
+            0,
+            0,
+            ZoneId.systemDefault(),
+        )
+        val coordinator = coordinator(
+            repository = repository,
+            document = document,
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = null,
+                chapters = emptyList(),
+                isChapterListComplete = false,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            fetchResult = HtmlFetchResult.Failure(
+                reason = "The page is unavailable.",
+                code = HtmlFetchFailureCode.PAGE_UNAVAILABLE,
+            ),
+            notificationPublisher = publisher,
+            siteProblemNotificationRepository = notificationRepository,
+            clock = { now.toInstant().toEpochMilli() },
+            quietHoursProvider = { quietHours },
+            pendingChapterNotificationScheduler = deliveryScheduler,
+        )
+
+        coordinator.check(manga.id, "AUTOMATIC", requireMonitoringEnabled = true)
+
+        assertTrue(publisher.siteProblemNotifications.isEmpty())
+        assertEquals(mapOf(manga.id to "site-failure-0"), notificationRepository.pendingEpisodes)
+        assertEquals(
+            listOf(quietHours.delayUntilEndMillis(now)),
+            deliveryScheduler.scheduledDelays,
+        )
+
+        val delivered = PendingChapterNotificationDelivery(
+            repository,
+            publisher,
+            notificationRepository,
+        ).deliverAllPending(now.plusHours(9).toInstant().toEpochMilli())
+        assertEquals(1, delivered)
+        assertEquals(listOf(manga.id to "site-failure-0"), publisher.siteProblemNotifications)
+        assertTrue(notificationRepository.pendingEpisodes.isEmpty())
+    }
+
+    @Test
+    fun quietHoursKeepChapterNotificationsQueuedForDeliveryWithoutAnotherCheck() = runTest {
+        val manga = testManga()
+        val repository = RecordingMangaRepository(manga)
+        val publisher = RecordingChapterNotificationPublisher()
+        val deliveryScheduler = RecordingPendingDeliveryScheduler()
+        val document = testDocument(manga)
+        val quietHours = QuietHours(
+            isEnabled = true,
+            startMinuteOfDay = 22 * QuietHours.MINUTES_PER_HOUR,
+            endMinuteOfDay = 8 * QuietHours.MINUTES_PER_HOUR,
+        )
+        val now = ZonedDateTime.of(
+            2026,
+            12,
+            29,
+            23,
+            30,
+            0,
+            0,
+            ZoneId.systemDefault(),
+        )
+        val coordinator = coordinator(
+            repository = repository,
+            document = document,
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = parsedChapter("chapter-1", 1, document.pageUrl),
+                chapters = listOf(parsedChapter("chapter-1", 1, document.pageUrl)),
+                isChapterListComplete = true,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            notificationPublisher = publisher,
+            clock = { now.toInstant().toEpochMilli() },
+            quietHoursProvider = { quietHours },
+            pendingChapterNotificationScheduler = deliveryScheduler,
+        )
+
+        val result = coordinator.check(manga.id, "AUTOMATIC", requireMonitoringEnabled = false)
+
+        assertTrue(result is MangaCheckResult.Success)
+        assertTrue(publisher.publicationAttempts.isEmpty())
+        assertEquals(setOf("id-chapter-1"), repository.pendingNotificationIds)
+        assertEquals(
+            listOf(quietHours.delayUntilEndMillis(now)),
+            deliveryScheduler.scheduledDelays,
+        )
+
+        val delivered = PendingChapterNotificationDelivery(repository, publisher)
+            .deliverForManga(manga, now.plusHours(9).toInstant().toEpochMilli())
+        assertEquals(1, delivered)
+        assertEquals(listOf("id-chapter-1"), repository.notificationPostedIds)
+        assertTrue(repository.pendingNotificationIds.isEmpty())
+    }
+
     private fun coordinator(
         repository: RecordingMangaRepository,
         document: ParserDocument,
@@ -675,6 +813,9 @@ class MangaCheckCoordinatorTest {
         siteProblemNotificationRepository: SiteProblemNotificationRepository =
             com.sanzenkai.mangatracker.core.domain.repository.NoOpSiteProblemNotificationRepository,
         clock: () -> Long = { 100L },
+        quietHoursProvider: suspend () -> QuietHours = { QuietHours.DISABLED },
+        pendingChapterNotificationScheduler: PendingChapterNotificationScheduler =
+            com.sanzenkai.mangatracker.notifications.NoOpPendingChapterNotificationScheduler,
     ) = MangaCheckCoordinator(
         mangaRepository = repository,
         htmlFetcher = HtmlDocumentFetcher { requestedUrl ->
@@ -702,6 +843,8 @@ class MangaCheckCoordinatorTest {
         minimumSameHostRequestIntervalMillis = 0,
         notificationPublisher = notificationPublisher,
         siteProblemNotificationRepository = siteProblemNotificationRepository,
+        quietHoursProvider = quietHoursProvider,
+        pendingChapterNotificationScheduler = pendingChapterNotificationScheduler,
     )
 
     private fun testManga() = Manga(
@@ -763,7 +906,16 @@ class MangaCheckCoordinatorTest {
             )
         }
 
-        override fun observeLibrary(): Flow<List<MangaSummary>> = emptyFlow()
+        override fun observeLibrary(): Flow<List<MangaSummary>> = flowOf(
+            listOf(
+                MangaSummary(
+                    id = manga.id,
+                    title = manga.title,
+                    originalCoverUrl = manga.originalCoverUrl,
+                    monitoringEnabled = monitoringEnabled,
+                ),
+            ),
+        )
 
         override fun observeManga(mangaId: String): Flow<Manga?> = flowOf(manga.takeIf { it.id == mangaId })
 
@@ -980,11 +1132,34 @@ class MangaCheckCoordinatorTest {
 
     private class RecordingSiteProblemNotificationRepository : SiteProblemNotificationRepository {
         val claimedEpisodes = mutableMapOf<String, String>()
+        val pendingEpisodes = mutableMapOf<String, String>()
 
         override suspend fun claimEpisodeNotification(mangaId: String, episodeId: String): Boolean {
             if (claimedEpisodes[mangaId] == episodeId) return false
             claimedEpisodes[mangaId] = episodeId
             return true
+        }
+
+        override suspend fun enqueuePendingEpisodeNotification(mangaId: String, episodeId: String) {
+            pendingEpisodes[mangaId] = episodeId
+        }
+
+        override suspend fun pendingEpisodeNotifications(): Map<String, String> = pendingEpisodes.toMap()
+
+        override suspend fun removePendingEpisodeNotification(mangaId: String) {
+            pendingEpisodes.remove(mangaId)
+        }
+
+        override suspend fun releaseEpisodeNotificationClaim(mangaId: String, episodeId: String) {
+            if (claimedEpisodes[mangaId] == episodeId) claimedEpisodes.remove(mangaId)
+        }
+    }
+
+    private class RecordingPendingDeliveryScheduler : PendingChapterNotificationScheduler {
+        val scheduledDelays = mutableListOf<Long>()
+
+        override fun schedulePendingDelivery(delayMillis: Long) {
+            scheduledDelays += delayMillis
         }
     }
 }

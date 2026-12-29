@@ -13,6 +13,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
@@ -397,6 +398,14 @@ class LibraryViewModelTest {
             flowOf(MonitoringInterval.DEFAULT)
 
         override suspend fun setMonitoringInterval(interval: MonitoringInterval) = Unit
+
+        override fun observeUnmeteredOnly(): Flow<Boolean> = flowOf(false)
+
+        override suspend fun setUnmeteredOnly(isEnabled: Boolean) = Unit
+
+        override fun observeQuietHours(): Flow<QuietHours> = flowOf(QuietHours.DISABLED)
+
+        override suspend fun setQuietHours(quietHours: QuietHours) = Unit
     }
 
     private class RecordingMonitoringScheduler : MonitoringScheduler {
@@ -404,7 +413,7 @@ class LibraryViewModelTest {
 
         override fun ensurePeriodicMonitoring() = Unit
 
-        override fun enqueueAutomaticMangaCheck(mangaId: String) = Unit
+        override suspend fun enqueueAutomaticMangaCheck(mangaId: String) = Unit
 
         override fun cancelAutomaticMangaCheck(mangaId: String) {
             cancelledMangaIds += mangaId

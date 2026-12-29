@@ -4,6 +4,7 @@ import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import kotlinx.coroutines.flow.Flow
 
 interface LibraryPreferencesRepository {
@@ -22,4 +23,12 @@ interface LibraryPreferencesRepository {
     fun observeMonitoringInterval(): Flow<MonitoringInterval>
 
     suspend fun setMonitoringInterval(interval: MonitoringInterval)
+
+    fun observeUnmeteredOnly(): Flow<Boolean>
+
+    suspend fun setUnmeteredOnly(isEnabled: Boolean)
+
+    fun observeQuietHours(): Flow<QuietHours>
+
+    suspend fun setQuietHours(quietHours: QuietHours)
 }

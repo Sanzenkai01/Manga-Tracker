@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.ui.discovery
 
 import android.database.sqlite.SQLiteException
+import java.io.IOException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sanzenkai.mangatracker.core.data.network.HtmlFetchResult
@@ -160,6 +161,7 @@ class SiteDiscoveryViewModel(
             val monitoringEnabled =
                 (state.result as? SiteParseResult.RequiresConfiguration)?.issue !=
                     SiteParseIssue.UNSUPPORTED_DYNAMIC_CONTENT
+            var registeredMangaId: String? = null
             try {
                 if (configuration != null) {
                     mangaRepository.saveSiteConfiguration(
@@ -191,6 +193,7 @@ class SiteDiscoveryViewModel(
                     )
                 ) {
                     is MangaRegistrationResult.Added -> {
+                        registeredMangaId = registration.mangaId
                         if (monitoringEnabled) {
                             monitoringScheduler.enqueueAutomaticMangaCheck(registration.mangaId)
                         }
@@ -236,6 +239,40 @@ class SiteDiscoveryViewModel(
                         english = "The manga could not be saved to the local library.",
                         portugueseBrazilian = "Não foi possível salvar o mangá na biblioteca local.",
                     ),
+                )
+            } catch (error: IOException) {
+                _uiState.value = _uiState.value.copy(
+                    isRegisteringManga = false,
+                    registeredMangaId = registeredMangaId,
+                    shouldPromptForNotificationPermission = registeredMangaId != null && monitoringEnabled,
+                    error = if (registeredMangaId == null) {
+                        localizedMessage(
+                            english = "The manga could not be saved to the local library.",
+                            portugueseBrazilian = "Não foi possível salvar o mangá na biblioteca local.",
+                        )
+                    } else {
+                        localizedMessage(
+                            english = "The manga was saved, but its automatic checks could not be scheduled.",
+                            portugueseBrazilian = "O mangá foi salvo, mas não foi possível agendar as buscas automáticas.",
+                        )
+                    },
+                )
+            } catch (error: IllegalStateException) {
+                _uiState.value = _uiState.value.copy(
+                    isRegisteringManga = false,
+                    registeredMangaId = registeredMangaId,
+                    shouldPromptForNotificationPermission = registeredMangaId != null && monitoringEnabled,
+                    error = if (registeredMangaId == null) {
+                        localizedMessage(
+                            english = "The manga could not be saved to the local library.",
+                            portugueseBrazilian = "Não foi possível salvar o mangá na biblioteca local.",
+                        )
+                    } else {
+                        localizedMessage(
+                            english = "The manga was saved, but its automatic checks could not be scheduled.",
+                            portugueseBrazilian = "O mangá foi salvo, mas não foi possível agendar as buscas automáticas.",
+                        )
+                    },
                 )
             }
         }

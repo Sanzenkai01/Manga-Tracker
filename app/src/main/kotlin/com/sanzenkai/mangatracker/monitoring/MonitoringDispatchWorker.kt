@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.sanzenkai.mangatracker.MangaTrackerApplication
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 
 class MonitoringDispatchWorker(
@@ -40,6 +41,9 @@ class MonitoringDispatchWorker(
             return Result.retry()
         } catch (error: IllegalStateException) {
             Log.w(TAG, "Could not enqueue an automatic manga check.", error)
+            return Result.retry()
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not load automatic check preferences.", error)
             return Result.retry()
         }
         Log.i(TAG, "Periodic dispatch queued $enqueuedCount active manga checks.")

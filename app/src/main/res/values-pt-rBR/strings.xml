@@ -54,6 +54,16 @@
     <string name="settings_language_follow_system">Segue o idioma do dispositivo quando disponível (inglês como alternativa).</string>
     <string name="settings_local_storage">Seus mangás, capítulos e histórico de leitura ficam salvos neste celular.</string>
     <string name="settings_monitoring_interval_title">Intervalo das buscas automáticas</string>
+    <string name="settings_network_title">Rede para buscas</string>
+    <string name="settings_network_description">Esta opção vale para buscas automáticas em segundo plano. As buscas manuais continuam disponíveis.</string>
+    <string name="settings_unmetered_only_title">Somente em redes não tarifadas (Wi-Fi)</string>
+    <string name="settings_unmetered_only_description">As buscas automáticas aguardam uma rede sem cobrança por uso.</string>
+    <string name="settings_quiet_hours_title">Horário silencioso</string>
+    <string name="settings_quiet_hours_description">As buscas continuam nesse período; as notificações de capítulos aguardam até o fim do horário silencioso.</string>
+    <string name="settings_quiet_hours_enabled">Adiar notificações de capítulos neste intervalo</string>
+    <string name="settings_quiet_hours_start">Horário de início</string>
+    <string name="settings_quiet_hours_end">Horário de término</string>
+    <string name="settings_quiet_hours_time_accessibility">%1$s: %2$s</string>
     <string name="settings_monitoring_limitation">O app faz a busca no intervalo escolhido quando há internet e bateria suficiente. O Android pode adiar as buscas.</string>
     <string name="settings_monitoring_interval_1h">A cada hora</string>
     <string name="settings_monitoring_interval_3h">A cada 3 horas</string>

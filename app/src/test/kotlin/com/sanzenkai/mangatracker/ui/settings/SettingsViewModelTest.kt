@@ -7,10 +7,12 @@ import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import com.sanzenkai.mangatracker.update.AppUpdate
 import com.sanzenkai.mangatracker.update.AppUpdateCheckResult
 import com.sanzenkai.mangatracker.update.AppUpdateDownloadProgress
@@ -169,6 +171,68 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun unmeteredOnlyPreferenceReschedulesActiveAutomaticChecks() = runTest {
+        val preferences = FakeLibraryPreferencesRepository()
+        val scheduler = RecordingMonitoringScheduler()
+        val viewModel = SettingsViewModel(
+            preferences,
+            FakeMangaBackupExporter(),
+            FakeMangaBackupImporter(),
+            monitoringScheduler = scheduler,
+            activeMonitoredMangaIds = { setOf("manga-1", "manga-2") },
+        )
+        val viewModelStore = ViewModelStore().apply { put("settings", viewModel) }
+        var collection: Job? = null
+        try {
+            collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect()
+            }
+            advanceUntilIdle()
+
+            viewModel.setUnmeteredOnly(true)
+            advanceUntilIdle()
+
+            assertEquals(true, preferences.unmeteredOnly.value)
+            assertEquals(true, viewModel.uiState.value.unmeteredOnly)
+            assertEquals(setOf("manga-1", "manga-2"), scheduler.rescheduledMangaIds)
+        } finally {
+            collection?.cancel()
+            viewModelStore.clear()
+        }
+    }
+
+    @Test
+    fun quietHoursPreferenceSchedulesPendingNotificationDelivery() = runTest {
+        val preferences = FakeLibraryPreferencesRepository()
+        val deliveryScheduler = RecordingPendingChapterNotificationScheduler()
+        val viewModel = SettingsViewModel(
+            preferences,
+            FakeMangaBackupExporter(),
+            FakeMangaBackupImporter(),
+            pendingChapterNotificationScheduler = deliveryScheduler,
+        )
+        val viewModelStore = ViewModelStore().apply { put("settings", viewModel) }
+        var collection: Job? = null
+        try {
+            collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect()
+            }
+            advanceUntilIdle()
+
+            val quietHours = QuietHours(isEnabled = false, startMinuteOfDay = 21 * 60, endMinuteOfDay = 7 * 60)
+            viewModel.setQuietHours(quietHours)
+            advanceUntilIdle()
+
+            assertEquals(quietHours, preferences.quietHours.value)
+            assertEquals(quietHours, viewModel.uiState.value.quietHours)
+            assertEquals(listOf(0L), deliveryScheduler.scheduledDelays)
+        } finally {
+            collection?.cancel()
+            viewModelStore.clear()
+        }
+    }
+
+    @Test
     fun backupExportReportsSuccessForSelectedDestination() = runTest {
         val exporter = FakeMangaBackupExporter()
         val viewModel = SettingsViewModel(
@@ -304,6 +368,8 @@ class SettingsViewModelTest {
         val layout = MutableStateFlow(LibraryLayout.LIST)
         val themeMode = MutableStateFlow(AppThemeMode.SYSTEM)
         val monitoringInterval = MutableStateFlow(MonitoringInterval.DEFAULT)
+        val unmeteredOnly = MutableStateFlow(false)
+        val quietHours = MutableStateFlow(QuietHours.DISABLED)
 
         override fun observeLayout(): Flow<LibraryLayout> = layout
 
@@ -327,10 +393,23 @@ class SettingsViewModelTest {
         override suspend fun setMonitoringInterval(interval: MonitoringInterval) {
             monitoringInterval.value = interval
         }
+
+        override fun observeUnmeteredOnly(): Flow<Boolean> = unmeteredOnly
+
+        override suspend fun setUnmeteredOnly(isEnabled: Boolean) {
+            unmeteredOnly.value = isEnabled
+        }
+
+        override fun observeQuietHours(): Flow<QuietHours> = quietHours
+
+        override suspend fun setQuietHours(quietHours: QuietHours) {
+            this.quietHours.value = quietHours
+        }
     }
 
     private class RecordingMonitoringScheduler : MonitoringScheduler {
         val scheduledIntervals = mutableListOf<MonitoringInterval>()
+        var rescheduledMangaIds: Set<String> = emptySet()
 
         override fun ensurePeriodicMonitoring() = Unit
 
@@ -338,9 +417,22 @@ class SettingsViewModelTest {
             scheduledIntervals += interval
         }
 
-        override fun enqueueAutomaticMangaCheck(mangaId: String) = Unit
+        override suspend fun enqueueAutomaticMangaCheck(mangaId: String) = Unit
+
+        override suspend fun rescheduleAutomaticMangaChecks(mangaIds: Set<String>) {
+            rescheduledMangaIds = mangaIds
+        }
 
         override fun cancelAutomaticMangaCheck(mangaId: String) = Unit
+    }
+
+    private class RecordingPendingChapterNotificationScheduler :
+        PendingChapterNotificationScheduler {
+        val scheduledDelays = mutableListOf<Long>()
+
+        override fun schedulePendingDelivery(delayMillis: Long) {
+            scheduledDelays += delayMillis
+        }
     }
 
     private class FakeMangaBackupExporter : MangaBackupExporter {

@@ -1,5 +1,8 @@
 package com.sanzenkai.mangatracker.ui.settings
 
+import android.app.TimePickerDialog
+import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Canvas
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -42,12 +47,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import java.io.File
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +70,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onThemeModeChanged: (AppThemeMode) -> Unit,
     onMonitoringIntervalChanged: (MonitoringInterval) -> Unit,
+    onUnmeteredOnlyChanged: (Boolean) -> Unit,
+    onQuietHoursChanged: (QuietHours) -> Unit,
     onEnableNotifications: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onConfigureSite: () -> Unit,
@@ -135,6 +149,74 @@ fun SettingsScreen(
                                 onClick = { onMonitoringIntervalChanged(interval) },
                             )
                         }
+                    }
+                }
+                SettingsPreferenceCard(
+                    title = stringResource(R.string.settings_network_title),
+                    description = stringResource(R.string.settings_network_description),
+                ) {
+                    SettingsSwitchOption(
+                        title = stringResource(R.string.settings_unmetered_only_title),
+                        description = stringResource(R.string.settings_unmetered_only_description),
+                        checked = state.unmeteredOnly,
+                        onCheckedChange = onUnmeteredOnlyChanged,
+                    )
+                }
+                SettingsPreferenceCard(
+                    title = stringResource(R.string.settings_quiet_hours_title),
+                    description = stringResource(R.string.settings_quiet_hours_description),
+                ) {
+                    SettingsSwitchOption(
+                        title = stringResource(R.string.settings_quiet_hours_enabled),
+                        checked = state.quietHours.isEnabled,
+                        onCheckedChange = { isEnabled ->
+                            onQuietHoursChanged(state.quietHours.copy(isEnabled = isEnabled))
+                        },
+                    )
+                    if (state.quietHours.isEnabled) {
+                        val context = LocalContext.current
+                        SettingsTimeOption(
+                            title = stringResource(R.string.settings_quiet_hours_start),
+                            time = formatMinuteOfDay(state.quietHours.startMinuteOfDay),
+                            contentDescription = stringResource(
+                                R.string.settings_quiet_hours_time_accessibility,
+                                stringResource(R.string.settings_quiet_hours_start),
+                                formatMinuteOfDay(state.quietHours.startMinuteOfDay),
+                            ),
+                            onClick = {
+                                showQuietHoursPicker(
+                                    context,
+                                    state.quietHours.startMinuteOfDay,
+                                ) { hour, minute ->
+                                    onQuietHoursChanged(
+                                        state.quietHours.copy(
+                                            startMinuteOfDay = hour * QuietHours.MINUTES_PER_HOUR + minute,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        SettingsTimeOption(
+                            title = stringResource(R.string.settings_quiet_hours_end),
+                            time = formatMinuteOfDay(state.quietHours.endMinuteOfDay),
+                            contentDescription = stringResource(
+                                R.string.settings_quiet_hours_time_accessibility,
+                                stringResource(R.string.settings_quiet_hours_end),
+                                formatMinuteOfDay(state.quietHours.endMinuteOfDay),
+                            ),
+                            onClick = {
+                                showQuietHoursPicker(
+                                    context,
+                                    state.quietHours.endMinuteOfDay,
+                                ) { hour, minute ->
+                                    onQuietHoursChanged(
+                                        state.quietHours.copy(
+                                            endMinuteOfDay = hour * QuietHours.MINUTES_PER_HOUR + minute,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
                 SettingsPreferenceCard(
@@ -390,6 +472,87 @@ private fun SettingsRadioOption(
         RadioButton(selected = selected, onClick = null)
     }
 }
+
+@Composable
+private fun SettingsSwitchOption(
+    title: String,
+    description: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            description?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun SettingsTimeOption(
+    title: String,
+    time: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier.semantics { this.contentDescription = contentDescription },
+        ) {
+            Text(time)
+        }
+    }
+}
+
+private fun showQuietHoursPicker(
+    context: Context,
+    minuteOfDay: Int,
+    onTimeSelected: (hour: Int, minute: Int) -> Unit,
+) {
+    TimePickerDialog(
+        context,
+        { _, hour, minute -> onTimeSelected(hour, minute) },
+        minuteOfDay / QuietHours.MINUTES_PER_HOUR,
+        minuteOfDay % QuietHours.MINUTES_PER_HOUR,
+        DateFormat.is24HourFormat(context),
+    ).show()
+}
+
+private fun formatMinuteOfDay(minuteOfDay: Int): String =
+    LocalTime.of(
+        minuteOfDay / QuietHours.MINUTES_PER_HOUR,
+        minuteOfDay % QuietHours.MINUTES_PER_HOUR,
+    ).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
 
 @Composable
 private fun AppDownloadProgress(

@@ -10,9 +10,11 @@ import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SiteProblemNotificationRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.preferencesDataStore by preferencesDataStore(name = "manga_tracker_preferences")
@@ -81,11 +83,49 @@ class DataStoreLibraryPreferencesRepository(
         }
     }
 
+    override fun observeUnmeteredOnly(): Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[UNMETERED_ONLY_KEY] ?: false
+        }
+
+    override suspend fun setUnmeteredOnly(isEnabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[UNMETERED_ONLY_KEY] = isEnabled
+        }
+    }
+
+    override fun observeQuietHours(): Flow<QuietHours> =
+        dataStore.data.map { preferences ->
+            val start = preferences[QUIET_HOURS_START_MINUTE_KEY]
+                ?.takeIf { it in 0 until QuietHours.MINUTES_PER_DAY }
+                ?: QuietHours.DEFAULT_START_MINUTE
+            val end = preferences[QUIET_HOURS_END_MINUTE_KEY]
+                ?.takeIf { it in 0 until QuietHours.MINUTES_PER_DAY }
+                ?: QuietHours.DEFAULT_END_MINUTE
+            QuietHours(
+                isEnabled = preferences[QUIET_HOURS_ENABLED_KEY] ?: false,
+                startMinuteOfDay = start,
+                endMinuteOfDay = end,
+            )
+        }
+
+    override suspend fun setQuietHours(quietHours: QuietHours) {
+        dataStore.edit { preferences ->
+            preferences[QUIET_HOURS_ENABLED_KEY] = quietHours.isEnabled
+            preferences[QUIET_HOURS_START_MINUTE_KEY] = quietHours.startMinuteOfDay
+            preferences[QUIET_HOURS_END_MINUTE_KEY] = quietHours.endMinuteOfDay
+        }
+    }
+
     private companion object {
         val GRID_LAYOUT_KEY = booleanPreferencesKey("library_grid_layout")
         val LIBRARY_SORT_ORDER_KEY = stringPreferencesKey("library_sort_order")
         val THEME_MODE_KEY = stringPreferencesKey("app_theme_mode")
         val MONITORING_INTERVAL_HOURS_KEY = intPreferencesKey("monitoring_interval_hours")
+        val UNMETERED_ONLY_KEY = booleanPreferencesKey("monitoring_unmetered_only")
+        val QUIET_HOURS_ENABLED_KEY = booleanPreferencesKey("quiet_hours_enabled")
+        val QUIET_HOURS_START_MINUTE_KEY = intPreferencesKey("quiet_hours_start_minute")
+        val QUIET_HOURS_END_MINUTE_KEY = intPreferencesKey("quiet_hours_end_minute")
     }
 }
 
@@ -104,5 +144,42 @@ class DataStoreSiteProblemNotificationRepository(
             }
         }
         return claimed
+    }
+
+    override suspend fun enqueuePendingEpisodeNotification(mangaId: String, episodeId: String) {
+        dataStore.edit { preferences ->
+            preferences[pendingEpisodeKey(mangaId)] = episodeId
+        }
+    }
+
+    override suspend fun pendingEpisodeNotifications(): Map<String, String> =
+        dataStore.data.first().asMap().mapNotNull { (key, value) ->
+            if (key.name.startsWith(PENDING_EPISODE_PREFIX)) {
+                (value as? String)?.let { episodeId ->
+                    key.name.removePrefix(PENDING_EPISODE_PREFIX) to episodeId
+                }
+            } else {
+                null
+            }
+        }.toMap()
+
+    override suspend fun removePendingEpisodeNotification(mangaId: String) {
+        dataStore.edit { preferences ->
+            preferences.remove(pendingEpisodeKey(mangaId))
+        }
+    }
+
+    override suspend fun releaseEpisodeNotificationClaim(mangaId: String, episodeId: String) {
+        dataStore.edit { preferences ->
+            val key = stringPreferencesKey("monitoring_problem_episode:$mangaId")
+            if (preferences[key] == episodeId) preferences.remove(key)
+        }
+    }
+
+    private fun pendingEpisodeKey(mangaId: String) =
+        stringPreferencesKey("$PENDING_EPISODE_PREFIX$mangaId")
+
+    private companion object {
+        const val PENDING_EPISODE_PREFIX = "monitoring_problem_pending:"
     }
 }

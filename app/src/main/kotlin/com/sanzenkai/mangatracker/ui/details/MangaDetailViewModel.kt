@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.ui.details
 
 import android.database.sqlite.SQLiteException
+import java.io.IOException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sanzenkai.mangatracker.core.localization.localizedMessage
@@ -193,6 +194,13 @@ class MangaDetailViewModel(
                     ),
                 )
             } catch (error: IllegalStateException) {
+                operations.value = DetailOperationState(
+                    error = localizedMessage(
+                        english = "The setting was saved, but automatic checks could not be updated.",
+                        portugueseBrazilian = "A configuração foi salva, mas não foi possível atualizar as buscas automáticas.",
+                    ),
+                )
+            } catch (error: IOException) {
                 operations.value = DetailOperationState(
                     error = localizedMessage(
                         english = "The setting was saved, but automatic checks could not be updated.",

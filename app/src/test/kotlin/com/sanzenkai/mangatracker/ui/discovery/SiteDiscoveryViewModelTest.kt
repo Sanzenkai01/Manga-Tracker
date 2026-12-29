@@ -626,7 +626,7 @@ class SiteDiscoveryViewModelTest {
 
         override fun ensurePeriodicMonitoring() = Unit
 
-        override fun enqueueAutomaticMangaCheck(mangaId: String) {
+        override suspend fun enqueueAutomaticMangaCheck(mangaId: String) {
             enqueuedMangaIds += mangaId
         }
 

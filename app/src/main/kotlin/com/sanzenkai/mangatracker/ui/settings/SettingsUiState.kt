@@ -3,6 +3,7 @@ package com.sanzenkai.mangatracker.ui.settings
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.update.AppUpdate
 import com.sanzenkai.mangatracker.update.AppUpdateDownloadProgress
 import java.io.File
@@ -13,6 +14,8 @@ data class SettingsUiState(
     val libraryLayout: LibraryLayout = LibraryLayout.LIST,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val monitoringInterval: MonitoringInterval = MonitoringInterval.DEFAULT,
+    val unmeteredOnly: Boolean = false,
+    val quietHours: QuietHours = QuietHours.DISABLED,
     val error: String? = null,
     val isBackupInProgress: Boolean = false,
     val isBackupImporting: Boolean = false,

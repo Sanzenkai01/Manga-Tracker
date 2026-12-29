@@ -22,6 +22,12 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 - Adicionado nos detalhes um botão que abre o capítulo não lido mais antigo pela ordem exibida; a abertura usa o fluxo existente e não altera o status de leitura.
 
+### Wi-Fi não tarifado e horário silencioso
+
+- Preferência para exigir rede não tarifada nas buscas automáticas; buscas manuais continuam disponíveis.
+- Horário silencioso adia avisos de capítulos e de problemas nos sites. A entrega pendente é persistida e executada depois do período sem depender de uma nova busca.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`.
+
 ### Verificação
 
 - Passou: `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.

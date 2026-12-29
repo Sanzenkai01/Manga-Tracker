@@ -8,11 +8,14 @@ import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
+import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.monitoring.NoOpMonitoringScheduler
+import com.sanzenkai.mangatracker.notifications.NoOpPendingChapterNotificationScheduler
+import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import com.sanzenkai.mangatracker.update.AppUpdate
 import com.sanzenkai.mangatracker.update.AppUpdateCheckResult
 import com.sanzenkai.mangatracker.update.AppUpdateDownloadProgress
@@ -20,6 +23,7 @@ import com.sanzenkai.mangatracker.update.AppUpdater
 import com.sanzenkai.mangatracker.update.AppUpdateInstaller
 import com.sanzenkai.mangatracker.update.NoOpAppUpdater
 import java.io.IOException
+import java.time.ZonedDateTime
 import org.json.JSONException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +42,9 @@ class SettingsViewModel(
     private val monitoringScheduler: MonitoringScheduler = NoOpMonitoringScheduler,
     private val appUpdater: AppUpdater = NoOpAppUpdater,
     private val appVersionName: String = "0.1.0",
+    private val pendingChapterNotificationScheduler: PendingChapterNotificationScheduler =
+        NoOpPendingChapterNotificationScheduler,
+    private val activeMonitoredMangaIds: suspend () -> Set<String> = { emptySet() },
 ) : ViewModel() {
     private val actionError = MutableStateFlow<String?>(null)
     private val backupState = MutableStateFlow(BackupUiState())
@@ -50,19 +57,37 @@ class SettingsViewModel(
         checkForAppUpdate(isStartupCheck = true)
     }
 
-    val uiState = combine(
+    private val preferencesState = combine(
         preferencesRepository.observeLayout(),
         preferencesRepository.observeThemeMode(),
         preferencesRepository.observeMonitoringInterval(),
-        actionError,
-        backupState,
-    ) { layout, themeMode, monitoringInterval, error, backup ->
-        SettingsUiState(
-            isLoading = false,
-            isThemePreferenceLoaded = true,
+    ) { layout, themeMode, monitoringInterval ->
+        SettingsPreferencesState(
             libraryLayout = layout,
             themeMode = themeMode,
             monitoringInterval = monitoringInterval,
+        )
+    }
+        .combine(preferencesRepository.observeUnmeteredOnly()) { state, unmeteredOnly ->
+            state.copy(unmeteredOnly = unmeteredOnly)
+        }
+        .combine(preferencesRepository.observeQuietHours()) { state, quietHours ->
+            state.copy(quietHours = quietHours)
+        }
+
+    val uiState = combine(
+        preferencesState,
+        actionError,
+        backupState,
+    ) { preferences, error, backup ->
+        SettingsUiState(
+            isLoading = false,
+            isThemePreferenceLoaded = true,
+            libraryLayout = preferences.libraryLayout,
+            themeMode = preferences.themeMode,
+            monitoringInterval = preferences.monitoringInterval,
+            unmeteredOnly = preferences.unmeteredOnly,
+            quietHours = preferences.quietHours,
             error = error,
             isBackupInProgress = backup.isInProgress,
             isBackupImporting = backup.isImporting,
@@ -147,6 +172,64 @@ class SettingsViewModel(
                 actionError.value = localizedMessage(
                     english = "The interval was saved, but the periodic schedule could not be updated.",
                     portugueseBrazilian = "O intervalo foi salvo, mas não foi possível atualizar o agendamento periódico.",
+                )
+            }
+        }
+    }
+
+    fun setUnmeteredOnly(isEnabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setUnmeteredOnly(isEnabled)
+            } catch (error: IOException) {
+                actionError.value = localizedMessage(
+                    english = "The unmetered-network preference could not be saved.",
+                    portugueseBrazilian = "Não foi possível salvar a preferência de rede não tarifada.",
+                )
+                return@launch
+            }
+            try {
+                monitoringScheduler.rescheduleAutomaticMangaChecks(activeMonitoredMangaIds())
+                actionError.value = null
+            } catch (error: IOException) {
+                actionError.value = localizedMessage(
+                    english = "The preference was saved, but automatic checks could not be rescheduled.",
+                    portugueseBrazilian = "A preferência foi salva, mas não foi possível reagendar as buscas automáticas.",
+                )
+            } catch (error: SQLiteException) {
+                actionError.value = localizedMessage(
+                    english = "The preference was saved, but automatic checks could not be rescheduled.",
+                    portugueseBrazilian = "A preferência foi salva, mas não foi possível reagendar as buscas automáticas.",
+                )
+            } catch (error: IllegalStateException) {
+                actionError.value = localizedMessage(
+                    english = "The preference was saved, but automatic checks could not be rescheduled.",
+                    portugueseBrazilian = "A preferência foi salva, mas não foi possível reagendar as buscas automáticas.",
+                )
+            }
+        }
+    }
+
+    fun setQuietHours(quietHours: QuietHours) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setQuietHours(quietHours)
+            } catch (error: IOException) {
+                actionError.value = localizedMessage(
+                    english = "Quiet hours could not be saved.",
+                    portugueseBrazilian = "Não foi possível salvar o horário silencioso.",
+                )
+                return@launch
+            }
+            try {
+                pendingChapterNotificationScheduler.schedulePendingDelivery(
+                    quietHours.delayUntilEndMillis(ZonedDateTime.now()),
+                )
+                actionError.value = null
+            } catch (error: IllegalStateException) {
+                actionError.value = localizedMessage(
+                    english = "Quiet hours were saved, but pending notifications could not be scheduled.",
+                    portugueseBrazilian = "O horário silencioso foi salvo, mas não foi possível agendar os avisos pendentes.",
                 )
             }
         }
@@ -420,6 +503,14 @@ class SettingsViewModel(
         val isImporting: Boolean = false,
         val message: String? = null,
         val isError: Boolean = false,
+    )
+
+    private data class SettingsPreferencesState(
+        val libraryLayout: LibraryLayout,
+        val themeMode: AppThemeMode,
+        val monitoringInterval: MonitoringInterval,
+        val unmeteredOnly: Boolean = false,
+        val quietHours: QuietHours = QuietHours.DISABLED,
     )
 
     private data class AppUpdateUiState(
