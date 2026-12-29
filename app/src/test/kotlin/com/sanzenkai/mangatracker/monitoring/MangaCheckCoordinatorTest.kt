@@ -341,6 +341,74 @@ class MangaCheckCoordinatorTest {
     }
 
     @Test
+    fun demonicEvolutionRefreshDoesNotBackfillOlderChaptersAsUnread() = runTest {
+        val manga = testManga().copy(
+            seriesUrl = "https://demonicrevolution.com/",
+            entryChapterUrl =
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/",
+            normalizedDomain = "demonicrevolution.com",
+        )
+        val repository = RecordingMangaRepository(manga).apply {
+            seedExistingChapter(
+                parsedChapter(
+                    "demonicrevolution.com:146",
+                    146,
+                    "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/",
+                ),
+            )
+        }
+        val latestWindow = listOf(
+            parsedChapter(
+                "demonicrevolution.com:147",
+                147,
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-147/",
+            ),
+            parsedChapter(
+                "demonicrevolution.com:146",
+                146,
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/",
+            ),
+            parsedChapter(
+                "demonicrevolution.com:145",
+                145,
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-145/",
+            ),
+            parsedChapter(
+                "demonicrevolution.com:144",
+                144,
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-144/",
+            ),
+        )
+        val coordinator = coordinator(
+            repository = repository,
+            document = testDocument(manga),
+            page = ParsedSitePage(
+                title = "Demonic Evolution",
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = latestWindow.first(),
+                chapters = latestWindow,
+                isChapterListComplete = false,
+                isLatestChapterKnown = true,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            notificationPublisher = RecordingChapterNotificationPublisher(),
+        )
+
+        val result = coordinator.check(manga.id, "AUTOMATIC", requireMonitoringEnabled = false)
+
+        assertEquals(1, (result as MangaCheckResult.Success).newChapterCount)
+        assertEquals(
+            listOf("demonicrevolution.com:147", "demonicrevolution.com:146"),
+            repository.savedSnapshots.single().chapters.map { it.sourceChapterKey },
+        )
+        assertEquals(
+            setOf("demonicrevolution.com:146", "demonicrevolution.com:147"),
+            repository.chapters.map { it.sourceChapterKey }.toSet(),
+        )
+    }
+
+    @Test
     fun usesEntryChapterUrlWhenSeriesUrlIsNotOnTheTrackedHost() = runTest {
         val manga = testManga().copy(seriesUrl = "https://other.test/manga/sample")
         val repository = RecordingMangaRepository(manga)

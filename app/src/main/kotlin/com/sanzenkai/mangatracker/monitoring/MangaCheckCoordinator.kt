@@ -402,11 +402,20 @@ class MangaCheckCoordinator(
         val chapterDelta = calculateLatestChapterDelta(observedChapters, comparisonChapters)
             ?: return null
         return if (isDemonicEvolution) {
+            val savedKeys = comparisonChapters.mapTo(mutableSetOf()) {
+                it.sourceChapterKey
+            }
+            val savedUrls = comparisonChapters.mapTo(mutableSetOf()) { it.url }
+            val newChapterKeys = chapterDelta.mapTo(mutableSetOf()) {
+                it.sourceChapterKey
+            }
             ChapterSyncPlan(
-                chapters = observedChapters,
-                notificationChapterKeys = chapterDelta.mapTo(mutableSetOf()) {
-                    it.sourceChapterKey
+                chapters = observedChapters.filter { chapter ->
+                    chapter.sourceChapterKey in savedKeys ||
+                        chapter.url in savedUrls ||
+                        chapter.sourceChapterKey in newChapterKeys
                 },
+                notificationChapterKeys = newChapterKeys,
             )
         } else {
             ChapterSyncPlan(chapters = chapterDelta)
