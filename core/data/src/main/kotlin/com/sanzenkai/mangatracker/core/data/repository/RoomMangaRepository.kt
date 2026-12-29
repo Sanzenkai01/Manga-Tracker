@@ -205,6 +205,27 @@ class RoomMangaRepository(
             )
         }
 
+    override suspend fun setChapterReadStates(
+        chapterIds: List<String>,
+        action: ReadingAction,
+        origin: ReadingActionOrigin,
+        occurredAtEpochMillis: Long,
+    ): List<String> {
+        val ids = chapterIds.filter(String::isNotBlank).distinct()
+        if (ids.isEmpty()) return emptyList()
+
+        return database.withTransaction {
+            ids.filter { chapterId ->
+                setChapterReadStateInternal(
+                    chapterId = chapterId,
+                    action = action,
+                    origin = origin,
+                    occurredAtEpochMillis = occurredAtEpochMillis,
+                )
+            }
+        }
+    }
+
     override suspend fun setMangaReadState(
         mangaIds: Set<String>,
         action: ReadingAction,

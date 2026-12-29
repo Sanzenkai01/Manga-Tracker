@@ -11,6 +11,7 @@ data class MangaDetailUiState(
     val monitoringSettings: MonitoringSettings? = null,
     val isMonitoringProblem: Boolean = false,
     val isRefreshing: Boolean = false,
+    val undoReadChapterIds: List<String> = emptyList(),
     val error: String? = null,
     val message: String? = null,
 )

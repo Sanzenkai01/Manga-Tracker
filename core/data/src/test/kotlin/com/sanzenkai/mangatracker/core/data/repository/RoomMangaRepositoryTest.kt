@@ -561,6 +561,94 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun setChapterReadStatesUpdatesAndRecordsEveryChangedChapterAtomically() = runBlocking {
+        repository.registerManga(
+            manga = testManga,
+            initialChapters = listOf(
+                testChapter("chapter-12"),
+                testChapter("chapter-extra"),
+                testChapter("chapter-11"),
+            ),
+            detectedAtEpochMillis = 10L,
+        )
+        val chapterIds = repository.observeChapters(testManga.id).first()
+            .associate { it.sourceChapterKey to it.id }
+        val selectedAndOlder = listOf(
+            chapterIds.getValue("chapter-extra"),
+            chapterIds.getValue("chapter-11"),
+        )
+
+        assertEquals(
+            selectedAndOlder,
+            repository.setChapterReadStates(
+                chapterIds = selectedAndOlder,
+                action = ReadingAction.READ,
+                origin = ReadingActionOrigin.DETAIL_SCREEN,
+                occurredAtEpochMillis = 20L,
+            ),
+        )
+        assertFalse(
+            repository.observeChapters(testManga.id).first()
+                .single { it.sourceChapterKey == "chapter-12" }.isRead,
+        )
+        selectedAndOlder.forEach { chapterId ->
+            assertTrue(
+                repository.observeChapters(testManga.id).first()
+                    .single { it.id == chapterId }.isRead,
+            )
+            val history = repository.observeReadingHistory(chapterId).first()
+            assertEquals(listOf(ReadingAction.READ), history.map(ReadingHistoryEntry::action))
+            assertEquals(
+                ReadingActionOrigin.DETAIL_SCREEN.name,
+                history.single().origin,
+            )
+            assertEquals(20L, history.single().occurredAtEpochMillis)
+        }
+
+        assertEquals(
+            selectedAndOlder,
+            repository.setChapterReadStates(
+                chapterIds = selectedAndOlder,
+                action = ReadingAction.UNREAD,
+                origin = ReadingActionOrigin.DETAIL_SCREEN,
+                occurredAtEpochMillis = 30L,
+            ),
+        )
+        selectedAndOlder.forEach { chapterId ->
+            assertEquals(
+                listOf(ReadingAction.UNREAD, ReadingAction.READ),
+                repository.observeReadingHistory(chapterId).first().map(ReadingHistoryEntry::action),
+            )
+        }
+    }
+
+    @Test
+    fun setChapterReadStatesRollsBackAllChangesIfAnyChapterIsUnknown() = runBlocking {
+        repository.registerManga(
+            manga = testManga,
+            initialChapters = listOf(testChapter("chapter-1")),
+            detectedAtEpochMillis = 10L,
+        )
+        val chapterId = repository.observeChapters(testManga.id).first().single().id
+        var failed = false
+
+        try {
+            repository.setChapterReadStates(
+                chapterIds = listOf(chapterId, "missing-chapter"),
+                action = ReadingAction.READ,
+                origin = ReadingActionOrigin.DETAIL_SCREEN,
+                occurredAtEpochMillis = 20L,
+            )
+        } catch (_: IllegalStateException) {
+            failed = true
+        }
+
+        assertTrue(failed)
+        assertFalse(repository.observeChapters(testManga.id).first().single().isRead)
+        assertTrue(repository.observeReadingHistory(chapterId).first().isEmpty())
+    }
+
+    @Test
     fun removingMangaAtomicallyRemovesItsChaptersHistoryAndMonitoringData() = runBlocking {
         repository.registerManga(
             manga = testManga,

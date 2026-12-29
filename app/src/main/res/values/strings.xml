@@ -93,6 +93,12 @@
     <string name="open_chapter">Open chapter</string>
     <string name="mark_read">Mark as read</string>
     <string name="mark_unread">Mark as unread</string>
+    <string name="chapter_read_through_action">Mark this and earlier chapters as read</string>
+    <string name="undo_action">Undo</string>
+    <plurals name="chapters_marked_read_through">
+        <item quantity="one">%1$d chapter marked as read.</item>
+        <item quantity="other">%1$d chapters marked as read.</item>
+    </plurals>
     <string name="layout_list">List</string>
     <string name="layout_grid">Grid</string>
     <string name="latest_chapter">Latest chapter: %1$s</string>

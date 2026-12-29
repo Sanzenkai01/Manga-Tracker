@@ -67,6 +67,13 @@ interface MangaRepository {
         occurredAtEpochMillis: Long,
     ): Boolean
 
+    suspend fun setChapterReadStates(
+        chapterIds: List<String>,
+        action: ReadingAction,
+        origin: ReadingActionOrigin,
+        occurredAtEpochMillis: Long,
+    ): List<String>
+
     suspend fun setMangaReadState(
         mangaIds: Set<String>,
         action: ReadingAction,

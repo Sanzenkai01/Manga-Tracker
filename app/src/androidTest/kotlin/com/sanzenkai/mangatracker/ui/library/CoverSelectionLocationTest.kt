@@ -43,6 +43,8 @@ class CoverSelectionLocationTest {
                     onOpenNotificationSettings = {},
                     onLayoutChanged = {},
                     onReadFilterChanged = {},
+                    onSearchQueryChanged = {},
+                    onSortOrderChanged = {},
                     onRefreshAll = {},
                     onMangaClick = {},
                     onMangaLongPress = {},
@@ -81,6 +83,9 @@ class CoverSelectionLocationTest {
                     onRefresh = {},
                     onMonitoringChanged = {},
                     onChapterReadChanged = { _, _ -> },
+                    onMarkReadThrough = {},
+                    onUndoReadThrough = {},
+                    onDismissReadThroughUndo = {},
                     onOpenChapter = {},
                     onChangeCover = {},
                 )

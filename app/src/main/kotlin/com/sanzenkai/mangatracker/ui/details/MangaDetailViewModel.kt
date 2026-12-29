@@ -44,6 +44,7 @@ class MangaDetailViewModel(
             isMonitoringProblem = monitoringSettings?.isEnabled == true &&
                 problemSignals.isProblem(System.currentTimeMillis()),
             isRefreshing = operation.isRefreshing,
+            undoReadChapterIds = operation.undoReadChapterIds,
             error = operation.error,
             message = operation.message,
         )
@@ -93,6 +94,73 @@ class MangaDetailViewModel(
                 )
             }
         }
+    }
+
+    fun markReadThrough(chapterId: String) {
+        val chapterIds = chaptersReadThrough(uiState.value.chapters, chapterId)
+        if (chapterIds.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                val changedChapterIds = mangaRepository.setChapterReadStates(
+                    chapterIds = chapterIds,
+                    action = ReadingAction.READ,
+                    origin = ReadingActionOrigin.DETAIL_SCREEN,
+                    occurredAtEpochMillis = System.currentTimeMillis(),
+                )
+                operations.value = if (changedChapterIds.isEmpty()) {
+                    DetailOperationState(
+                        message = localizedMessage(
+                            english = "This chapter and earlier chapters are already read.",
+                            portugueseBrazilian = "Este capítulo e os anteriores já estão lidos.",
+                        ),
+                    )
+                } else {
+                    DetailOperationState(undoReadChapterIds = changedChapterIds)
+                }
+            } catch (_: SQLiteException) {
+                operations.value = DetailOperationState(error = readThroughError())
+            } catch (_: IllegalStateException) {
+                operations.value = DetailOperationState(error = readThroughError())
+            }
+        }
+    }
+
+    fun undoReadThrough() {
+        val chapterIds = operations.value.undoReadChapterIds
+        if (chapterIds.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                val changedChapterIds = mangaRepository.setChapterReadStates(
+                    chapterIds = chapterIds,
+                    action = ReadingAction.UNREAD,
+                    origin = ReadingActionOrigin.DETAIL_SCREEN,
+                    occurredAtEpochMillis = System.currentTimeMillis(),
+                )
+                operations.value = DetailOperationState(
+                    message = if (changedChapterIds.isEmpty()) {
+                        localizedMessage(
+                            english = "The reading status had already changed.",
+                            portugueseBrazilian = "O status de leitura já havia sido alterado.",
+                        )
+                    } else {
+                        localizedMessage(
+                            english = "The read status changes were undone.",
+                            portugueseBrazilian = "As alterações de leitura foram desfeitas.",
+                        )
+                    },
+                )
+            } catch (_: SQLiteException) {
+                operations.value = DetailOperationState(error = readThroughError())
+            } catch (_: IllegalStateException) {
+                operations.value = DetailOperationState(error = readThroughError())
+            }
+        }
+    }
+
+    fun dismissReadThroughUndo() {
+        operations.value = operations.value.copy(undoReadChapterIds = emptyList())
     }
 
     fun setMonitoringEnabled(isEnabled: Boolean) {
@@ -206,6 +274,7 @@ class MangaDetailViewModel(
 
     private data class DetailOperationState(
         val isRefreshing: Boolean = false,
+        val undoReadChapterIds: List<String> = emptyList(),
         val error: String? = null,
         val message: String? = null,
     )
@@ -213,6 +282,11 @@ class MangaDetailViewModel(
     private fun coverUpdateError() = localizedMessage(
         english = "The cover image could not be updated. Choose another image and try again.",
         portugueseBrazilian = "Não foi possível atualizar a capa. Escolha outra imagem e tente novamente.",
+    )
+
+    private fun readThroughError() = localizedMessage(
+        english = "The reading status could not be saved.",
+        portugueseBrazilian = "Não foi possível salvar o status de leitura.",
     )
 
     private companion object {

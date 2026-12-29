@@ -93,6 +93,13 @@
     <string name="open_chapter">Abrir capítulo</string>
     <string name="mark_read">Marcar como lido</string>
     <string name="mark_unread">Marcar como não lido</string>
+    <string name="chapter_read_through_action">Marcar este e os capítulos anteriores como lidos</string>
+    <string name="undo_action">Desfazer</string>
+    <plurals name="chapters_marked_read_through">
+        <item quantity="one">%1$d capítulo marcado como lido.</item>
+        <item quantity="other">%1$d capítulos marcados como lidos.</item>
+        <item quantity="many">%1$d capítulos marcados como lidos.</item>
+    </plurals>
     <string name="layout_list">Lista</string>
     <string name="layout_grid">Grade</string>
     <string name="latest_chapter">Capítulo mais recente: %1$s</string>

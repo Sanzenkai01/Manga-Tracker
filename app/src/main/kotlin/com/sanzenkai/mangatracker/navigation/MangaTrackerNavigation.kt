@@ -240,6 +240,9 @@ fun MangaTrackerNavigation(
                 onRefresh = viewModel::refreshManually,
                 onMonitoringChanged = viewModel::setMonitoringEnabled,
                 onChapterReadChanged = viewModel::setChapterReadState,
+                onMarkReadThrough = viewModel::markReadThrough,
+                onUndoReadThrough = viewModel::undoReadThrough,
+                onDismissReadThroughUndo = viewModel::dismissReadThroughUndo,
                 onChangeCover = { coverPicker(mangaId) },
                 onOpenChapter = { url ->
                     try {

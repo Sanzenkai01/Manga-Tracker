@@ -854,6 +854,13 @@ class MangaCheckCoordinatorTest {
             occurredAtEpochMillis: Long,
         ): Boolean = error("Not used in this test")
 
+        override suspend fun setChapterReadStates(
+            chapterIds: List<String>,
+            action: ReadingAction,
+            origin: ReadingActionOrigin,
+            occurredAtEpochMillis: Long,
+        ): List<String> = error("Not used in this test")
+
         override suspend fun setMangaReadState(
             mangaIds: Set<String>,
             action: ReadingAction,

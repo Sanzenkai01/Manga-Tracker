@@ -26,15 +26,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,10 +67,36 @@ fun MangaDetailScreen(
     onRefresh: () -> Unit,
     onMonitoringChanged: (Boolean) -> Unit,
     onChapterReadChanged: (String, Boolean) -> Unit,
+    onMarkReadThrough: (String) -> Unit,
+    onUndoReadThrough: () -> Unit,
+    onDismissReadThroughUndo: () -> Unit,
     onOpenChapter: (String) -> Unit,
     onChangeCover: () -> Unit,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val readThroughCount = state.undoReadChapterIds.size
+    val readThroughMessage = pluralStringResource(
+        R.plurals.chapters_marked_read_through,
+        readThroughCount,
+        readThroughCount,
+    )
+    val undoLabel = stringResource(R.string.undo_action)
+    LaunchedEffect(state.undoReadChapterIds) {
+        if (state.undoReadChapterIds.isEmpty()) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = readThroughMessage,
+            actionLabel = undoLabel,
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            onUndoReadThrough()
+        } else {
+            onDismissReadThroughUndo()
+        }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(state.manga?.title ?: stringResource(R.string.manga_details_title)) },
@@ -98,6 +131,7 @@ fun MangaDetailScreen(
                 onRefresh = onRefresh,
                 onMonitoringChanged = onMonitoringChanged,
                 onChapterReadChanged = onChapterReadChanged,
+                onMarkReadThrough = onMarkReadThrough,
                 onOpenChapter = onOpenChapter,
                 onChangeCover = onChangeCover,
             )
@@ -115,6 +149,7 @@ private fun MangaDetailsContent(
     onRefresh: () -> Unit,
     onMonitoringChanged: (Boolean) -> Unit,
     onChapterReadChanged: (String, Boolean) -> Unit,
+    onMarkReadThrough: (String) -> Unit,
     onOpenChapter: (String) -> Unit,
     onChangeCover: () -> Unit,
 ) {
@@ -217,6 +252,7 @@ private fun MangaDetailsContent(
                     lastSuccessfulCheckAtEpochMillis = monitoringSettings?.lastSuccessAtEpochMillis,
                     onOpen = { onOpenChapter(chapter.url) },
                     onReadChanged = { onChapterReadChanged(chapter.id, it) },
+                    onMarkReadThrough = { onMarkReadThrough(chapter.id) },
                 )
             }
         }
@@ -300,6 +336,7 @@ private fun ChapterRow(
     lastSuccessfulCheckAtEpochMillis: Long?,
     onOpen: () -> Unit,
     onReadChanged: (Boolean) -> Unit,
+    onMarkReadThrough: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -352,6 +389,12 @@ private fun ChapterRow(
                         maxLines = 1,
                     )
                 }
+            }
+            TextButton(
+                onClick = onMarkReadThrough,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.chapter_read_through_action))
             }
         }
     }
