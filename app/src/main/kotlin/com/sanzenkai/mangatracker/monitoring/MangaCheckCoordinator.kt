@@ -11,6 +11,7 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.calculateLatestChapterDelta
+import com.sanzenkai.mangatracker.core.domain.model.orderDiscoveredChaptersNewestFirst
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.core.domain.repository.NoOpSiteProblemNotificationRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SiteProblemNotificationRepository
@@ -182,9 +183,10 @@ class MangaCheckCoordinator(
                             }
                             val chapterDelta = when {
                                 page.isChapterListComplete && !page.isLatestChapterKnown ->
-                                    (page.chapters + listOfNotNull(page.currentChapter))
-                                        .distinctBy { it.sourceKey }
-                                        .map { it.toDiscoveredChapter() }
+                                    orderDiscoveredChaptersNewestFirst(
+                                        (page.chapters + listOfNotNull(page.currentChapter))
+                                            .map { it.toDiscoveredChapter() },
+                                    )
                                 page.isLatestChapterKnown ->
                                     findLatestChapterDelta(mangaId, page)
                                 else -> null

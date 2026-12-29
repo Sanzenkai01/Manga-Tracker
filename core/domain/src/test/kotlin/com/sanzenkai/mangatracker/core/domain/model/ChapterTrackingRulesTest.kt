@@ -76,6 +76,27 @@ class ChapterTrackingRulesTest {
     }
 
     @Test
+    fun matchingSavedKeyDoesNotTreatRepostedOlderNumberAsNew() {
+        val observed = listOf(
+            discovered("reposted-chapter-8", "Chapter 8", "8"),
+            discovered("extra-before-baseline", "Extra chapter", normalizedNumber = null, chapterKind = "EXTRA"),
+            discovered("saved-chapter-10", "Chapter 10", "10"),
+            discovered("current-chapter-12", "Chapter 12", "12"),
+        )
+        val saved = listOf(
+            tracked("saved-chapter-10", "Chapter 10", "10"),
+            tracked("saved-chapter-9", "Chapter 9", "9"),
+        )
+
+        val delta = calculateLatestChapterDelta(observed, saved)
+
+        assertEquals(
+            listOf("current-chapter-12", "extra-before-baseline"),
+            delta?.map { it.sourceChapterKey },
+        )
+    }
+
+    @Test
     fun anUnnumberedWindowDoesNotFailWhenANumericBaselineExists() {
         val observed = listOf(
             discovered("new-extra", "Extra chapter", normalizedNumber = null, chapterKind = "EXTRA"),
