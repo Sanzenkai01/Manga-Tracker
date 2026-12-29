@@ -25,6 +25,11 @@ class LanguageResourcesTest {
         )
         assertEquals("Add a manga", context.getString(R.string.site_discovery_action))
         assertEquals("Add a manga", context.getString(R.string.site_discovery_title))
+        assertEquals("Chapter 79", context.getString(R.string.library_tile_chapter, "79"))
+        assertEquals(
+            "Checked 1 minute ago",
+            context.getString(R.string.detail_last_checked_relative, "1 minute ago"),
+        )
         assertEquals("Search", context.getString(R.string.site_analyze_button))
         assertEquals("Manga or chapter link", context.getString(R.string.site_url_label))
         assertEquals(
@@ -66,6 +71,11 @@ class LanguageResourcesTest {
         )
         assertEquals("Adicionar um mangá", context.getString(R.string.site_discovery_action))
         assertEquals("Adicionar mangá", context.getString(R.string.site_discovery_title))
+        assertEquals("Capítulo 79", context.getString(R.string.library_tile_chapter, "79"))
+        assertEquals(
+            "Verificado há 1 minuto",
+            context.getString(R.string.detail_last_checked_relative, "há 1 minuto"),
+        )
         assertEquals("Buscar", context.getString(R.string.site_analyze_button))
         assertEquals("Link do mangá ou capítulo", context.getString(R.string.site_url_label))
         assertEquals(

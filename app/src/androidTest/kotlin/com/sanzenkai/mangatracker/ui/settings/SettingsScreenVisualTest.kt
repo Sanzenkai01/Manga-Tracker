@@ -77,7 +77,7 @@ class SettingsScreenVisualTest {
                 SettingsScreen(
                     state = SettingsUiState(
                         isLoading = false,
-                        appVersionName = "0.3.5",
+                        appVersionName = "0.3.7",
                     ),
                     notificationsEnabled = false,
                     onBack = {},
@@ -120,7 +120,7 @@ class SettingsScreenVisualTest {
         assertEquals(true, configuredSite)
 
         composeRule.onNodeWithText(
-            context.getString(R.string.settings_app_version, "0.3.5"),
+            context.getString(R.string.settings_app_version, "0.3.7"),
         ).performScrollTo().assertIsDisplayed()
     }
 }

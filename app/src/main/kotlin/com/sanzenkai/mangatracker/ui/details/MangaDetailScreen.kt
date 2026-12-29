@@ -545,4 +545,4 @@ private fun formatRelativeCheck(epochMillis: Long): String =
         epochMillis,
         System.currentTimeMillis(),
         DateUtils.MINUTE_IN_MILLIS,
-    ).toString()
+    ).toString().lowercaseInitialCharacter(Locale.getDefault())

@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão no código: `0.3.6` (`versionCode` 15), conforme `app/build.gradle.kts`.
+- Versão no código: `0.3.7` (`versionCode` 16), local e ainda não publicada.
 - Última release publicada: `v0.3.6`, assinada e verificada pelo workflow do GitHub Actions.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
@@ -12,14 +12,17 @@
 - As buscas automáticas podem exigir rede não tarifada. Horários silenciosos adiam notificações de capítulos e alertas de site, entregues por trabalho persistente após o período sem exigir outra busca.
 - Cadastro e acompanhamento de mangás, histórico de leitura, backup JSON manual e automático semanal em pasta escolhida, notificações de capítulos e atualização do app estão implementados. O backup automático mantém os três arquivos mais recentes e mostra a data do último sucesso ou o aviso de falha.
 - A tela Saúde dos sites lista mangás com problemas de monitoramento, a última busca bem-sucedida e uma causa compreensível; oferece nova tentativa e configuração do site.
+- Capítulos antigos do Demonic Evolution são corrigidos pela URL ao atualizar ou importar backup, sem perder estado de leitura/histórico nem notificar capítulos reparados.
 - Validação da versão `0.3.6`: passaram testes unitários dos módulos, `:app:lintDebug`, `:app:assembleDebug` e o workflow de release com build/assinatura verificados; o checksum publicado corresponde ao APK.
-- A biblioteca, os detalhes e as Configurações receberam refinamentos visuais em Compose, mantendo os fluxos existentes, strings pt-BR/inglês, alvos acessíveis e tipografia do tema.
+- A biblioteca, os detalhes e as Configurações receberam refinamentos visuais em Compose, incluindo indicadores de leitura, menu de capa, lista agrupada, paleta do ícone e rótulos localizados, mantendo os fluxos existentes.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
 
 ## Validação desta sequência
 
+- Passou na versão local `0.3.7`: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas não executados em aparelho/emulador.
 - Tela Saúde dos sites: passaram testes do ViewModel e da consulta/projeção Room.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugAndroidTestKotlin` (compilação dos testes instrumentados; não executados em dispositivo).
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.

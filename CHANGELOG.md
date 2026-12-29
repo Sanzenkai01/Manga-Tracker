@@ -2,6 +2,19 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.3.7 — 2026-12-29 (local, não publicada)
+
+### Correções de dados e interface
+
+- A busca e a importação de backups antigos corrigem os números e nomes de capítulos do Demonic Evolution a partir de URLs válidas, preservando leitura e histórico sem alertas retroativos.
+- Capítulos não lidos usam círculo vazio, capítulos lidos usam círculo marcado; novidades ficam destacadas. A grade descreve o total de não lidos em faixa sobre a capa.
+- A alteração de capa fica no menu dos detalhes; Configurações usa lista agrupada e a paleta clara/escura passa a derivar das cores do ícone.
+- A biblioteca concentra ações secundárias no menu, com busca na barra superior e ordenação junto aos filtros.
+- Horários relativos em português começam com minúscula; o rótulo do capítulo na grade usa “Capítulo” em pt-BR.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas não executados em dispositivo.
+- Nenhuma tag ou release foi criada.
+
 ## 0.3.6 — 2026-12-29
 
 ### Refinamento visual
