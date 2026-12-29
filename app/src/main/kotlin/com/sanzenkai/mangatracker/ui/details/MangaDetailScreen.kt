@@ -20,11 +20,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -419,7 +419,8 @@ private fun ChapterRow(
             } else {
                 Box(
                     modifier = Modifier
-                        .size(8.dp)
+                        .size(width = 3.dp, height = 36.dp)
+                        .clip(RoundedCornerShape(2.dp))
                         .background(
                             if (status == com.sanzenkai.mangatracker.ui.ReadingStatus.NEW) {
                                 MaterialTheme.colorScheme.tertiary
@@ -431,18 +432,27 @@ private fun ChapterRow(
                         .semantics { contentDescription = unreadDescription },
                 )
             }
+            if (status == com.sanzenkai.mangatracker.ui.ReadingStatus.NEW) {
+                Text(
+                    text = stringResource(R.string.chapter_status_new_badge),
+                    modifier = Modifier.padding(start = 8.dp),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
             Text(
                 text = chapter.label,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = if (status == com.sanzenkai.mangatracker.ui.ReadingStatus.NEW) 8.dp else 12.dp),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (chapter.isRead) {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (chapter.isRead) FontWeight.Normal else FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -451,11 +461,8 @@ private fun ChapterRow(
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    imageVector = if (chapter.isRead) {
-                        Icons.AutoMirrored.Filled.Undo
-                    } else {
-                        Icons.Filled.Check
-                    },
+                    imageVector = if (chapter.isRead) Icons.Filled.CheckCircle
+                    else Icons.Outlined.RadioButtonUnchecked,
                     contentDescription = readActionDescription,
                     tint = if (chapter.isRead) {
                         MaterialTheme.colorScheme.onSurfaceVariant

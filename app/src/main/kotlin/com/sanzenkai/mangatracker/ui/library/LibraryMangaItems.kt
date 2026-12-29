@@ -152,31 +152,52 @@ internal fun MangaTile(
                     } else {
                         unreadText
                     }
+                    val newChapterText = manga.newUnreadChapterCount.takeIf { it > 0 }?.let {
+                        pluralStringResource(
+                            R.plurals.library_tile_new_count,
+                            it,
+                            it,
+                        )
+                    }
                     Surface(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
                             .clearAndSetSemantics {
                                 contentDescription = counterDescription
                             },
-                        shape = RoundedCornerShape(50),
-                        color = if (manga.newUnreadChapterCount > 0) {
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        },
+                        shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.94f),
                     ) {
-                        Text(
-                            text = unreadCount.toString(),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            color = if (manga.newUnreadChapterCount > 0) {
-                                MaterialTheme.colorScheme.onTertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = unreadText,
+                                color = MaterialTheme.colorScheme.inverseOnSurface,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            newChapterText?.let { label ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                ) {
+                                    Text(
+                                        text = label,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 if (manga.isMonitoringProblem) {

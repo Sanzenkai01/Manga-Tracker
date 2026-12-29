@@ -59,6 +59,46 @@ class MangaDetailScreenVisualTest {
     }
 
     @Test
+    fun readStatesHaveDistinctActionsAndRecentUnreadChapterIsLabeled() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val lastSuccessAt = System.currentTimeMillis() - 10 * 60_000L
+        val newChapter = trackedChapter(
+            "chapter-new",
+            "Chapter 10",
+            firstDetectedAtEpochMillis = lastSuccessAt,
+        )
+        val readChapter = trackedChapter("chapter-read", "Chapter 9", isRead = true)
+        composeRule.setContent {
+            MaterialTheme {
+                MangaDetailScreen(
+                    state = detailState(
+                        chapters = listOf(newChapter, readChapter),
+                        lastSuccessAtEpochMillis = lastSuccessAt,
+                    ),
+                    onBack = {},
+                    onRefresh = {},
+                    onMonitoringChanged = {},
+                    onChapterReadChanged = { _, _ -> },
+                    onMarkReadThrough = {},
+                    onUndoReadThrough = {},
+                    onDismissReadThroughUndo = {},
+                    onOpenChapter = {},
+                    onChangeCover = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(context.getString(R.string.chapter_status_new_badge))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.chapter_mark_read_accessibility, newChapter.label),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.chapter_mark_unread_accessibility, readChapter.label),
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun refreshIsInToolbarAndReadThroughRemainsInRowActions() {
         var refreshCount = 0
         var readThroughChapterId: String? = null
@@ -128,6 +168,7 @@ class MangaDetailScreenVisualTest {
     private fun detailState(
         chapters: List<TrackedChapter>,
         outcome: String? = null,
+        lastSuccessAtEpochMillis: Long = System.currentTimeMillis() - 10 * 60_000L,
     ) = MangaDetailUiState(
         isLoading = false,
         manga = Manga(
@@ -144,13 +185,18 @@ class MangaDetailScreenVisualTest {
         monitoringSettings = MonitoringSettings(
             mangaId = "manga-1",
             isEnabled = true,
-            lastAttemptAtEpochMillis = System.currentTimeMillis() - 10 * 60_000L,
-            lastSuccessAtEpochMillis = System.currentTimeMillis() - 10 * 60_000L,
+            lastAttemptAtEpochMillis = lastSuccessAtEpochMillis,
+            lastSuccessAtEpochMillis = lastSuccessAtEpochMillis,
             lastOutcome = outcome,
         ),
     )
 
-    private fun trackedChapter(id: String, label: String) = TrackedChapter(
+    private fun trackedChapter(
+        id: String,
+        label: String,
+        isRead: Boolean = false,
+        firstDetectedAtEpochMillis: Long = 0L,
+    ) = TrackedChapter(
         id = id,
         mangaId = "manga-1",
         sourceChapterKey = id,
@@ -159,8 +205,8 @@ class MangaDetailScreenVisualTest {
         normalizedNumber = label.substringAfterLast(' '),
         url = "https://example.test/$id",
         publishedAtEpochMillis = null,
-        firstDetectedAtEpochMillis = 0L,
+        firstDetectedAtEpochMillis = firstDetectedAtEpochMillis,
         notificationPostedAtEpochMillis = null,
-        isRead = false,
+        isRead = isRead,
     )
 }

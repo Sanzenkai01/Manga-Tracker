@@ -128,6 +128,7 @@
     <string name="chapter_list_empty">Nenhum capítulo salvo foi encontrado.</string>
     <string name="chapter_status_read">Já lido</string>
     <string name="chapter_status_new">Novo capítulo</string>
+    <string name="chapter_status_new_badge">Novo</string>
     <string name="chapter_status_unread">Não lido</string>
     <string name="chapter_mark_read_accessibility">%1$s: marcar como lido</string>
     <string name="chapter_mark_unread_accessibility">%1$s: marcar como não lido</string>
@@ -158,6 +159,11 @@
         <item quantity="one">%1$d capítulo não lido</item>
         <item quantity="other">%1$d capítulos não lidos</item>
         <item quantity="many">%1$d capítulos não lidos</item>
+    </plurals>
+    <plurals name="library_tile_new_count">
+        <item quantity="one">%1$d novo</item>
+        <item quantity="other">%1$d novos</item>
+        <item quantity="many">%1$d novos</item>
     </plurals>
     <plurals name="library_card_unread_count">
         <item quantity="one">%1$d não lido</item>
