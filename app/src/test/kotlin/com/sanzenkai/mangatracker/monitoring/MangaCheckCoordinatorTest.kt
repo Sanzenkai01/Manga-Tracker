@@ -10,6 +10,8 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
@@ -1113,6 +1115,13 @@ class MangaCheckCoordinatorTest {
             detectedAtEpochMillis: Long,
             monitoringEnabled: Boolean,
         ): MangaRegistrationResult = error("Not used in this test")
+
+        override suspend fun replaceMangaSource(
+            mangaId: String,
+            source: MangaSourceUpdate,
+            snapshot: ValidatedChapterSnapshot,
+            detectedAtEpochMillis: Long,
+        ): MangaSourceReplacementResult = error("Not used in this test")
 
         override fun observeChapters(mangaId: String): Flow<List<TrackedChapter>> = flowOf(chapters)
 

@@ -75,20 +75,33 @@ fun SiteDiscoveryScreen(
     onTestConfiguration: () -> Unit,
     onSaveConfiguration: () -> Unit,
     onRegisterManga: () -> Unit,
+    onReplaceMangaSource: () -> Unit,
     showNotificationPermissionRationale: Boolean,
     onRequestNotificationPermission: () -> Unit,
     onDismissNotificationPermissionRationale: () -> Unit,
     onMangaRegistered: (String) -> Unit,
+    onSourceReplaced: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     LaunchedEffect(state.registeredMangaId) {
         state.registeredMangaId?.let(onMangaRegistered)
     }
+    LaunchedEffect(state.sourceReplacementCompletedMangaId) {
+        state.sourceReplacementCompletedMangaId?.let(onSourceReplaced)
+    }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.site_discovery_title)) },
+                title = {
+                    Text(
+                        if (state.sourceReplacementMangaId != null) {
+                            stringResource(R.string.site_replace_title)
+                        } else {
+                            stringResource(R.string.site_discovery_title)
+                        },
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -120,7 +133,9 @@ fun SiteDiscoveryScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.site_discovery_prompt),
+                        text = state.sourceReplacementMangaTitle?.let {
+                            stringResource(R.string.site_replace_prompt, it)
+                        } ?: stringResource(R.string.site_discovery_prompt),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     OutlinedTextField(
@@ -355,7 +370,11 @@ fun SiteDiscoveryScreen(
 
                 if (registrationCandidate != null) {
                     Button(
-                        onClick = onRegisterManga,
+                        onClick = if (state.sourceReplacementMangaId != null) {
+                            onReplaceMangaSource
+                        } else {
+                            onRegisterManga
+                        },
                         enabled = !state.isRegisteringManga,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
@@ -366,7 +385,13 @@ fun SiteDiscoveryScreen(
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            Text(stringResource(R.string.site_add_to_library))
+                            Text(
+                                if (state.sourceReplacementMangaId != null) {
+                                    stringResource(R.string.site_replace_confirm)
+                                } else {
+                                    stringResource(R.string.site_add_to_library)
+                                },
+                            )
                         }
                     }
                 }

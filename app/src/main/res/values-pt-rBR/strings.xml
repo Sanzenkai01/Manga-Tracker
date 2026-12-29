@@ -102,6 +102,7 @@
     <string name="manga_details_title">Detalhes do mangá</string>
     <string name="manga_details_unavailable">Os detalhes do mangá não estão disponíveis.</string>
     <string name="manga_change_cover">Alterar capa</string>
+    <string name="manga_change_site">Trocar site</string>
     <string name="manga_details_more_actions">Mais ações do mangá</string>
     <string name="manga_cover_update_error">Não foi possível atualizar a capa. Escolha outra imagem e tente novamente.</string>
     <string name="mangadex_source_credit">Informações dos capítulos fornecidas pelo MangaDex.</string>
@@ -224,6 +225,9 @@
     <string name="site_discovery_action">Adicionar um mangá</string>
     <string name="site_discovery_title">Adicionar mangá</string>
     <string name="site_discovery_prompt">Cole o link do mangá ou de um capítulo.</string>
+    <string name="site_replace_title">Trocar site do mangá</string>
+    <string name="site_replace_prompt">Confira a prévia do novo site para %1$s.</string>
+    <string name="site_replace_confirm">Trocar site</string>
     <string name="site_url_label">Link do mangá ou capítulo</string>
     <string name="site_url_placeholder">https://...</string>
     <string name="site_shared_link_invalid">O texto compartilhado não contém um link válido.</string>

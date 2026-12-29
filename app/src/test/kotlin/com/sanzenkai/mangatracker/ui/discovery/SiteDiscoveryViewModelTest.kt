@@ -10,6 +10,8 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
@@ -350,6 +352,77 @@ class SiteDiscoveryViewModelTest {
             assertEquals("12", repository.registeredChapters?.single()?.normalizedNumber)
             assertEquals("new-manga-id", viewModel.uiState.value.registeredMangaId)
             assertTrue(viewModel.uiState.value.shouldPromptForNotificationPermission)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
+    fun sourceReplacementUsesValidatedPreviewWithoutRegisteringAnotherManga() = runTest {
+        val repository = RecordingMangaRepository().apply {
+            observedManga = Manga(
+                id = "existing-manga",
+                title = "Sample Manga",
+                originalCoverUrl = "https://old.example/cover.jpg",
+                seriesUrl = "https://old.example/series",
+                entryChapterUrl = "https://old.example/chapter/10",
+                normalizedDomain = "old.example",
+                createdAtEpochMillis = 1L,
+                updatedAtEpochMillis = 2L,
+            )
+        }
+        val document = ParserDocument(
+            pageUrl = "https://new.example/manga/sample/chapter-12",
+            contentType = "text/html",
+            html = "<html><body>sample</body></html>",
+        )
+        val chapter = ParsedChapter(
+            sourceKey = "chapter-12",
+            label = "Chapter 12",
+            url = document.pageUrl,
+            publishedAtEpochMillis = null,
+        )
+        val parser = object : SiteParser {
+            override val id = "test.source-replacement"
+
+            override fun match(document: ParserDocument) = ParserMatch(100, "controlled parser")
+
+            override fun parse(document: ParserDocument) = SiteParseResult.Success(
+                ParsedSitePage(
+                    title = "Sample Manga",
+                    originalCoverUrl = "https://new.example/cover.jpg",
+                    seriesUrl = "https://new.example/manga/sample",
+                    currentChapter = chapter,
+                    chapters = listOf(chapter),
+                    isChapterListComplete = true,
+                ),
+            )
+        }
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = repository,
+            htmlFetcher = HtmlDocumentFetcher { HtmlFetchResult.Success(document) },
+            discoveryEngine = SiteDiscoveryEngine(ParserRegistry(setOf(parser))),
+            clock = { 1234L },
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val store = ViewModelStore().apply { put("source-replacement", viewModel) }
+        try {
+            viewModel.prepareSourceReplacement("existing-manga")
+            advanceUntilIdle()
+            viewModel.onUrlChanged(document.pageUrl)
+            viewModel.analyzePage()
+            advanceUntilIdle()
+
+            assertEquals("Sample Manga", viewModel.uiState.value.sourceReplacementMangaTitle)
+            assertEquals("Sample Manga", viewModel.uiState.value.registrationCandidate?.title)
+            viewModel.replaceMangaSource()
+            advanceUntilIdle()
+
+            assertEquals("existing-manga", repository.replacementMangaId)
+            assertEquals("new.example", repository.replacementSource?.normalizedDomain)
+            assertEquals(1, repository.replacementSnapshot?.chapters?.size)
+            assertNull(repository.registeredManga)
+            assertEquals("existing-manga", viewModel.uiState.value.sourceReplacementCompletedMangaId)
         } finally {
             store.clear()
         }
@@ -773,6 +846,10 @@ class SiteDiscoveryViewModelTest {
         var registeredManga: Manga? = null
         var registeredChapters: List<DiscoveredChapter>? = null
         var registeredMonitoringEnabled: Boolean? = null
+        var observedManga: Manga? = null
+        var replacementMangaId: String? = null
+        var replacementSource: MangaSourceUpdate? = null
+        var replacementSnapshot: ValidatedChapterSnapshot? = null
 
         override suspend fun createBackupSnapshot(exportedAtEpochMillis: Long) =
             error("Not used in this test")
@@ -782,7 +859,8 @@ class SiteDiscoveryViewModelTest {
 
         override fun observeLibrary(): Flow<List<MangaSummary>> = emptyFlow()
 
-        override fun observeManga(mangaId: String): Flow<Manga?> = emptyFlow()
+        override fun observeManga(mangaId: String): Flow<Manga?> =
+            flowOf(observedManga?.takeIf { it.id == mangaId })
 
         override suspend fun saveManga(manga: Manga) = error("Not used in this test")
 
@@ -805,6 +883,18 @@ class SiteDiscoveryViewModelTest {
             registeredChapters = initialChapters
             registeredMonitoringEnabled = monitoringEnabled
             return MangaRegistrationResult.Added(manga.id, initialChapters.size)
+        }
+
+        override suspend fun replaceMangaSource(
+            mangaId: String,
+            source: MangaSourceUpdate,
+            snapshot: ValidatedChapterSnapshot,
+            detectedAtEpochMillis: Long,
+        ): MangaSourceReplacementResult {
+            replacementMangaId = mangaId
+            replacementSource = source
+            replacementSnapshot = snapshot
+            return MangaSourceReplacementResult.REPLACED
         }
 
         override fun observeChapters(mangaId: String): Flow<List<TrackedChapter>> = emptyFlow()

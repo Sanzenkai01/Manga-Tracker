@@ -49,6 +49,9 @@ interface ChapterDao {
     @Query("SELECT * FROM chapter WHERE id = :chapterId")
     suspend fun getById(chapterId: String): ChapterEntity?
 
+    @Query("SELECT * FROM chapter WHERE mangaId = :mangaId")
+    suspend fun getAllForManga(mangaId: String): List<ChapterEntity>
+
     @Query(
         """
         SELECT chapter.*, COALESCE(reading_state.isRead, 0) AS isRead
@@ -119,4 +122,29 @@ interface ChapterDao {
         url: String,
         publishedAtEpochMillis: Long?,
     )
+
+    @Query(
+        """
+        UPDATE chapter
+        SET sourceChapterKey = :sourceChapterKey,
+            label = :label,
+            chapterKind = :chapterKind,
+            normalizedNumber = :normalizedNumber,
+            url = :url,
+            publishedAtEpochMillis = COALESCE(:publishedAtEpochMillis, publishedAtEpochMillis)
+        WHERE id = :chapterId
+        """,
+    )
+    suspend fun updateSourceMetadata(
+        chapterId: String,
+        sourceChapterKey: String,
+        label: String,
+        chapterKind: String,
+        normalizedNumber: String?,
+        url: String,
+        publishedAtEpochMillis: Long?,
+    )
+
+    @Query("UPDATE chapter SET sourceChapterKey = :sourceChapterKey WHERE id = :chapterId")
+    suspend fun updateSourceChapterKey(chapterId: String, sourceChapterKey: String)
 }

@@ -93,6 +93,7 @@ fun MangaDetailScreen(
     onDismissReadThroughUndo: () -> Unit,
     onOpenChapter: (String) -> Unit,
     onChangeCover: () -> Unit,
+    onChangeSite: (String) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var isActionsMenuExpanded by remember { mutableStateOf(false) }
@@ -165,6 +166,13 @@ fun MangaDetailScreen(
                                     onClick = {
                                         isActionsMenuExpanded = false
                                         onChangeCover()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.manga_change_site)) },
+                                    onClick = {
+                                        isActionsMenuExpanded = false
+                                        state.manga?.id?.let(onChangeSite)
                                     },
                                 )
                             }

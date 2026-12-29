@@ -86,6 +86,7 @@ fun MangaTrackerNavigation(
     }
     var pendingSharedUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingSiteConfigurationUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingSourceReplacementMangaId by rememberSaveable { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(sharedUrlUpdates) {
@@ -275,6 +276,10 @@ fun MangaTrackerNavigation(
                 onUndoReadThrough = viewModel::undoReadThrough,
                 onDismissReadThroughUndo = viewModel::dismissReadThroughUndo,
                 onChangeCover = { coverPicker(mangaId) },
+                onChangeSite = { id ->
+                    pendingSourceReplacementMangaId = id
+                    navController.navigate(SITE_DISCOVERY_ROUTE)
+                },
                 onOpenChapter = { url ->
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
@@ -302,6 +307,12 @@ fun MangaTrackerNavigation(
                     pendingSiteConfigurationUrl = null
                 }
             }
+            LaunchedEffect(pendingSourceReplacementMangaId, viewModel) {
+                pendingSourceReplacementMangaId?.let { mangaId ->
+                    viewModel.prepareSourceReplacement(mangaId)
+                    pendingSourceReplacementMangaId = null
+                }
+            }
             SiteDiscoveryScreen(
                 state = state.value,
                 onUrlChanged = viewModel::onUrlChanged,
@@ -323,6 +334,7 @@ fun MangaTrackerNavigation(
                 onTestConfiguration = viewModel::testManualConfiguration,
                 onSaveConfiguration = viewModel::saveManualConfiguration,
                 onRegisterManga = viewModel::registerManga,
+                onReplaceMangaSource = viewModel::replaceMangaSource,
                 showNotificationPermissionRationale = showNotificationPermissionRationale,
                 onRequestNotificationPermission = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -351,6 +363,7 @@ fun MangaTrackerNavigation(
                         navigateToManga(mangaId)
                     }
                 },
+                onSourceReplaced = { navController.popBackStack() },
                 onBack = { navController.popBackStack() },
             )
         }

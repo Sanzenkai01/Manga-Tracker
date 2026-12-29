@@ -2,6 +2,7 @@ package com.sanzenkai.mangatracker.core.data.repository
 
 import androidx.room.withTransaction
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
+import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MangaEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.PendingChapterNotificationEntity
@@ -16,6 +17,8 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
@@ -148,6 +151,113 @@ class RoomMangaRepository(
                 mangaId = manga.id,
                 chapterCount = syncResult.newChapterIds.size,
             )
+        }
+    }
+
+    override suspend fun replaceMangaSource(
+        mangaId: String,
+        source: MangaSourceUpdate,
+        snapshot: ValidatedChapterSnapshot,
+        detectedAtEpochMillis: Long,
+    ): MangaSourceReplacementResult {
+        require(snapshot.chapters.isNotEmpty()) {
+            "A source replacement requires at least one validated chapter."
+        }
+        require(snapshot.chapters.map(DiscoveredChapter::sourceChapterKey).distinct().size ==
+            snapshot.chapters.size
+        ) {
+            "A source replacement cannot contain duplicate chapter keys."
+        }
+        val numberedChapterKeys = snapshot.chapters
+            .filter { it.chapterKind == "NUMBERED" }
+            .mapNotNull { it.normalizedNumber?.canonicalChapterNumber() }
+        require(numberedChapterKeys.distinct().size == numberedChapterKeys.size) {
+            "A source replacement cannot contain duplicate numbered chapters."
+        }
+
+        return database.withTransaction {
+            if (mangaDao.getById(mangaId) == null) {
+                return@withTransaction MangaSourceReplacementResult.MANGA_NOT_FOUND
+            }
+            val conflictingManga = mangaDao.findBySeries(source.normalizedDomain, source.seriesUrl)
+                ?: mangaDao.findByEntryChapter(source.normalizedDomain, source.entryChapterUrl)
+            if (conflictingManga != null && conflictingManga.id != mangaId) {
+                return@withTransaction MangaSourceReplacementResult.SOURCE_ALREADY_TRACKED
+            }
+
+            val existingChapters = chapterDao.getAllForManga(mangaId)
+            val chaptersByNumber = existingChapters
+                .filter { it.chapterKind == "NUMBERED" }
+                .mapNotNull { chapter ->
+                    chapter.normalizedNumber?.canonicalChapterNumber()?.let { it to chapter }
+                }
+                .groupBy({ it.first }, { it.second })
+            val consumedChapterIds = mutableSetOf<String>()
+            val matchedChapters = snapshot.chapters.associateWith { discovered ->
+                discovered.normalizedNumber
+                    ?.takeIf { discovered.chapterKind == "NUMBERED" }
+                    ?.canonicalChapterNumber()
+                    ?.let(chaptersByNumber::get)
+                    ?.firstOrNull { it.id !in consumedChapterIds }
+                    ?.also { consumedChapterIds += it.id }
+            }
+
+            mangaDao.updateSource(
+                mangaId = mangaId,
+                normalizedDomain = source.normalizedDomain,
+                seriesUrl = source.seriesUrl,
+                entryChapterUrl = source.entryChapterUrl,
+                updatedAtEpochMillis = detectedAtEpochMillis,
+            )
+
+            val occupiedKeys = (existingChapters.map { it.sourceChapterKey } +
+                snapshot.chapters.map { it.sourceChapterKey }).toMutableSet()
+            existingChapters.forEach { chapter ->
+                var legacyKey: String
+                do {
+                    legacyKey = "$LEGACY_SOURCE_KEY_PREFIX${UUID.randomUUID()}"
+                } while (!occupiedKeys.add(legacyKey))
+                chapterDao.updateSourceChapterKey(chapter.id, legacyKey)
+            }
+
+            snapshot.chapters.forEach { discovered ->
+                val matched = matchedChapters[discovered]
+                if (matched != null) {
+                    chapterDao.updateSourceMetadata(
+                        chapterId = matched.id,
+                        sourceChapterKey = discovered.sourceChapterKey,
+                        label = discovered.label,
+                        chapterKind = discovered.chapterKind,
+                        normalizedNumber = discovered.normalizedNumber,
+                        url = discovered.url,
+                        publishedAtEpochMillis = discovered.publishedAtEpochMillis,
+                    )
+                } else {
+                    val chapter = ChapterEntity(
+                        id = idGenerator(),
+                        mangaId = mangaId,
+                        sourceChapterKey = discovered.sourceChapterKey,
+                        label = discovered.label,
+                        chapterKind = discovered.chapterKind,
+                        normalizedNumber = discovered.normalizedNumber,
+                        url = discovered.url,
+                        publishedAtEpochMillis = discovered.publishedAtEpochMillis,
+                        firstDetectedAtEpochMillis = detectedAtEpochMillis,
+                        notificationPostedAtEpochMillis = null,
+                    )
+                    check(chapterDao.insertIfMissing(chapter) != -1L) {
+                        "A chapter could not be inserted during source replacement."
+                    }
+                    readingStateDao.insertIfMissing(
+                        ReadingStateEntity(
+                            chapterId = chapter.id,
+                            isRead = false,
+                            changedAtEpochMillis = detectedAtEpochMillis,
+                        ),
+                    )
+                }
+            }
+            MangaSourceReplacementResult.REPLACED
         }
     }
 
@@ -521,4 +631,8 @@ class RoomMangaRepository(
 
 }
 
+private const val LEGACY_SOURCE_KEY_PREFIX = "__manga_tracker_legacy__:"
 private const val CHECK_OUTCOME_SUCCESS = "SUCCESS"
+
+private fun String.canonicalChapterNumber(): String? =
+    toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString()

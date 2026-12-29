@@ -102,6 +102,7 @@
     <string name="manga_details_title">Manga details</string>
     <string name="manga_details_unavailable">Manga details are unavailable.</string>
     <string name="manga_change_cover">Change cover</string>
+    <string name="manga_change_site">Change site</string>
     <string name="manga_details_more_actions">More manga actions</string>
     <string name="manga_cover_update_error">The cover image could not be updated. Choose another image and try again.</string>
     <string name="mangadex_source_credit">Chapter information provided by MangaDex.</string>
@@ -219,6 +220,9 @@
     <string name="site_discovery_action">Add a manga</string>
     <string name="site_discovery_title">Add a manga</string>
     <string name="site_discovery_prompt">Paste a manga or chapter link.</string>
+    <string name="site_replace_title">Change manga site</string>
+    <string name="site_replace_prompt">Preview the new site for %1$s.</string>
+    <string name="site_replace_confirm">Change site</string>
     <string name="site_url_label">Manga or chapter link</string>
     <string name="site_url_placeholder">https://...</string>
     <string name="site_shared_link_invalid">The shared text does not contain a valid web link.</string>

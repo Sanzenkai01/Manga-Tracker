@@ -19,6 +19,8 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
@@ -183,6 +185,117 @@ class RoomMangaRepositoryTest {
         assertTrue(backedUpManga.monitoringSettings?.isEnabled == true)
         assertEquals("backup-attempt", backedUpManga.checkAttempts.single().id)
         assertEquals("manual-css", backup.siteConfigurations.single().parserId)
+    }
+
+    @Test
+    fun replacingSourceKeepsReadHistoryAndDoesNotQueueExistingChapters() = runBlocking {
+        val manga = testManga.copy(
+            normalizedDomain = "old.example",
+            seriesUrl = "https://old.example/series",
+            entryChapterUrl = "https://old.example/chapter/10",
+            originalCoverUrl = "https://old.example/cover.jpg",
+        )
+        repository.registerManga(
+            manga = manga,
+            initialChapters = listOf(
+                numberedChapter("old-10", "10", "https://old.example/chapter/10"),
+                numberedChapter("old-9", "9", "https://old.example/chapter/9"),
+            ),
+            detectedAtEpochMillis = 10L,
+        )
+        repository.setCustomCoverUri(manga.id, "content://covers/local-cover")
+        val oldConfiguration = SiteConfiguration(
+            normalizedHost = "old.example",
+            parserId = "manual-css",
+            formatVersion = 1,
+            configJson = "{}",
+            updatedAtEpochMillis = 10L,
+            validatedAtEpochMillis = 10L,
+        )
+        repository.saveSiteConfiguration(oldConfiguration)
+        val originalChapters = repository.observeChapters(manga.id).first()
+        val chapterNine = originalChapters.single { it.normalizedNumber == "9" }
+        repository.setChapterReadState(
+            chapterId = chapterNine.id,
+            action = ReadingAction.READ,
+            origin = ReadingActionOrigin.DETAIL_SCREEN,
+            occurredAtEpochMillis = 20L,
+        )
+        val originalHistory = repository.observeReadingHistory(chapterNine.id).first()
+
+        assertEquals(
+            MangaSourceReplacementResult.REPLACED,
+            repository.replaceMangaSource(
+                mangaId = manga.id,
+                source = MangaSourceUpdate(
+                    normalizedDomain = "new.example",
+                    seriesUrl = "https://new.example/series",
+                    entryChapterUrl = "https://new.example/chapter/10",
+                ),
+                snapshot = completeSnapshot(
+                    numberedChapter(
+                        "new-10",
+                        "10.0",
+                        "https://new.example/chapter/10",
+                    ),
+                    numberedChapter(
+                        "new-9",
+                        "9",
+                        "https://new.example/chapter/9",
+                    ),
+                    numberedChapter(
+                        "new-11",
+                        "11",
+                        "https://new.example/chapter/11",
+                    ),
+                ),
+                detectedAtEpochMillis = 30L,
+            ),
+        )
+
+        val remappedChapters = repository.observeChapters(manga.id).first()
+        val remappedChapterNine = remappedChapters.single { it.normalizedNumber == "9" }
+        assertEquals(chapterNine.id, remappedChapterNine.id)
+        assertEquals("Chapter 9", remappedChapterNine.label)
+        assertEquals("https://new.example/chapter/9", remappedChapterNine.url)
+        assertTrue(remappedChapterNine.isRead)
+        assertEquals(originalHistory, repository.observeReadingHistory(chapterNine.id).first())
+        assertTrue(
+            repository.observeChapters(manga.id).first()
+                .single { it.normalizedNumber == "11" }
+                .isRead.not(),
+        )
+        assertTrue(repository.getPendingChapterNotifications(manga.id).isEmpty())
+
+        val savedManga = repository.observeManga(manga.id).first()
+        assertEquals("new.example", savedManga?.normalizedDomain)
+        assertEquals("https://new.example/series", savedManga?.seriesUrl)
+        assertEquals(manga.title, savedManga?.title)
+        assertEquals(manga.originalCoverUrl, savedManga?.originalCoverUrl)
+        assertEquals("content://covers/local-cover", savedManga?.customCoverUri)
+        assertEquals(oldConfiguration, repository.getSiteConfiguration("old.example"))
+        assertTrue(repository.observeMonitoringSettings(manga.id).first()?.isEnabled == true)
+
+        val nextCheck = repository.recordSuccessfulCheck(
+            mangaId = manga.id,
+            snapshot = completeSnapshot(
+                numberedChapter("new-11", "11", "https://new.example/chapter/11"),
+                numberedChapter("new-12", "12", "https://new.example/chapter/12"),
+            ),
+            attempt = checkAttempt(
+                id = "source-switch-check",
+                startedAt = 40L,
+                finishedAt = 50L,
+                outcome = "SUCCESS",
+                errorCode = null,
+                mangaId = manga.id,
+            ),
+        )
+        assertEquals(1, nextCheck.newChapterIds.size)
+        assertEquals(
+            listOf("12"),
+            repository.getPendingChapterNotifications(manga.id).map { it.normalizedNumber },
+        )
     }
 
     @Test
@@ -1654,6 +1767,16 @@ class RoomMangaRepositoryTest {
             chapterKind = "NUMBERED",
             normalizedNumber = sourceChapterKey.substringAfterLast('-'),
             url = "https://example.test/${sourceChapterKey.substringAfterLast('-')}",
+            publishedAtEpochMillis = null,
+        )
+
+    private fun numberedChapter(sourceKey: String, number: String, url: String) =
+        DiscoveredChapter(
+            sourceChapterKey = sourceKey,
+            label = "Chapter $number",
+            chapterKind = "NUMBERED",
+            normalizedNumber = number,
+            url = url,
             publishedAtEpochMillis = null,
         )
 

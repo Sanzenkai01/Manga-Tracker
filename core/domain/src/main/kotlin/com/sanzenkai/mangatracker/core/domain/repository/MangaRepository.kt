@@ -8,6 +8,8 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
@@ -43,6 +45,13 @@ interface MangaRepository {
         detectedAtEpochMillis: Long,
         monitoringEnabled: Boolean = true,
     ): MangaRegistrationResult
+
+    suspend fun replaceMangaSource(
+        mangaId: String,
+        source: MangaSourceUpdate,
+        snapshot: ValidatedChapterSnapshot,
+        detectedAtEpochMillis: Long,
+    ): MangaSourceReplacementResult
 
     fun observeChapters(mangaId: String): Flow<List<TrackedChapter>>
 

@@ -9,6 +9,9 @@ import com.sanzenkai.mangatracker.core.data.network.HtmlDocumentFetcher
 import com.sanzenkai.mangatracker.core.domain.model.SiteConfiguration
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
+import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
+import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import com.sanzenkai.mangatracker.core.parser.api.ParserDocument
@@ -37,6 +40,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URI
@@ -51,6 +55,11 @@ private data class DiscoveryAnalysis(
     val selectedModelId: String? = null,
     val modelConfirmed: Boolean = false,
     val modelName: String? = null,
+)
+
+private fun sourceReplacementError(): String = localizedMessage(
+    english = "The source could not be changed. Your saved manga and reading history were kept.",
+    portugueseBrazilian = "Não foi possível trocar o site. O mangá salvo e o histórico de leitura foram preservados.",
 )
 
 class SiteDiscoveryViewModel(
@@ -92,6 +101,7 @@ class SiteDiscoveryViewModel(
             manualSelectionUrl = null,
             manualTestPassed = false,
             registeredMangaId = null,
+            sourceReplacementCompletedMangaId = null,
             shouldPromptForNotificationPermission = false,
             message = null,
             error = null,
@@ -664,6 +674,160 @@ class SiteDiscoveryViewModel(
                             portugueseBrazilian = "O mangá foi salvo, mas não foi possível agendar as buscas automáticas.",
                         )
                     },
+                )
+            }
+        }
+    }
+
+    fun prepareSourceReplacement(mangaId: String) {
+        viewModelScope.launch {
+            try {
+                val manga = mangaRepository.observeManga(mangaId).first()
+                if (manga == null) {
+                    _uiState.value = _uiState.value.copy(
+                        error = localizedMessage(
+                            english = "This manga is no longer in your library.",
+                            portugueseBrazilian = "Este mangá não está mais na sua biblioteca.",
+                        ),
+                    )
+                    return@launch
+                }
+                _uiState.value = _uiState.value.copy(
+                    sourceReplacementMangaId = mangaId,
+                    sourceReplacementMangaTitle = manga.title,
+                    sourceReplacementCompletedMangaId = null,
+                    message = localizedMessage(
+                        english = "Preview the new source. Existing reading progress and cover will be kept.",
+                        portugueseBrazilian = "Confira a prévia da nova fonte. O progresso de leitura e a capa serão mantidos.",
+                    ),
+                    error = null,
+                )
+            } catch (_: SQLiteException) {
+                _uiState.value = _uiState.value.copy(
+                    error = localizedMessage(
+                        english = "The manga could not be loaded.",
+                        portugueseBrazilian = "Não foi possível carregar o mangá.",
+                    ),
+                )
+            }
+        }
+    }
+
+    fun replaceMangaSource() {
+        val state = _uiState.value
+        val mangaId = state.sourceReplacementMangaId
+        val document = currentDocument
+        val page = state.registrationCandidate
+        if (mangaId == null || document == null || page == null) {
+            _uiState.value = state.copy(
+                error = localizedMessage(
+                    english = "Analyze a valid manga or chapter link before replacing the source.",
+                    portugueseBrazilian = "Analise um link válido de mangá ou capítulo antes de trocar o site.",
+                ),
+            )
+            return
+        }
+        val normalizedHost = DomainNormalizer.normalizedHostFromUrl(document.pageUrl)
+        val seriesUrl = page.seriesUrl?.trim()?.takeIf(String::isNotEmpty)
+        val currentChapter = page.currentChapter
+        if (normalizedHost == null || seriesUrl == null || currentChapter == null) {
+            _uiState.value = state.copy(
+                error = localizedMessage(
+                    english = "The new site did not provide a valid series and chapter.",
+                    portugueseBrazilian = "O novo site não informou uma série e um capítulo válidos.",
+                ),
+            )
+            return
+        }
+        val sourceChapters = (page.chapters + currentChapter)
+            .distinctBy { it.sourceKey }
+            .map { it.toDiscoveredChapter() }
+        val snapshot = when {
+            page.isChapterListComplete -> ValidatedChapterSnapshot.fromParserSuccess(
+                chapters = sourceChapters,
+                isComplete = true,
+            )
+            page.isLatestChapterKnown -> ValidatedChapterSnapshot.fromVerifiedLatestChapterWindow(
+                chapters = sourceChapters,
+                isLatestChapterKnown = true,
+            )
+            else -> {
+                _uiState.value = state.copy(
+                    error = localizedMessage(
+                        english = "The chapter list is not complete or recent enough to safely replace the source.",
+                        portugueseBrazilian = "A lista de capítulos não está completa nem recente o bastante para trocar o site com segurança.",
+                    ),
+                )
+                return
+            }
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isRegisteringManga = true,
+                sourceReplacementCompletedMangaId = null,
+                error = null,
+                message = null,
+            )
+            try {
+                when (
+                    mangaRepository.replaceMangaSource(
+                        mangaId = mangaId,
+                        source = MangaSourceUpdate(
+                            normalizedDomain = normalizedHost,
+                            seriesUrl = seriesUrl,
+                            entryChapterUrl = currentChapter.url,
+                        ),
+                        snapshot = snapshot,
+                        detectedAtEpochMillis = clock(),
+                    )
+                ) {
+                    MangaSourceReplacementResult.REPLACED -> {
+                        _uiState.value = _uiState.value.copy(
+                            isRegisteringManga = false,
+                            sourceReplacementCompletedMangaId = mangaId,
+                            message = localizedMessage(
+                                english = "The site was changed. Existing chapters were not notified again.",
+                                portugueseBrazilian = "O site foi alterado. Os capítulos existentes não foram avisados novamente.",
+                            ),
+                        )
+                    }
+                    MangaSourceReplacementResult.MANGA_NOT_FOUND -> {
+                        _uiState.value = _uiState.value.copy(
+                            isRegisteringManga = false,
+                            error = localizedMessage(
+                                english = "This manga is no longer in your library.",
+                                portugueseBrazilian = "Este mangá não está mais na sua biblioteca.",
+                            ),
+                        )
+                    }
+                    MangaSourceReplacementResult.SOURCE_ALREADY_TRACKED -> {
+                        _uiState.value = _uiState.value.copy(
+                            isRegisteringManga = false,
+                            error = localizedMessage(
+                                english = "That site is already being tracked as another manga.",
+                                portugueseBrazilian = "Esse site já está cadastrado como outro mangá.",
+                            ),
+                        )
+                    }
+                }
+            } catch (_: SQLiteException) {
+                _uiState.value = _uiState.value.copy(
+                    isRegisteringManga = false,
+                    error = sourceReplacementError(),
+                )
+            } catch (_: IllegalStateException) {
+                _uiState.value = _uiState.value.copy(
+                    isRegisteringManga = false,
+                    error = sourceReplacementError(),
+                )
+            } catch (_: IllegalArgumentException) {
+                _uiState.value = _uiState.value.copy(
+                    isRegisteringManga = false,
+                    error = localizedMessage(
+                        english = "The chapter list could not be safely reconciled. Your saved manga and reading history were kept.",
+                        portugueseBrazilian = "Não foi possível reconciliar a lista de capítulos com segurança. O mangá salvo e o histórico de leitura foram preservados.",
+                    ),
                 )
             }
         }

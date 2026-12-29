@@ -98,6 +98,24 @@ interface MangaDao {
     )
     suspend fun findByEntryChapter(normalizedDomain: String, entryChapterUrl: String): MangaEntity?
 
+    @Query(
+        """
+        UPDATE manga
+        SET normalizedDomain = :normalizedDomain,
+            seriesUrl = :seriesUrl,
+            entryChapterUrl = :entryChapterUrl,
+            updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE id = :mangaId
+        """,
+    )
+    suspend fun updateSource(
+        mangaId: String,
+        normalizedDomain: String,
+        seriesUrl: String,
+        entryChapterUrl: String,
+        updatedAtEpochMillis: Long,
+    ): Int
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfMissing(manga: MangaEntity): Long
 
