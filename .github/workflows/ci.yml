@@ -25,4 +25,4 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run tests, lint, and debug assembly
-        run: ./gradlew :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
