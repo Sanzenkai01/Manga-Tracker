@@ -27,9 +27,10 @@ interface ChapterDao {
         FROM chapter
         LEFT JOIN reading_state ON reading_state.chapterId = chapter.id
         WHERE chapter.mangaId = :mangaId
-        ORDER BY chapter.firstDetectedAtEpochMillis DESC,
+        ORDER BY CASE WHEN chapter.chapterKind = 'NUMBERED' THEN 0 ELSE 1 END ASC,
                  CASE WHEN chapter.chapterKind = 'NUMBERED'
                       THEN CAST(chapter.normalizedNumber AS REAL) END DESC,
+                 chapter.firstDetectedAtEpochMillis DESC,
                  chapter.id ASC
         """,
     )

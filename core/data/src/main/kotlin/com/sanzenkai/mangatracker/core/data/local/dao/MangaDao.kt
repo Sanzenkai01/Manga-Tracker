@@ -23,10 +23,11 @@ interface MangaDao {
                 SELECT chapter.label
                 FROM chapter
                 WHERE chapter.mangaId = manga.id
-                ORDER BY COALESCE(chapter.publishedAtEpochMillis, chapter.firstDetectedAtEpochMillis) DESC,
-                         chapter.firstDetectedAtEpochMillis DESC,
+                ORDER BY CASE WHEN chapter.chapterKind = 'NUMBERED' THEN 0 ELSE 1 END ASC,
                          CASE WHEN chapter.chapterKind = 'NUMBERED'
                               THEN CAST(chapter.normalizedNumber AS REAL) END DESC,
+                         COALESCE(chapter.publishedAtEpochMillis, chapter.firstDetectedAtEpochMillis) DESC,
+                         chapter.firstDetectedAtEpochMillis DESC,
                          chapter.id ASC
                 LIMIT 1
             ) AS latestChapterLabel,
@@ -34,10 +35,11 @@ interface MangaDao {
                 SELECT COALESCE(chapter.publishedAtEpochMillis, chapter.firstDetectedAtEpochMillis)
                 FROM chapter
                 WHERE chapter.mangaId = manga.id
-                ORDER BY COALESCE(chapter.publishedAtEpochMillis, chapter.firstDetectedAtEpochMillis) DESC,
-                         chapter.firstDetectedAtEpochMillis DESC,
+                ORDER BY CASE WHEN chapter.chapterKind = 'NUMBERED' THEN 0 ELSE 1 END ASC,
                          CASE WHEN chapter.chapterKind = 'NUMBERED'
                               THEN CAST(chapter.normalizedNumber AS REAL) END DESC,
+                         COALESCE(chapter.publishedAtEpochMillis, chapter.firstDetectedAtEpochMillis) DESC,
+                         chapter.firstDetectedAtEpochMillis DESC,
                          chapter.id ASC
                 LIMIT 1
             ) AS latestChapterAtEpochMillis,

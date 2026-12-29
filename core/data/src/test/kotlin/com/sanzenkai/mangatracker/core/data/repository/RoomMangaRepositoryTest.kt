@@ -868,6 +868,29 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun laterDetectionOfOlderNumberDoesNotChangeNewestChapter() = runBlocking {
+        repository.saveManga(testManga)
+        repository.saveFoundChapters(
+            mangaId = testManga.id,
+            snapshot = completeSnapshot(testChapter("chapter-10")),
+            detectedAtEpochMillis = 100L,
+        )
+        repository.saveFoundChapters(
+            mangaId = testManga.id,
+            snapshot = completeSnapshot(testChapter("chapter-9")),
+            detectedAtEpochMillis = 200L,
+        )
+
+        val libraryManga = repository.observeLibrary().first().single()
+        assertEquals("Chapter 10", libraryManga.latestChapterLabel)
+        assertEquals(100L, libraryManga.latestChapterAtEpochMillis)
+        assertEquals(
+            listOf("Chapter 10", "Chapter 9"),
+            repository.observeChapters(testManga.id).first().map { it.label },
+        )
+    }
+
+    @Test
     fun successfulCheckAtomicallyPersistsSnapshotAndAttemptWithoutResettingReadState() = runBlocking {
         repository.saveManga(testManga)
         val existingChapterId = repository.saveFoundChapters(
