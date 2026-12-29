@@ -2,6 +2,23 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## Manutenção não publicada
+
+### Alterações
+
+- CI e workflow de release incluem `:core:domain:test`.
+- Tentativas de checagem têm retenção que preserva os sinais de monitoramento; a exportação limita o histórico e usa JSON compacto, mantendo a compatibilidade de importação.
+- Capítulos numerados só geram delta quando superam o maior número salvo; falhas de parsing são contabilizadas e cancelamentos continuam sendo propagados.
+- O worker limita retentativas por execução. Fetchers são registrados por domínio; notificações, mapeamento Room e itens da biblioteca foram divididos sem mudança intencional de comportamento.
+- Removido do Git o arquivo obsoleto `Manga-Tracker-source.zip`; `mangatrackericon.png` foi mantido.
+
+### Verificação
+
+- Passou: `.\gradlew.bat :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Passou: `git diff --check`.
+- Conferência no dispositivo não executada: `adb` não está disponível neste ambiente.
+- Nenhuma versão ou release foi alterada ou publicada.
+
 ## 2026-12-22 — Corrigindo rótulos do Demonic Revolution (0.3.5)
 
 ### Alterações
