@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
@@ -13,6 +15,7 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.ui.details.MangaDetailScreen
 import com.sanzenkai.mangatracker.ui.details.MangaDetailUiState
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,7 +67,8 @@ class CoverSelectionLocationTest {
     }
 
     @Test
-    fun mangaDetailsOfferCoverChangeAction() {
+    fun mangaDetailsOfferCoverChangeActionInToolbarMenu() {
+        var selectionRequested = false
         composeRule.setContent {
             MaterialTheme {
                 MangaDetailScreen(
@@ -89,13 +93,19 @@ class CoverSelectionLocationTest {
                     onUndoReadThrough = {},
                     onDismissReadThroughUndo = {},
                     onOpenChapter = {},
-                    onChangeCover = {},
+                    onChangeCover = { selectionRequested = true },
                 )
             }
         }
 
-        composeRule.onNodeWithContentDescription(changeCoverDescription())
-            .assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription(changeCoverDescription())
+            .assertCountEquals(0)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.manga_details_more_actions),
+        ).performClick()
+        composeRule.onNodeWithText(changeCoverDescription()).assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertTrue(selectionRequested) }
     }
 
     private fun changeCoverDescription(): String =

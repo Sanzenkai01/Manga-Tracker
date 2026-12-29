@@ -89,6 +89,7 @@ fun MangaDetailScreen(
     onChangeCover: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    var isActionsMenuExpanded by remember { mutableStateOf(false) }
     val readThroughCount = state.undoReadChapterIds.size
     val readThroughMessage = pluralStringResource(
         R.plurals.chapters_marked_read_through,
@@ -141,6 +142,27 @@ fun MangaDetailScreen(
                                 )
                             }
                         }
+                        Box {
+                            IconButton(onClick = { isActionsMenuExpanded = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.MoreVert,
+                                    contentDescription =
+                                        stringResource(R.string.manga_details_more_actions),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = isActionsMenuExpanded,
+                                onDismissRequest = { isActionsMenuExpanded = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.manga_change_cover)) },
+                                    onClick = {
+                                        isActionsMenuExpanded = false
+                                        onChangeCover()
+                                    },
+                                )
+                            }
+                        }
                     }
                 },
             )
@@ -167,7 +189,6 @@ fun MangaDetailScreen(
                 onChapterReadChanged = onChapterReadChanged,
                 onMarkReadThrough = onMarkReadThrough,
                 onOpenChapter = onOpenChapter,
-                onChangeCover = onChangeCover,
             )
         }
     }
@@ -184,7 +205,6 @@ private fun MangaDetailsContent(
     onChapterReadChanged: (String, Boolean) -> Unit,
     onMarkReadThrough: (String) -> Unit,
     onOpenChapter: (String) -> Unit,
-    onChangeCover: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -194,7 +214,7 @@ private fun MangaDetailsContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            MangaDetailsHeader(manga, chapters, monitoringSettings, onChangeCover)
+            MangaDetailsHeader(manga, chapters, monitoringSettings)
         }
         oldestUnreadChapter(chapters)?.let { chapter ->
             item {
@@ -326,7 +346,6 @@ private fun MangaDetailsHeader(
     manga: Manga,
     chapters: List<TrackedChapter>,
     monitoringSettings: MonitoringSettings?,
-    onChangeCover: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -339,7 +358,6 @@ private fun MangaDetailsHeader(
             modifier = Modifier
                 .size(width = 72.dp, height = 96.dp)
                 .clip(RoundedCornerShape(12.dp)),
-            onChangeCover = onChangeCover,
         )
         Column(
             modifier = Modifier.weight(1f),
