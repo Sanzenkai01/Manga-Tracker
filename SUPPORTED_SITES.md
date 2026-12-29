@@ -39,7 +39,7 @@ The app tests the following reusable models against a fetched page from an unkno
 
 | Model | Reused structural/system rule | Notes |
 | --- | --- | --- |
-| Static HTML chapter window | Same-host links with extractable chapter numbers and an unambiguous newest-first order | Uses the existing generic metadata/link parser; pages that only look similar but do not validate are rejected. |
+| Static HTML chapter window | At least three same-host links with distinct extractable chapter numbers from the same inferred series | Input order may vary; the parser sorts newest-first and rejects duplicate/ambiguous identifiers. |
 | Structured metadata | Open Graph / JSON-LD / Schema.org fields plus a validated chapter window | Metadata alone is only a candidate, not enough to suggest an addable result. |
 | WordPress | Public WordPress markers and a numeric chapter-post list | Reuses the WordPress chapter parser with the discovered host supplied as a parameter. Existing domain adapters keep their current route handling. |
 | RSS or Atom | A page-advertised same-host feed, or conventional WordPress feed path only when WordPress markers exist | The feed body is fetched only after the page indicates the feed and only on the same host. |
@@ -63,7 +63,7 @@ These adapters have bespoke routes, API schemas, endpoints, or assets with no su
 | HiveToons article page | Extracts article metadata but does not establish a validated recent list of at least three chapters by itself. |
 
 - Generic HTML title and metadata extraction, including Open Graph, Twitter metadata, canonical links, and selected JSON-LD/Schema.org objects (`Article`, `CreativeWork`, `Chapter`, `Manga`, `CreativeWorkSeries`, and `ItemList`).
-- A conservative fallback scans public static HTML for at least three same-host chapter links belonging to the same inferred series path. It excludes common navigation/related-content links and accepts a recent window only when chapter numbers or publication dates are strictly ordered. This identifies a latest chapter, not a complete archive. A synthetic offline fixture covers relative links, route variations, unrelated links, and an out-of-order rejection; no arbitrary live site is certified by this test.
+- A conservative fallback scans public static HTML for at least three same-host chapter links belonging to the same inferred series path. It excludes common navigation/related-content links, requires distinct numeric identifiers or dates, and sorts the window newest-first independently of source order. This identifies a latest chapter, not a complete archive. Offline tests cover relative links, route variations, unrelated links, arbitrary source order, duplicate numbers, and invalid groups; no arbitrary live site is certified by these tests.
 - WordPress-style post slugs ending in a chapter identifier are grouped by the series-name prefix, rather than by a shared parent path. Decimal suffixes using a hyphen are normalized for ordering, while list labels remain authoritative when available.
 - WordPress recognition as a platform hint only; no theme-specific selectors are assumed.
 - Independent parser registry and HiveToons chapter/series adapters for the observed HTML and serialized stream format. A verified newest-first window is sufficient for tracking forward; it is not treated as a complete historical archive.

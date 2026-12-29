@@ -443,31 +443,21 @@ object PageMetadataExtractor {
         }
         if (numbers.all { it != null }) {
             val values = numbers.filterNotNull()
-            if (values.map(BigDecimal::stripTrailingZeros).distinct().size == values.size &&
-                isStrictlyOrderedNumbers(values)
-            ) {
-                return chapters.zip(values)
-                    .sortedByDescending { it.second }
-                    .map { it.first }
-            }
+            val normalizedValues = values.map(BigDecimal::stripTrailingZeros)
+            if (normalizedValues.distinct().size != values.size) return null
+            return chapters.zip(values)
+                .sortedByDescending { it.second }
+                .map { it.first }
         }
 
         val dates = chapters.map { it.publishedAtEpochMillis ?: return null }
-        if (dates.distinct().size == dates.size && isStrictlyOrderedDates(dates)) {
+        if (dates.distinct().size == dates.size) {
             return chapters.zip(dates)
                 .sortedByDescending { it.second }
                 .map { it.first }
         }
         return null
     }
-
-    private fun isStrictlyOrderedNumbers(values: List<BigDecimal>): Boolean =
-        values.zipWithNext().all { (first, second) -> first > second } ||
-            values.zipWithNext().all { (first, second) -> first < second }
-
-    private fun isStrictlyOrderedDates(values: List<Long>): Boolean =
-        values.zipWithNext().all { (first, second) -> first > second } ||
-            values.zipWithNext().all { (first, second) -> first < second }
 
     private fun isSameHost(firstUrl: String, secondUrl: String): Boolean {
         val firstHost = DomainNormalizer.normalizedHostFromUrl(firstUrl)

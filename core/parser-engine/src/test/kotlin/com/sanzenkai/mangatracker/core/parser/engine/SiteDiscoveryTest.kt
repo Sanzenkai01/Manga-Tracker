@@ -257,16 +257,45 @@ class SiteDiscoveryTest {
     }
 
     @Test
-    fun doesNotTrustAnOutOfOrderGenericChapterWindow() {
+    fun ordersRepeatedGenericChapterLinksByNumberRegardlessOfPageOrder() {
         val document = ParserDocument(
             pageUrl = "https://generic.test/manga/solar-knights",
             contentType = "text/html",
             html = """
                 <html><head><title>Solar Knights</title></head><body>
                   <ul>
-                    <li><a href="/manga/solar-knights/chapter-104-the-final-battle">Chapter 104</a></li>
+                    <li><a href="/manga/solar-knights/chapter-101">Chapter 101</a></li>
+                    <li><a href="/manga/solar-knights/chapter-104">Chapter 104</a></li>
                     <li><a href="/manga/solar-knights/chapter-102">Chapter 102</a></li>
-                    <li><a href="/manga/solar-knights/chapter-103">Chapter 103</a></li>
+                  </ul>
+                </body></html>
+            """.trimIndent(),
+        )
+
+        val result = HtmlMetadataParser().parse(document)
+
+        assertTrue(result is SiteParseResult.Success)
+        val page = (result as SiteParseResult.Success).page
+        assertEquals(
+            listOf("Chapter 104", "Chapter 102", "Chapter 101"),
+            page.chapters.map { it.label },
+        )
+        assertEquals("Chapter 104", page.currentChapter?.label)
+        assertTrue(page.isLatestChapterKnown)
+        assertFalse(page.isChapterListComplete)
+    }
+
+    @Test
+    fun duplicateGenericChapterNumbersDoNotFormAValidatedWindow() {
+        val document = ParserDocument(
+            pageUrl = "https://generic.test/manga/solar-knights",
+            contentType = "text/html",
+            html = """
+                <html><head><title>Solar Knights</title></head><body>
+                  <ul>
+                    <li><a href="/manga/solar-knights/chapter-104-a">Chapter 104</a></li>
+                    <li><a href="/manga/solar-knights/chapter-104-b">Chapter 104</a></li>
+                    <li><a href="/manga/solar-knights/chapter-102">Chapter 102</a></li>
                   </ul>
                 </body></html>
             """.trimIndent(),

@@ -18,6 +18,7 @@
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - Domínios desconhecidos podem sugerir modelos para HTML estático genérico, metadados estruturados, WordPress, feeds RSS/Atom e páginas de série HiveToons hidratadas. O usuário precisa revisar e confirmar um candidato validado antes do salvamento; ausência, empate ou falha não altera dados rastreados.
 - Listas de capítulos com estrutura Madara ou MangaThemesia são reconhecidas pelo HTML e validadas por fixtures offline rehostadas; nenhuma compatibilidade real desses temas foi verificada.
+- A descoberta genérica aceita links numéricos da série em qualquer ordem, ordena a janela mais recente primeiro e rejeita números repetidos ou vínculos ambíguos.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
 
@@ -25,6 +26,7 @@
 
 - Para a versão local `0.4.0`, passaram: `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest`. Testes de modelos rehostados, confirmação explícita, rejeição de estrutura parecida e feed redirecionado para outro domínio incluídos.
 - Para os parsers Madara e MangaThemesia, passou: `.\gradlew.bat --no-daemon --max-workers=1 :parsers:site-adapters:test`, com fixtures offline.
+- Para ordenação genérica, passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test`, incluindo lista em ordem arbitrária e duplicatas rejeitadas.
 - A validação final em `0.4.0` com lint, build e todos os módulos ainda precisa ser executada antes de declarar esta sequência verificada.
 - Passou na versão local `0.3.7`: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose instrumentados foram compilados, mas não executados em aparelho/emulador.
