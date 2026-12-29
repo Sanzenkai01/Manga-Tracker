@@ -62,6 +62,9 @@ class LibraryScreenVisualTest {
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onAllNodesWithText(
+            context.getString(R.string.library_search_label),
+        ).assertCountEquals(0)
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.library_search_action),
         ).performClick()
@@ -204,16 +207,13 @@ class LibraryScreenVisualTest {
                 minOf(firstRowY[0], firstRowY[1], firstRowY[2]) < 1f,
         )
 
-        val unreadDescription = context.getString(
-            R.string.library_tile_unread_with_new_accessibility,
-            context.resources.getQuantityString(
-                R.plurals.library_tile_unread_count,
-                13,
-                13,
-            ),
-            2,
+        val unreadDescription = context.resources.getQuantityString(
+            R.plurals.library_tile_unread_count,
+            13,
+            13,
         )
         composeRule.onNodeWithContentDescription(unreadDescription).assertIsDisplayed()
+        composeRule.onNodeWithText("13").assertIsDisplayed()
         composeRule.onNodeWithText(
             context.getString(R.string.library_tile_chapter, "79"),
         ).assertIsDisplayed()

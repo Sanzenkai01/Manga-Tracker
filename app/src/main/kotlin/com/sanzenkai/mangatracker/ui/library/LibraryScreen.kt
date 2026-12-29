@@ -96,6 +96,9 @@ fun LibraryScreen(
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var isSearchExpanded by rememberSaveable {
+        mutableStateOf(state.searchQuery.isNotEmpty())
+    }
     val searchFocusRequester = remember { FocusRequester() }
     val snackbarHostState = remember { SnackbarHostState() }
     val refreshSummaryMessage = state.refreshSummary?.let { summary ->
@@ -113,6 +116,10 @@ fun LibraryScreen(
             duration = SnackbarDuration.Short,
         )
         onRefreshSummaryDismissed()
+    }
+
+    LaunchedEffect(isSearchExpanded) {
+        if (isSearchExpanded) searchFocusRequester.requestFocus()
     }
 
     Scaffold(
@@ -142,7 +149,7 @@ fun LibraryScreen(
                         }
                     } else {
                         if (!state.isLoading && state.error == null && state.mangas.isNotEmpty()) {
-                            IconButton(onClick = { searchFocusRequester.requestFocus() }) {
+                            IconButton(onClick = { isSearchExpanded = true }) {
                                 Icon(
                                     imageVector = Icons.Filled.Search,
                                     contentDescription = stringResource(R.string.library_search_action),
@@ -340,31 +347,38 @@ fun LibraryScreen(
                         }
                     }
                 } else {
-                    OutlinedTextField(
-                        value = state.searchQuery,
-                        onValueChange = onSearchQueryChanged,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(searchFocusRequester)
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        label = { Text(stringResource(R.string.library_search_label)) },
-                        leadingIcon = {
-                            Icon(Icons.Filled.Search, contentDescription = null)
-                        },
-                        trailingIcon = {
-                            if (state.searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { onSearchQueryChanged("") }) {
-                                    Icon(
-                                        Icons.Filled.Close,
-                                        contentDescription = stringResource(
-                                            R.string.library_search_clear,
-                                        ),
-                                    )
+                    if (isSearchExpanded) {
+                        OutlinedTextField(
+                            value = state.searchQuery,
+                            onValueChange = onSearchQueryChanged,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(searchFocusRequester)
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            label = { Text(stringResource(R.string.library_search_label)) },
+                            leadingIcon = {
+                                Icon(Icons.Filled.Search, contentDescription = null)
+                            },
+                            trailingIcon = {
+                                if (state.searchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            onSearchQueryChanged("")
+                                            isSearchExpanded = false
+                                        },
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Close,
+                                            contentDescription = stringResource(
+                                                R.string.library_search_clear,
+                                            ),
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        singleLine = true,
-                    )
+                            },
+                            singleLine = true,
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

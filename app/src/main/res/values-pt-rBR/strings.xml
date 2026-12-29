@@ -158,16 +158,10 @@
     <string name="unread_chapters">Capítulos não lidos: %1$d</string>
     <string name="library_card_summary">%1$s · %2$s</string>
     <string name="library_tile_chapter">Capítulo %1$s</string>
-    <string name="library_tile_unread_with_new_accessibility">%1$s, incluindo %2$d novos</string>
     <plurals name="library_tile_unread_count">
         <item quantity="one">%1$d capítulo não lido</item>
         <item quantity="other">%1$d capítulos não lidos</item>
         <item quantity="many">%1$d capítulos não lidos</item>
-    </plurals>
-    <plurals name="library_tile_new_count">
-        <item quantity="one">%1$d novo</item>
-        <item quantity="other">%1$d novos</item>
-        <item quantity="many">%1$d novos</item>
     </plurals>
     <plurals name="library_card_unread_count">
         <item quantity="one">%1$d não lido</item>

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.WarningAmber
@@ -143,61 +144,24 @@ internal fun MangaTile(
                         unreadCount,
                         unreadCount,
                     )
-                    val counterDescription = if (manga.newUnreadChapterCount > 0) {
-                        stringResource(
-                            R.string.library_tile_unread_with_new_accessibility,
-                            unreadText,
-                            manga.newUnreadChapterCount,
-                        )
-                    } else {
-                        unreadText
-                    }
-                    val newChapterText = manga.newUnreadChapterCount.takeIf { it > 0 }?.let {
-                        pluralStringResource(
-                            R.plurals.library_tile_new_count,
-                            it,
-                            it,
-                        )
-                    }
                     Surface(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
                             .clearAndSetSemantics {
-                                contentDescription = counterDescription
+                                contentDescription = unreadText
                             },
-                        shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
-                        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.94f),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = unreadText,
-                                color = MaterialTheme.colorScheme.inverseOnSurface,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            newChapterText?.let { label ->
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                ) {
-                                    Text(
-                                        text = label,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = unreadCount.toString(),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
                     }
                 }
                 if (manga.isMonitoringProblem) {
