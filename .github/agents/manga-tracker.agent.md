@@ -59,3 +59,9 @@ Execute a suíte unitária de todos os módulos com o Wrapper:
 ## Relatório final
 
 Resuma mudança, testes/comandos e resultados; indique o que ainda precisa ser conferido no celular. Para alterações de arquitetura/release, siga `AGENTS.md` em vez de duplicar suas regras aqui.
+
+## Publicação de versões
+
+- Para release solicitada, siga `AGENTS.md` e `.github/workflows/release.yml`; envie a tag correspondente somente após preparar a versão. O workflow executa testes/lint, cria e verifica o APK assinado e então publica o GitHub Release.
+- A assinatura usa GitHub Actions secrets (`MANGA_TRACKER_RELEASE_KEYSTORE_BASE64`, `MANGA_TRACKER_RELEASE_STORE_PASSWORD`, `MANGA_TRACKER_RELEASE_KEY_ALIAS`, `MANGA_TRACKER_RELEASE_KEY_PASSWORD`), não credenciais locais.
+- Verifique apenas os nomes com `gh secret list`; nunca busque ou exponha valores. Se os secrets existirem, a ausência de variáveis locais não impede a publicação: envie a tag correspondente e confira o resultado do workflow.

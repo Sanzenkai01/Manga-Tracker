@@ -2,6 +2,16 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.3.6 — 2026-12-29
+
+### Refinamento visual
+
+- Biblioteca com filtros em chips, alternância de layout acessível, Snackbar de atualização e grade adaptativa com contagem de não lidos.
+- Detalhes do mangá com cabeçalho compacto, atualização na barra superior e capítulos em linhas menores.
+- Configurações reorganizadas em seções com valores atuais para tema/intervalo e status visível das notificações.
+- Strings em pt-BR e inglês; fluxos existentes, tema do sistema e suporte a fonte ampliada preservados.
+- Validação local passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`. O workflow do GitHub ainda executará o build assinado antes de publicar.
+
 ## Funcionalidades não publicadas — 2026-12-29
 
 ### Refinamento visual: biblioteca
