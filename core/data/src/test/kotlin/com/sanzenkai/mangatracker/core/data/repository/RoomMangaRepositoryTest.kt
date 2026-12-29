@@ -15,8 +15,8 @@ import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntit
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
 import com.sanzenkai.mangatracker.core.domain.model.Manga
-import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
+import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
@@ -26,6 +26,7 @@ import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
 import com.sanzenkai.mangatracker.core.domain.model.SiteConfiguration
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
+import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -425,6 +426,82 @@ class RoomMangaRepositoryTest {
         assertEquals(2, repository.observeChapters(localManga.id).first().size)
         assertEquals(2, repository.observeReadingHistory(localChapter.id).first().size)
         assertEquals(1, repository.observeCheckAttempts(localManga.id).first().size)
+    }
+
+    @Test
+    fun importingLegacyDemonicEvolutionBackupRepairsChapterWithoutChangingReadHistory() = runBlocking {
+        val manga = testManga.copy(
+            seriesUrl = "https://demonicrevolution.com/",
+            entryChapterUrl =
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/",
+            normalizedDomain = "demonicrevolution.com",
+        )
+        val chapterUrl =
+            "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/"
+        val brokenChapter = DiscoveredChapter(
+            sourceChapterKey = "demonicrevolution.com:146",
+            label = "Chapter 14610 months ago",
+            chapterKind = "NUMBERED",
+            normalizedNumber = "14610",
+            url = chapterUrl,
+            publishedAtEpochMillis = null,
+        )
+        repository.registerManga(manga, listOf(brokenChapter), detectedAtEpochMillis = 10L)
+        val savedChapter = repository.observeChapters(manga.id).first().single()
+        repository.setChapterReadState(
+            chapterId = savedChapter.id,
+            action = ReadingAction.READ,
+            origin = ReadingActionOrigin.DETAIL_SCREEN,
+            occurredAtEpochMillis = 20L,
+        )
+
+        val backupChapter = TrackedChapter(
+            id = "legacy-backup-chapter",
+            mangaId = manga.id,
+            sourceChapterKey = brokenChapter.sourceChapterKey,
+            label = brokenChapter.label,
+            chapterKind = brokenChapter.chapterKind,
+            normalizedNumber = brokenChapter.normalizedNumber,
+            url = brokenChapter.url,
+            publishedAtEpochMillis = null,
+            firstDetectedAtEpochMillis = 10L,
+            notificationPostedAtEpochMillis = null,
+            isRead = false,
+        )
+        repository.restoreBackup(
+            MangaBackupSnapshot(
+                exportedAtEpochMillis = 30L,
+                mangas = listOf(
+                    MangaBackupEntry(
+                        manga = manga,
+                        chapters = listOf(backupChapter),
+                        readingHistory = listOf(
+                            ReadingHistoryEntry(
+                                id = 1L,
+                                chapterId = backupChapter.id,
+                                action = ReadingAction.READ,
+                                origin = ReadingActionOrigin.DETAIL_SCREEN.name,
+                                occurredAtEpochMillis = 20L,
+                            ),
+                        ),
+                        monitoringSettings = null,
+                        checkAttempts = emptyList(),
+                    ),
+                ),
+                siteConfigurations = emptyList(),
+            ),
+        )
+
+        val repaired = repository.observeChapters(manga.id).first().single()
+        assertEquals(1, repository.observeChapters(manga.id).first().size)
+        assertEquals(savedChapter.id, repaired.id)
+        assertEquals("146", repaired.normalizedNumber)
+        assertEquals(localizedMessage("Chapter 146", "Capítulo 146"), repaired.label)
+        assertTrue(repaired.isRead)
+        assertEquals(
+            listOf(ReadingAction.READ),
+            repository.observeReadingHistory(savedChapter.id).first().map { it.action },
+        )
     }
 
     @Test

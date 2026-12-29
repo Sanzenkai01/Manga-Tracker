@@ -7,6 +7,7 @@ import com.sanzenkai.mangatracker.core.data.local.entity.MangaEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.ReadingHistoryEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.ReadingStateEntity
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
+import com.sanzenkai.mangatracker.core.domain.model.DemonicEvolutionChapterNumber
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttemptRetention
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
@@ -14,6 +15,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
+import com.sanzenkai.mangatracker.core.localization.localizedMessage
 
 internal class RoomMangaBackupStore(
     private val database: MangaTrackerDatabase,
@@ -82,22 +84,33 @@ internal class RoomMangaBackupStore(
             snapshot.mangas.forEach { entry ->
                 val targetMangaId = checkNotNull(targetMangaIds[entry.manga.id])
                 entry.chapters.forEach { backupChapter ->
+                    val repairedChapter = backupChapter.correctDemonicEvolutionMetadata(entry.manga)
                     val existing = chapterDao.getBySourceKey(
                         mangaId = targetMangaId,
-                        sourceChapterKey = backupChapter.sourceChapterKey,
-                    )
+                        sourceChapterKey = repairedChapter.sourceChapterKey,
+                    ) ?: DemonicEvolutionChapterNumber.fromUrl(repairedChapter.url)?.let {
+                        chapterDao.getByMangaAndUrl(targetMangaId, repairedChapter.url)
+                    }
                     val persistedChapter = if (existing != null) {
+                        chapterDao.updateMetadata(
+                            chapterId = existing.id,
+                            label = repairedChapter.label,
+                            chapterKind = repairedChapter.chapterKind,
+                            normalizedNumber = repairedChapter.normalizedNumber,
+                            url = repairedChapter.url,
+                            publishedAtEpochMillis = repairedChapter.publishedAtEpochMillis,
+                        )
                         existing
                     } else {
-                        val chapterId = if (chapterDao.getById(backupChapter.id) == null) {
-                            backupChapter.id
+                        val chapterId = if (chapterDao.getById(repairedChapter.id) == null) {
+                            repairedChapter.id
                         } else {
                             idGenerator()
                         }
                         check(chapterDao.getById(chapterId) == null) {
                             "A backup chapter ID conflicts with an existing chapter."
                         }
-                        val importedChapter = backupChapter.copy(
+                        val importedChapter = repairedChapter.copy(
                             id = chapterId,
                             mangaId = targetMangaId,
                         )
@@ -106,7 +119,7 @@ internal class RoomMangaBackupStore(
                         }
                         chapterDao.getBySourceKey(
                             mangaId = targetMangaId,
-                            sourceChapterKey = backupChapter.sourceChapterKey,
+                            sourceChapterKey = repairedChapter.sourceChapterKey,
                         ) ?: error("A restored chapter was not persisted.")
                     }
                     targetChapterIds[backupChapter.id] = persistedChapter.id
@@ -227,6 +240,16 @@ internal class RoomMangaBackupStore(
         if (retainedIds.isNotEmpty()) {
             checkAttemptDao.deleteExceptForManga(mangaId, retainedIds)
         }
+    }
+
+    private fun TrackedChapter.correctDemonicEvolutionMetadata(manga: Manga): TrackedChapter {
+        if (!DemonicEvolutionChapterNumber.isSupportedHost(manga.normalizedDomain)) return this
+        val number = DemonicEvolutionChapterNumber.fromUrl(url) ?: return this
+        return copy(
+            label = localizedMessage("Chapter $number", "Capítulo $number"),
+            chapterKind = "NUMBERED",
+            normalizedNumber = number,
+        )
     }
 
     private fun validateBackupSnapshot(snapshot: MangaBackupSnapshot) {

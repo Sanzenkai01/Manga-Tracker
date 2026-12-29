@@ -58,6 +58,7 @@ interface MangaRepository {
         mangaId: String,
         snapshot: ValidatedChapterSnapshot,
         attempt: CheckAttempt,
+        notificationChapterKeys: Set<String>? = null,
     ): ChapterSyncResult
 
     suspend fun setChapterReadState(

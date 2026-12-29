@@ -7,9 +7,11 @@ import com.sanzenkai.mangatracker.core.data.network.HtmlFetchFailureCode
 import com.sanzenkai.mangatracker.core.data.network.HtmlFetchResult
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
+import com.sanzenkai.mangatracker.core.domain.model.DemonicEvolutionChapterNumber
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
+import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.calculateLatestChapterDelta
 import com.sanzenkai.mangatracker.core.domain.model.orderDiscoveredChaptersNewestFirst
@@ -44,6 +46,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONException
+
+private data class ChapterSyncPlan(
+    val chapters: List<DiscoveredChapter>,
+    val notificationChapterKeys: Set<String>? = null,
+)
 
 class MangaCheckCoordinator(
     private val mangaRepository: MangaRepository,
@@ -231,17 +238,19 @@ class MangaCheckCoordinator(
                             } else {
                                 manga
                             }
-                            val chapterDelta = when {
+                            val chapterSyncPlan = when {
                                 page.isChapterListComplete && !page.isLatestChapterKnown ->
-                                    orderDiscoveredChaptersNewestFirst(
-                                        (page.chapters + listOfNotNull(page.currentChapter))
-                                            .map { it.toDiscoveredChapter() },
+                                    ChapterSyncPlan(
+                                        chapters = orderDiscoveredChaptersNewestFirst(
+                                            (page.chapters + listOfNotNull(page.currentChapter))
+                                                .map { it.toDiscoveredChapter() },
+                                        ),
                                     )
                                 page.isLatestChapterKnown ->
-                                    findLatestChapterDelta(mangaId, page)
+                                    findLatestChapterSyncPlan(manga, page)
                                 else -> null
                             }
-                            if (chapterDelta == null) {
+                            if (chapterSyncPlan == null) {
                                 recordFailure(
                                     mangaId = mangaId,
                                     normalizedHost = manga.normalizedDomain,
@@ -264,7 +273,7 @@ class MangaCheckCoordinator(
                                         ),
                                     )
                                 }
-                                val chapters = chapterDelta
+                                val chapters = chapterSyncPlan.chapters
                                 val finishedAt = clock()
                                 val attempt = CheckAttempt(
                                     id = idGenerator(),
@@ -289,6 +298,8 @@ class MangaCheckCoordinator(
                                         )
                                     },
                                     attempt = attempt,
+                                    notificationChapterKeys =
+                                        chapterSyncPlan.notificationChapterKeys,
                                 )
                                 try {
                                     pendingChapterNotificationDelivery
@@ -360,16 +371,59 @@ class MangaCheckCoordinator(
         }
     }
 
-    private suspend fun findLatestChapterDelta(
-        mangaId: String,
+    private suspend fun findLatestChapterSyncPlan(
+        manga: Manga,
         page: ParsedSitePage,
-    ): List<DiscoveredChapter>? {
-        val observedChapters = (page.chapters + listOfNotNull(page.currentChapter))
-            .map { it.toDiscoveredChapter() }
-        if (observedChapters.isEmpty()) return null
+    ): ChapterSyncPlan? {
+        val rawObservedChapters = orderDiscoveredChaptersNewestFirst(
+            (page.chapters + listOfNotNull(page.currentChapter))
+                .map { it.toDiscoveredChapter() },
+        )
+        if (rawObservedChapters.isEmpty()) return null
 
-        val savedChapters = mangaRepository.observeChapters(mangaId).first()
-        return calculateLatestChapterDelta(observedChapters, savedChapters)
+        val isDemonicEvolution =
+            DemonicEvolutionChapterNumber.isSupportedHost(manga.normalizedDomain)
+        val observedChapters = if (isDemonicEvolution) {
+            rawObservedChapters.map { it.correctDemonicEvolutionMetadata() }
+        } else {
+            rawObservedChapters
+        }
+        val savedChapters = mangaRepository.observeChapters(manga.id).first()
+        val comparisonChapters = if (isDemonicEvolution) {
+            savedChapters.map { it.correctDemonicEvolutionMetadata() }
+        } else {
+            savedChapters
+        }
+        val chapterDelta = calculateLatestChapterDelta(observedChapters, comparisonChapters)
+            ?: return null
+        return if (isDemonicEvolution) {
+            ChapterSyncPlan(
+                chapters = observedChapters,
+                notificationChapterKeys = chapterDelta.mapTo(mutableSetOf()) {
+                    it.sourceChapterKey
+                },
+            )
+        } else {
+            ChapterSyncPlan(chapters = chapterDelta)
+        }
+    }
+
+    private fun DiscoveredChapter.correctDemonicEvolutionMetadata(): DiscoveredChapter {
+        val number = DemonicEvolutionChapterNumber.fromUrl(url) ?: return this
+        return copy(
+            label = localizedMessage("Chapter $number", "Capítulo $number"),
+            chapterKind = "NUMBERED",
+            normalizedNumber = number,
+        )
+    }
+
+    private fun TrackedChapter.correctDemonicEvolutionMetadata(): TrackedChapter {
+        val number = DemonicEvolutionChapterNumber.fromUrl(url) ?: return this
+        return copy(
+            label = localizedMessage("Chapter $number", "Capítulo $number"),
+            chapterKind = "NUMBERED",
+            normalizedNumber = number,
+        )
     }
 
     private suspend fun isMonitoringEnabled(mangaId: String): Boolean =

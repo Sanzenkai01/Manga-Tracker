@@ -559,6 +559,7 @@ class SiteDiscoveryViewModelTest {
             mangaId: String,
             snapshot: ValidatedChapterSnapshot,
             attempt: CheckAttempt,
+            notificationChapterKeys: Set<String>?,
         ): ChapterSyncResult = error("Not used in this test")
 
         override suspend fun setChapterReadState(

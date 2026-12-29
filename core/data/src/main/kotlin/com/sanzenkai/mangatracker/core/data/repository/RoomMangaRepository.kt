@@ -11,6 +11,7 @@ import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttemptRetention
 import com.sanzenkai.mangatracker.core.domain.model.ChapterSyncResult
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
+import com.sanzenkai.mangatracker.core.domain.model.DemonicEvolutionChapterNumber
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
@@ -173,6 +174,7 @@ class RoomMangaRepository(
         mangaId: String,
         snapshot: ValidatedChapterSnapshot,
         attempt: CheckAttempt,
+        notificationChapterKeys: Set<String>?,
     ): ChapterSyncResult {
         require(attempt.mangaId == mangaId) {
             "The check attempt must belong to the manga being updated."
@@ -187,6 +189,7 @@ class RoomMangaRepository(
                 chapters = snapshot.chapters,
                 detectedAtEpochMillis = detectedAt,
                 queueNotifications = true,
+                notificationChapterKeys = notificationChapterKeys,
             )
             recordCheckAttemptInternal(attempt)
             syncResult
@@ -415,6 +418,7 @@ class RoomMangaRepository(
         chapters: List<DiscoveredChapter>,
         detectedAtEpochMillis: Long,
         queueNotifications: Boolean = false,
+        notificationChapterKeys: Set<String>? = null,
     ): ChapterSyncResult {
         check(mangaDao.getById(mangaId) != null) {
             "Cannot save chapters for unknown manga '$mangaId'."
@@ -423,6 +427,9 @@ class RoomMangaRepository(
         val newChapterIds = mutableListOf<String>()
         chapters.forEach { discovered ->
             val existing = chapterDao.getBySourceKey(mangaId, discovered.sourceChapterKey)
+                ?: DemonicEvolutionChapterNumber.fromUrl(discovered.url)?.let {
+                    chapterDao.getByMangaAndUrl(mangaId, discovered.url)
+                }
             if (existing != null) {
                 chapterDao.updateMetadata(
                     chapterId = existing.id,
@@ -460,7 +467,10 @@ class RoomMangaRepository(
                             changedAtEpochMillis = detectedAtEpochMillis,
                         ),
                     )
-                    if (queueNotifications) {
+                    if (queueNotifications &&
+                        (notificationChapterKeys == null ||
+                            discovered.sourceChapterKey in notificationChapterKeys)
+                    ) {
                         pendingChapterNotificationDao.insertIfMissing(
                             PendingChapterNotificationEntity(persisted.id),
                         )

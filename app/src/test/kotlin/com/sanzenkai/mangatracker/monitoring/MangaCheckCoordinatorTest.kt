@@ -22,6 +22,7 @@ import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SiteProblemNotificationRepository
+import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import com.sanzenkai.mangatracker.core.parser.api.ParsedChapter
 import com.sanzenkai.mangatracker.core.parser.api.ParsedSitePage
 import com.sanzenkai.mangatracker.core.parser.api.ParserDocument
@@ -255,6 +256,88 @@ class MangaCheckCoordinatorTest {
             listOf("site-chapter-4"),
             repository.savedSnapshots.single().chapters.map { it.sourceChapterKey },
         )
+    }
+
+    @Test
+    fun demonicEvolutionRefreshRepairsSavedChapterAndNotifiesOnlyTheNextChapter() = runTest {
+        val manga = testManga().copy(
+            seriesUrl = "https://demonicrevolution.com/",
+            entryChapterUrl =
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/",
+            normalizedDomain = "demonicrevolution.com",
+        )
+        val repairedChapterUrl =
+            "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/"
+        val repository = RecordingMangaRepository(manga).apply {
+            seedExistingChapter(
+                chapter = ParsedChapter(
+                    sourceKey = "demonicrevolution.com:146",
+                    label = "Chapter 14610 months ago",
+                    url = repairedChapterUrl,
+                    publishedAtEpochMillis = null,
+                ),
+                normalizedNumber = "14610",
+                isRead = true,
+            )
+            seedExistingChapter(
+                parsedChapter(
+                    "demonicrevolution.com:145",
+                    145,
+                    "https://demonicrevolution.com/manga/demonic-evolution-chapter-145/",
+                ),
+            )
+        }
+        val document = testDocument(manga)
+        val latestWindow = listOf(
+            parsedChapter(
+                "demonicrevolution.com:147",
+                147,
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-147/",
+            ),
+            parsedChapter("demonicrevolution.com:146", 146, repairedChapterUrl),
+            parsedChapter(
+                "demonicrevolution.com:145",
+                145,
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-145/",
+            ),
+        )
+        val publisher = RecordingChapterNotificationPublisher()
+        val coordinator = coordinator(
+            repository = repository,
+            document = document,
+            page = ParsedSitePage(
+                title = "Demonic Evolution",
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = latestWindow.first(),
+                chapters = latestWindow,
+                isChapterListComplete = false,
+                isLatestChapterKnown = true,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            notificationPublisher = publisher,
+        )
+
+        val result = coordinator.check(manga.id, "AUTOMATIC", requireMonitoringEnabled = false)
+
+        assertTrue(result is MangaCheckResult.Success)
+        assertEquals(1, (result as MangaCheckResult.Success).newChapterCount)
+        assertEquals(
+            listOf(localizedMessage("Chapter 147", "Capítulo 147")),
+            publisher.publishedChapters.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                "demonicrevolution.com:147",
+                "demonicrevolution.com:146",
+                "demonicrevolution.com:145",
+            ),
+            repository.savedSnapshots.single().chapters.map { it.sourceChapterKey },
+        )
+        val savedChapter = repository.chapters.single { it.url == repairedChapterUrl }
+        assertEquals(localizedMessage("Chapter 146", "Capítulo 146"), savedChapter.label)
+        assertEquals("146", savedChapter.normalizedNumber)
+        assertTrue(savedChapter.isRead)
     }
 
     @Test
@@ -888,8 +971,12 @@ class MangaCheckCoordinatorTest {
         override suspend fun restoreBackup(snapshot: MangaBackupSnapshot) =
             error("Not used in this test")
 
-        fun seedExistingChapter(chapter: ParsedChapter) {
-            val number = chapter.label.substringAfterLast(' ').toBigDecimal().toPlainString()
+        fun seedExistingChapter(
+            chapter: ParsedChapter,
+            normalizedNumber: String =
+                chapter.label.substringAfterLast(' ').toBigDecimal().toPlainString(),
+            isRead: Boolean = false,
+        ) {
             knownChapterKeys += chapter.sourceKey
             chapters += TrackedChapter(
                 id = "existing-${chapter.sourceKey}",
@@ -897,12 +984,12 @@ class MangaCheckCoordinatorTest {
                 sourceChapterKey = chapter.sourceKey,
                 label = chapter.label,
                 chapterKind = "NUMBERED",
-                normalizedNumber = number,
+                normalizedNumber = normalizedNumber,
                 url = chapter.url,
                 publishedAtEpochMillis = chapter.publishedAtEpochMillis,
                 firstDetectedAtEpochMillis = 1L,
                 notificationPostedAtEpochMillis = null,
-                isRead = false,
+                isRead = isRead,
             )
         }
 
@@ -973,12 +1060,25 @@ class MangaCheckCoordinatorTest {
             mangaId: String,
             snapshot: ValidatedChapterSnapshot,
             attempt: CheckAttempt,
+            notificationChapterKeys: Set<String>?,
         ): ChapterSyncResult {
             savedSnapshots += snapshot
             attempts += attempt
-            val newChapterIds = snapshot.chapters
-                .filter { knownChapterKeys.add(it.sourceChapterKey) }
-                .map { discovered ->
+            val newChapterIds = mutableListOf<String>()
+            snapshot.chapters.forEach { discovered ->
+                val existingIndex = chapters.indexOfFirst {
+                    it.mangaId == mangaId && it.sourceChapterKey == discovered.sourceChapterKey
+                }
+                if (existingIndex >= 0) {
+                    chapters[existingIndex] = chapters[existingIndex].copy(
+                        label = discovered.label,
+                        chapterKind = discovered.chapterKind,
+                        normalizedNumber = discovered.normalizedNumber,
+                        url = discovered.url,
+                        publishedAtEpochMillis =
+                            discovered.publishedAtEpochMillis ?: chapters[existingIndex].publishedAtEpochMillis,
+                    )
+                } else if (knownChapterKeys.add(discovered.sourceChapterKey)) {
                     val id = "id-${discovered.sourceChapterKey}"
                     chapters += TrackedChapter(
                         id = id,
@@ -993,9 +1093,13 @@ class MangaCheckCoordinatorTest {
                         notificationPostedAtEpochMillis = null,
                         isRead = false,
                     )
-                    id
+                    newChapterIds += id
                 }
-            pendingNotificationIds += newChapterIds
+            }
+            pendingNotificationIds += newChapterIds.filter { id ->
+                notificationChapterKeys == null ||
+                    chapters.first { it.id == id }.sourceChapterKey in notificationChapterKeys
+            }
             return ChapterSyncResult(newChapterIds)
         }
 

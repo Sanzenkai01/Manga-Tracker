@@ -87,6 +87,15 @@ interface ChapterDao {
     )
     suspend fun getBySourceKey(mangaId: String, sourceChapterKey: String): ChapterEntity?
 
+    @Query(
+        """
+        SELECT * FROM chapter
+        WHERE mangaId = :mangaId AND url = :url
+        LIMIT 1
+        """,
+    )
+    suspend fun getByMangaAndUrl(mangaId: String, url: String): ChapterEntity?
+
     @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
     suspend fun insertIfMissing(chapter: ChapterEntity): Long
 
