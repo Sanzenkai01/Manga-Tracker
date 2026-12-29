@@ -12,6 +12,7 @@
 - As buscas automáticas podem exigir rede não tarifada. Horários silenciosos adiam notificações de capítulos e alertas de site, entregues por trabalho persistente após o período sem exigir outra busca.
 - Cadastro e acompanhamento de mangás, histórico de leitura, backup JSON manual e automático semanal em pasta escolhida, notificações de capítulos e atualização do app estão implementados. O backup automático mantém os três arquivos mais recentes e mostra a data do último sucesso ou o aviso de falha.
 - A tela Saúde dos sites lista mangás com problemas de monitoramento, a última busca bem-sucedida e uma causa compreensível; oferece nova tentativa e configuração do site.
+- A biblioteca, os detalhes e as Configurações receberam refinamentos visuais em Compose, mantendo os fluxos existentes, strings pt-BR/inglês, alvos acessíveis e tipografia do tema.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
@@ -21,6 +22,8 @@
 - Tela Saúde dos sites: passaram testes do ViewModel e da consulta/projeção Room.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugAndroidTestKotlin` (compilação dos testes instrumentados; não executados em dispositivo).
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Refinamento visual: passaram `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin` e `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Os testes instrumentados Compose foram compilados, mas não executados: `adb devices -l` não listou dispositivo conectado.
 - Compartilhamento: passou `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.
 - Busca/ordenação: passaram `.\gradlew.bat :app:testDebugUnitTest` e `.\gradlew.bat :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepositoryTest --rerun-tasks`.
 - Leitura em lote/desfazer: passou `.\gradlew.bat --no-daemon --max-workers=1 :core:data:testDebugUnitTest :app:testDebugUnitTest`.

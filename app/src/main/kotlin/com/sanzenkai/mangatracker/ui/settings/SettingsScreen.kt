@@ -18,17 +18,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +44,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
@@ -82,6 +91,9 @@ fun SettingsScreen(
     onDownloadAppUpdate: () -> Unit,
     onInstallAppUpdate: (File) -> Unit,
 ) {
+    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showIntervalDialog by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -113,62 +125,36 @@ fun SettingsScreen(
                     Text(error, color = MaterialTheme.colorScheme.error)
                 }
                 SettingsPreferenceCard(
-                    title = stringResource(R.string.settings_theme_title),
-                    description = stringResource(R.string.settings_theme_description),
+                    title = stringResource(R.string.settings_section_appearance),
                 ) {
-                    Column(Modifier.selectableGroup()) {
-                        SettingsRadioOption(
-                            title = stringResource(R.string.settings_theme_system),
-                            description = stringResource(R.string.settings_theme_system_description),
-                            selected = state.themeMode == AppThemeMode.SYSTEM,
-                            onClick = { onThemeModeChanged(AppThemeMode.SYSTEM) },
-                        )
-                        HorizontalDivider()
-                        SettingsRadioOption(
-                            title = stringResource(R.string.settings_theme_light),
-                            selected = state.themeMode == AppThemeMode.LIGHT,
-                            onClick = { onThemeModeChanged(AppThemeMode.LIGHT) },
-                        )
-                        HorizontalDivider()
-                        SettingsRadioOption(
-                            title = stringResource(R.string.settings_theme_dark),
-                            selected = state.themeMode == AppThemeMode.DARK,
-                            onClick = { onThemeModeChanged(AppThemeMode.DARK) },
-                        )
-                    }
+                    SettingsValueRow(
+                        title = stringResource(R.string.settings_theme_title),
+                        value = stringResource(state.themeMode.labelResource()),
+                        onClick = { showThemeDialog = true },
+                    )
                 }
                 SettingsPreferenceCard(
-                    title = stringResource(R.string.settings_monitoring_interval_title),
-                    description = stringResource(R.string.settings_monitoring_limitation),
+                    title = stringResource(R.string.settings_section_searches),
                 ) {
-                    Column(Modifier.selectableGroup()) {
-                        MonitoringInterval.values().forEachIndexed { index, interval ->
-                            if (index > 0) HorizontalDivider()
-                            SettingsRadioOption(
-                                title = stringResource(interval.labelResource()),
-                                selected = state.monitoringInterval == interval,
-                                onClick = { onMonitoringIntervalChanged(interval) },
-                            )
-                        }
-                    }
-                }
-                SettingsPreferenceCard(
-                    title = stringResource(R.string.settings_network_title),
-                    description = stringResource(R.string.settings_network_description),
-                ) {
+                    SettingsValueRow(
+                        title = stringResource(R.string.settings_monitoring_interval_title),
+                        value = stringResource(state.monitoringInterval.labelResource()),
+                        onClick = { showIntervalDialog = true },
+                    )
+                    Text(
+                        stringResource(R.string.settings_monitoring_limitation),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     SettingsSwitchOption(
                         title = stringResource(R.string.settings_unmetered_only_title),
                         description = stringResource(R.string.settings_unmetered_only_description),
                         checked = state.unmeteredOnly,
                         onCheckedChange = onUnmeteredOnlyChanged,
                     )
-                }
-                SettingsPreferenceCard(
-                    title = stringResource(R.string.settings_quiet_hours_title),
-                    description = stringResource(R.string.settings_quiet_hours_description),
-                ) {
                     SettingsSwitchOption(
-                        title = stringResource(R.string.settings_quiet_hours_enabled),
+                        title = stringResource(R.string.settings_quiet_hours_title),
+                        description = stringResource(R.string.settings_quiet_hours_description),
                         checked = state.quietHours.isEnabled,
                         onCheckedChange = { isEnabled ->
                             onQuietHoursChanged(state.quietHours.copy(isEnabled = isEnabled))
@@ -221,112 +207,81 @@ fun SettingsScreen(
                     }
                 }
                 SettingsPreferenceCard(
-                    title = stringResource(R.string.settings_app_update_title),
-                    description = stringResource(R.string.settings_app_update_description),
+                    title = stringResource(R.string.settings_section_notifications),
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (notificationsEnabled) {
+                                Icons.Filled.CheckCircle
+                            } else {
+                                Icons.Filled.NotificationsOff
+                            },
+                            contentDescription = null,
+                            tint = if (notificationsEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                        )
+                        Text(
+                            stringResource(
+                                if (notificationsEnabled) {
+                                    R.string.settings_notifications_status_enabled
+                                } else {
+                                    R.string.settings_notifications_status_disabled
+                                },
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (notificationsEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                        )
+                    }
                     Text(
-                        text = stringResource(
-                            R.string.settings_app_version,
-                            state.appVersionName,
+                        stringResource(
+                            if (notificationsEnabled) {
+                                R.string.settings_notifications_enabled
+                            } else {
+                                R.string.settings_notifications_disabled
+                            },
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    when {
-                        state.isAppUpdateChecking -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                                Text(stringResource(R.string.app_update_checking))
-                            }
-                        }
-                        state.isAppUpdateDownloading -> {
-                            AppDownloadProgress(
-                                downloadedBytes = state.appUpdateDownloadProgress.downloadedBytes,
-                                totalBytes = state.appUpdateDownloadProgress.totalBytes,
-                                speedBytesPerSecond =
-                                    state.appUpdateDownloadProgress.speedBytesPerSecond,
-                                fraction = state.appUpdateDownloadProgress.fraction,
-                            )
-                        }
-                        state.appUpdateDownloadedFile != null -> {
-                            Text(
-                                text = state.appUpdateMessage
-                                    ?: stringResource(R.string.app_update_ready),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Button(
-                                onClick = {
-                                    state.appUpdateDownloadedFile?.let(onInstallAppUpdate)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.app_update_install_action))
-                            }
-                        }
-                        state.appUpdate != null -> {
-                            Text(
-                                text = stringResource(
-                                    R.string.app_update_available,
-                                    state.appUpdate.versionName,
-                                ),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            if (state.isAppUpdateError) {
-                                state.appUpdateMessage?.let { message ->
-                                    Text(
-                                        text = message,
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-                            if (state.appUpdate.notes.isNotBlank()) {
-                                Text(
-                                    text = state.appUpdate.notes,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 8,
-                                )
-                            }
-                            Button(
-                                onClick = onDownloadAppUpdate,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.app_update_download_action))
-                            }
-                            TextButton(
-                                onClick = onCheckAppUpdate,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.app_update_check_again))
-                            }
-                        }
-                        else -> {
-                            state.appUpdateMessage?.let { message ->
-                                Text(
-                                    text = message,
-                                    color = if (state.isAppUpdateError) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = onCheckAppUpdate,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.app_update_check_action))
-                            }
+                    if (!notificationsEnabled) {
+                        Button(
+                            onClick = onEnableNotifications,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.settings_enable_notifications))
                         }
                     }
+                    SettingsActionRow(
+                        title = stringResource(R.string.settings_open_notification_settings),
+                        onClick = onOpenNotificationSettings,
+                    )
+                    Text(
+                        stringResource(R.string.settings_notification_permission_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 SettingsPreferenceCard(
-                    title = stringResource(R.string.settings_backup_title),
-                    description = stringResource(R.string.settings_backup_description),
+                    title = stringResource(R.string.settings_section_backup),
                 ) {
+                    Text(
+                        stringResource(R.string.settings_backup_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         stringResource(R.string.settings_automatic_backup_description),
                         style = MaterialTheme.typography.bodyMedium,
@@ -418,28 +373,108 @@ fun SettingsScreen(
                         )
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Button(
-                    onClick = onEnableNotifications,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !notificationsEnabled,
+                SettingsPreferenceCard(
+                    title = stringResource(R.string.settings_section_sites),
                 ) {
-                    Text(stringResource(R.string.settings_enable_notifications))
+                    SettingsActionRow(
+                        title = stringResource(R.string.settings_configure_site),
+                        onClick = onConfigureSite,
+                    )
                 }
-                TextButton(
-                    onClick = onOpenNotificationSettings,
-                    modifier = Modifier.fillMaxWidth(),
+                SettingsPreferenceCard(
+                    title = stringResource(R.string.settings_section_about),
                 ) {
-                    Text(stringResource(R.string.settings_open_notification_settings))
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Button(
-                    onClick = onConfigureSite,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.settings_configure_site))
+                    SettingsAppUpdateContent(
+                        state = state,
+                        onCheckAppUpdate = onCheckAppUpdate,
+                        onDownloadAppUpdate = onDownloadAppUpdate,
+                        onInstallAppUpdate = onInstallAppUpdate,
+                    )
                 }
             }
+        }
+
+        if (showThemeDialog) {
+            AlertDialog(
+                onDismissRequest = { showThemeDialog = false },
+                title = { Text(stringResource(R.string.settings_theme_title)) },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                            .selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_theme_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SettingsRadioOption(
+                            title = stringResource(R.string.settings_theme_system),
+                            description = stringResource(R.string.settings_theme_system_description),
+                            selected = state.themeMode == AppThemeMode.SYSTEM,
+                            onClick = {
+                                showThemeDialog = false
+                                onThemeModeChanged(AppThemeMode.SYSTEM)
+                            },
+                        )
+                        SettingsRadioOption(
+                            title = stringResource(R.string.settings_theme_light),
+                            selected = state.themeMode == AppThemeMode.LIGHT,
+                            onClick = {
+                                showThemeDialog = false
+                                onThemeModeChanged(AppThemeMode.LIGHT)
+                            },
+                        )
+                        SettingsRadioOption(
+                            title = stringResource(R.string.settings_theme_dark),
+                            selected = state.themeMode == AppThemeMode.DARK,
+                            onClick = {
+                                showThemeDialog = false
+                                onThemeModeChanged(AppThemeMode.DARK)
+                            },
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showThemeDialog = false }) {
+                        Text(stringResource(R.string.settings_dialog_close))
+                    }
+                },
+            )
+        }
+
+        if (showIntervalDialog) {
+            AlertDialog(
+                onDismissRequest = { showIntervalDialog = false },
+                title = { Text(stringResource(R.string.settings_monitoring_interval_title)) },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                            .selectableGroup(),
+                    ) {
+                        MonitoringInterval.values().forEach { interval ->
+                            SettingsRadioOption(
+                                title = stringResource(interval.labelResource()),
+                                selected = state.monitoringInterval == interval,
+                                onClick = {
+                                    showIntervalDialog = false
+                                    onMonitoringIntervalChanged(interval)
+                                },
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showIntervalDialog = false }) {
+                        Text(stringResource(R.string.settings_dialog_close))
+                    }
+                },
+            )
         }
     }
 }
@@ -454,9 +489,17 @@ private fun MonitoringInterval.labelResource(): Int =
     }
 
 @Composable
+private fun AppThemeMode.labelResource(): Int =
+    when (this) {
+        AppThemeMode.SYSTEM -> R.string.settings_theme_system
+        AppThemeMode.LIGHT -> R.string.settings_theme_light
+        AppThemeMode.DARK -> R.string.settings_theme_dark
+    }
+
+@Composable
 private fun SettingsPreferenceCard(
     title: String,
-    description: String,
+    description: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -465,14 +508,159 @@ private fun SettingsPreferenceCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                description?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 content()
             },
         )
+    }
+}
+
+@Composable
+private fun SettingsValueRow(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, modifier = Modifier.weight(1.2f), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = value,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+        )
+        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun SettingsAppUpdateContent(
+    state: SettingsUiState,
+    onCheckAppUpdate: () -> Unit,
+    onDownloadAppUpdate: () -> Unit,
+    onInstallAppUpdate: (File) -> Unit,
+) {
+    Text(
+        stringResource(R.string.settings_app_update_title),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    Text(
+        stringResource(R.string.settings_app_update_description),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+        text = stringResource(R.string.settings_app_version, state.appVersionName),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    when {
+        state.isAppUpdateChecking -> {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                Text(stringResource(R.string.app_update_checking))
+            }
+        }
+        state.isAppUpdateDownloading -> {
+            AppDownloadProgress(
+                downloadedBytes = state.appUpdateDownloadProgress.downloadedBytes,
+                totalBytes = state.appUpdateDownloadProgress.totalBytes,
+                speedBytesPerSecond = state.appUpdateDownloadProgress.speedBytesPerSecond,
+                fraction = state.appUpdateDownloadProgress.fraction,
+            )
+        }
+        state.appUpdateDownloadedFile != null -> {
+            Text(
+                text = state.appUpdateMessage ?: stringResource(R.string.app_update_ready),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Button(
+                onClick = { state.appUpdateDownloadedFile?.let(onInstallAppUpdate) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.app_update_install_action))
+            }
+        }
+        state.appUpdate != null -> {
+            Text(
+                text = stringResource(R.string.app_update_available, state.appUpdate.versionName),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            if (state.isAppUpdateError) {
+                state.appUpdateMessage?.let { message ->
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+            }
+            if (state.appUpdate.notes.isNotBlank()) {
+                Text(
+                    text = state.appUpdate.notes,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 8,
+                )
+            }
+            Button(onClick = onDownloadAppUpdate, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.app_update_download_action))
+            }
+            TextButton(onClick = onCheckAppUpdate, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.app_update_check_again))
+            }
+        }
+        else -> {
+            state.appUpdateMessage?.let { message ->
+                Text(
+                    message,
+                    color = if (state.isAppUpdateError) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                )
+            }
+            OutlinedButton(onClick = onCheckAppUpdate, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.app_update_check_action))
+            }
+        }
     }
 }
 

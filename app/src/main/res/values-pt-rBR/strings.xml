@@ -13,6 +13,15 @@
     <string name="library_notification_settings_action">Configurações de notificações</string>
     <string name="settings_action">Configurações</string>
     <string name="settings_title">Configurações</string>
+    <string name="settings_section_appearance">Aparência</string>
+    <string name="settings_section_searches">Buscas</string>
+    <string name="settings_section_notifications">Notificações</string>
+    <string name="settings_section_backup">Backup</string>
+    <string name="settings_section_sites">Sites</string>
+    <string name="settings_section_about">Sobre</string>
+    <string name="settings_notifications_status_enabled">Ativadas</string>
+    <string name="settings_notifications_status_disabled">Desativadas</string>
+    <string name="settings_dialog_close">Fechar</string>
     <string name="settings_layout_title">Visualização da biblioteca</string>
     <string name="settings_layout_description">Escolha como seus mangás serão exibidos.</string>
     <string name="settings_theme_title">Tema do aplicativo</string>

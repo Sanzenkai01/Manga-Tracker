@@ -14,6 +14,14 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Cabeçalho e verificação compactos; atualização por ícone na barra superior; capítulos em linhas com abertura independente e controle acessível de leitura.
 - A ação de marcar o capítulo e os anteriores como lidos permanece disponível no menu da linha.
 
+### Refinamento visual: configurações
+
+- Configurações organizadas em Aparência, Buscas, Notificações, Backup, Sites e Sobre; tema e intervalo mostram o valor atual e abrem diálogos de escolha.
+- O estado das notificações fica visível, a configuração de site usa uma linha de lista e versão/atualização ficam ao final. Preferências e ações existentes foram preservadas.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin`.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas não executados: não havia dispositivo conectado e nenhum emulador estava disponível.
+
 ### Compartilhamento de link
 
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
