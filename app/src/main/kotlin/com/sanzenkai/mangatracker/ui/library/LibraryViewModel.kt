@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
@@ -39,14 +40,17 @@ class LibraryViewModel(
     val uiState = combine(
         mangaRepository.observeLibrary(),
         preferencesRepository.observeLayout(),
+        preferencesRepository.observeSortOrder(),
         preferenceError,
         interactionState,
-    ) { mangas, layout, error, interaction ->
+    ) { mangas, layout, sortOrder, error, interaction ->
         LibraryUiState(
             isLoading = false,
             mangas = mangas,
             layout = layout,
+            sortOrder = sortOrder,
             readFilter = interaction.readFilter,
+            searchQuery = interaction.searchQuery,
             isRefreshing = interaction.isRefreshing,
             refreshSummary = interaction.refreshSummary,
             refreshError = interaction.refreshError,
@@ -89,6 +93,24 @@ class LibraryViewModel(
 
     fun setReadFilter(filter: LibraryReadFilter) {
         interactionState.value = interactionState.value.copy(readFilter = filter)
+    }
+
+    fun setSearchQuery(query: String) {
+        interactionState.value = interactionState.value.copy(searchQuery = query)
+    }
+
+    fun setSortOrder(sortOrder: LibrarySortOrder) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setSortOrder(sortOrder)
+                preferenceError.value = null
+            } catch (error: IOException) {
+                preferenceError.value = localizedMessage(
+                    english = "The library sort order could not be saved.",
+                    portugueseBrazilian = "Não foi possível salvar a ordenação da biblioteca.",
+                )
+            }
+        }
     }
 
     fun refreshAllMonitoredManga() {
@@ -244,6 +266,7 @@ class LibraryViewModel(
 
     private data class LibraryInteractionState(
         val readFilter: LibraryReadFilter = LibraryReadFilter.ALL,
+        val searchQuery: String = "",
         val isRefreshing: Boolean = false,
         val refreshSummary: LibraryRefreshSummary? = null,
         val refreshError: String? = null,

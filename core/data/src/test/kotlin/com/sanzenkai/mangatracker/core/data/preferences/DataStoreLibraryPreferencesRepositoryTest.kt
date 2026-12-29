@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.core.data.preferences
 
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,19 @@ class DataStoreLibraryPreferencesRepositoryTest {
         assertEquals(
             MonitoringInterval.SIX_HOURS,
             DataStoreLibraryPreferencesRepository(context).observeMonitoringInterval().first(),
+        )
+    }
+
+    @Test
+    fun librarySortOrderPersistsAcrossRepositoryInstances() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val repository = DataStoreLibraryPreferencesRepository(context)
+
+        repository.setSortOrder(LibrarySortOrder.UNREAD_COUNT)
+
+        assertEquals(
+            LibrarySortOrder.UNREAD_COUNT,
+            DataStoreLibraryPreferencesRepository(context).observeSortOrder().first(),
         )
     }
 }

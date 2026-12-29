@@ -6,6 +6,7 @@
 - Última release publicada: `v0.3.4`. A versão `0.3.5` está no código, mas não foi publicada; esta sequência de manutenção não altera versão nem publica release.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
+- A biblioteca oferece busca por título sem diferenciar acentos/maiúsculas, preserva filtros, e permite ordenar por atualização, quantidade não lida ou nome; a ordenação fica no DataStore.
 - Cadastro e acompanhamento de mangás, histórico de leitura, backup JSON mesclado sem apagar registros, notificações de capítulos e atualização do app estão implementados.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
@@ -15,5 +16,6 @@
 
 - A manutenção anterior passou no comando Gradle completo e em `git diff --check`; isso não valida as funcionalidades iniciadas nesta sequência.
 - Compartilhamento: passou `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.
+- Busca/ordenação: passaram `.\gradlew.bat :app:testDebugUnitTest` e `.\gradlew.bat :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepositoryTest --rerun-tasks`.
 - Validação Gradle completa desta sequência e conferência em dispositivo ainda pendentes.
 - Histórico de versões, alterações e releases: [CHANGELOG.md](./CHANGELOG.md).

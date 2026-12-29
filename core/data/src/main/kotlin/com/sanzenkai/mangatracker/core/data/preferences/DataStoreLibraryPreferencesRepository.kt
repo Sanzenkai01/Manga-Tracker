@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SiteProblemNotificationRepository
@@ -33,6 +34,21 @@ class DataStoreLibraryPreferencesRepository(
     override suspend fun setLayout(layout: LibraryLayout) {
         dataStore.edit { preferences ->
             preferences[GRID_LAYOUT_KEY] = layout == LibraryLayout.GRID
+        }
+    }
+
+    override fun observeSortOrder(): Flow<LibrarySortOrder> =
+        dataStore.data.map { preferences ->
+            preferences[LIBRARY_SORT_ORDER_KEY]
+                ?.let { storedOrder ->
+                    LibrarySortOrder.values().firstOrNull { it.name == storedOrder }
+                }
+                ?: LibrarySortOrder.TITLE
+        }
+
+    override suspend fun setSortOrder(sortOrder: LibrarySortOrder) {
+        dataStore.edit { preferences ->
+            preferences[LIBRARY_SORT_ORDER_KEY] = sortOrder.name
         }
     }
 
@@ -67,6 +83,7 @@ class DataStoreLibraryPreferencesRepository(
 
     private companion object {
         val GRID_LAYOUT_KEY = booleanPreferencesKey("library_grid_layout")
+        val LIBRARY_SORT_ORDER_KEY = stringPreferencesKey("library_sort_order")
         val THEME_MODE_KEY = stringPreferencesKey("app_theme_mode")
         val MONITORING_INTERVAL_HOURS_KEY = intPreferencesKey("monitoring_interval_hours")
     }

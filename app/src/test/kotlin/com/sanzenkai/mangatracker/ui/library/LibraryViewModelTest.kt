@@ -6,6 +6,7 @@ import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.ChapterSyncResult
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
@@ -375,6 +376,11 @@ class LibraryViewModelTest {
         override fun observeLayout(): Flow<LibraryLayout> = flowOf(LibraryLayout.LIST)
 
         override suspend fun setLayout(layout: LibraryLayout) = Unit
+
+        override fun observeSortOrder(): Flow<LibrarySortOrder> =
+            flowOf(LibrarySortOrder.TITLE)
+
+        override suspend fun setSortOrder(sortOrder: LibrarySortOrder) = Unit
 
         override fun observeThemeMode(): Flow<AppThemeMode> = flowOf(AppThemeMode.SYSTEM)
 

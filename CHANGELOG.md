@@ -8,9 +8,16 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
 
+### Busca e ordenação da biblioteca
+
+- Busca de título ignora acentos e diferenças entre maiúsculas/minúsculas, preservando os filtros de leitura existentes.
+- Adicionadas ordenações por atualização mais recente, maior quantidade de capítulos não lidos e nome; a escolha persiste no DataStore.
+
 ### Verificação
 
 - Passou: `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.
+- Passou: `.\gradlew.bat :app:testDebugUnitTest`.
+- Passou: `.\gradlew.bat :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepositoryTest --rerun-tasks`.
 - O fluxo real de recebimento do `ACTION_SEND` ainda não foi exercitado em dispositivo.
 
 ## Manutenção não publicada

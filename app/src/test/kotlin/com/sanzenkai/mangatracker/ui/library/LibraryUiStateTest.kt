@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.ui.library
 
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.ui.ReadingStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -49,12 +50,63 @@ class LibraryUiStateTest {
         )
 
         assertEquals(
-            mangas,
+            listOf("empty", "read", "unread"),
             LibraryUiState(
                 isLoading = false,
                 mangas = mangas,
                 readFilter = LibraryReadFilter.ALL,
-            ).visibleMangas,
+            ).visibleMangas.map(MangaSummary::id),
+        )
+    }
+
+    @Test
+    fun titleSearchIgnoresAccentsAndCaseAndCombinesWithReadFilter() {
+        val state = LibraryUiState(
+            mangas = listOf(
+                manga("unread-a", unread = 1, title = "Árvore Azul"),
+                manga("read", unread = 0, title = "Árvore Verde"),
+                manga("unread-b", unread = 2, title = "arvore antiga"),
+                manga("other", unread = 1, title = "Mangá"),
+            ),
+            searchQuery = "ARVORE",
+            readFilter = LibraryReadFilter.UNREAD,
+            sortOrder = LibrarySortOrder.TITLE,
+        )
+
+        assertEquals(
+            setOf("unread-a", "unread-b"),
+            state.visibleMangas.map(MangaSummary::id).toSet(),
+        )
+    }
+
+    @Test
+    fun sortingSupportsRecentUpdatesUnreadCountsAndName() {
+        val mangas = listOf(
+            manga("zeta", unread = 3, title = "Zeta", latestAt = 10L),
+            manga("alfa", unread = 1, title = "Alfa", latestAt = 30L),
+            manga("beta", unread = 5, title = "Beta", latestAt = 20L),
+        )
+
+        assertEquals(
+            listOf("alfa", "beta", "zeta"),
+            LibraryUiState(
+                mangas = mangas,
+                sortOrder = LibrarySortOrder.RECENT_UPDATE,
+            ).visibleMangas.map(MangaSummary::id),
+        )
+        assertEquals(
+            listOf("beta", "zeta", "alfa"),
+            LibraryUiState(
+                mangas = mangas,
+                sortOrder = LibrarySortOrder.UNREAD_COUNT,
+            ).visibleMangas.map(MangaSummary::id),
+        )
+        assertEquals(
+            listOf("alfa", "beta", "zeta"),
+            LibraryUiState(
+                mangas = mangas,
+                sortOrder = LibrarySortOrder.TITLE,
+            ).visibleMangas.map(MangaSummary::id),
         )
     }
 
@@ -78,11 +130,14 @@ class LibraryUiStateTest {
         unread: Int,
         newUnread: Int = 0,
         latestChapter: String? = "Chapter 1",
+        title: String = id,
+        latestAt: Long? = null,
     ) = MangaSummary(
         id = id,
-        title = id,
+        title = title,
         originalCoverUrl = null,
         latestChapterLabel = latestChapter,
+        latestChapterAtEpochMillis = latestAt,
         unreadChapterCount = unread,
         newUnreadChapterCount = newUnread,
     )

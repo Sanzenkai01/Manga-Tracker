@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
@@ -309,6 +310,11 @@ class SettingsViewModelTest {
         override suspend fun setLayout(layout: LibraryLayout) {
             this.layout.value = layout
         }
+
+        override fun observeSortOrder(): Flow<LibrarySortOrder> =
+            MutableStateFlow(LibrarySortOrder.TITLE)
+
+        override suspend fun setSortOrder(sortOrder: LibrarySortOrder) = Unit
 
         override fun observeThemeMode(): Flow<AppThemeMode> = themeMode
 

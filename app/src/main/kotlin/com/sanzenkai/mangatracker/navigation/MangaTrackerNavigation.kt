@@ -156,6 +156,8 @@ fun MangaTrackerNavigation(
                 onOpenNotificationSettings = ::openNotificationSettings,
                 onLayoutChanged = viewModel::setLayout,
                 onReadFilterChanged = viewModel::setReadFilter,
+                onSearchQueryChanged = viewModel::setSearchQuery,
+                onSortOrderChanged = viewModel::setSortOrder,
                 onRefreshAll = viewModel::refreshAllMonitoredManga,
                 onMangaLongPress = viewModel::selectManga,
                 onMangaSelectionToggle = viewModel::toggleMangaSelection,

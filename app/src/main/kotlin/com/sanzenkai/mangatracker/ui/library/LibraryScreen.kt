@@ -16,17 +16,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -48,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +67,8 @@ fun LibraryScreen(
     onOpenNotificationSettings: () -> Unit,
     onLayoutChanged: (LibraryLayout) -> Unit,
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
+    onSearchQueryChanged: (String) -> Unit,
+    onSortOrderChanged: (LibrarySortOrder) -> Unit,
     onRefreshAll: () -> Unit,
     onMangaClick: (String) -> Unit,
     onMangaLongPress: (String) -> Unit,
@@ -70,6 +79,7 @@ fun LibraryScreen(
     onRemoveSelected: () -> Unit,
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
+    var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -219,6 +229,30 @@ fun LibraryScreen(
                         }
                     }
                 } else {
+                    OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = onSearchQueryChanged,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        label = { Text(stringResource(R.string.library_search_label)) },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Search, contentDescription = null)
+                        },
+                        trailingIcon = {
+                            if (state.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchQueryChanged("") }) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = stringResource(
+                                            R.string.library_search_clear,
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                    )
                     SingleChoiceSegmentedButtonRow(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -242,6 +276,42 @@ fun LibraryScreen(
                                         },
                                     ),
                                     maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                    ) {
+                        TextButton(
+                            onClick = { isSortMenuExpanded = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.library_sort_by,
+                                    stringResource(state.sortOrder.labelResource()),
+                                ),
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Start,
+                            )
+                            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                        }
+                        DropdownMenu(
+                            expanded = isSortMenuExpanded,
+                            onDismissRequest = { isSortMenuExpanded = false },
+                        ) {
+                            LibrarySortOrder.values().forEach { sortOrder ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(stringResource(sortOrder.labelResource()))
+                                    },
+                                    onClick = {
+                                        isSortMenuExpanded = false
+                                        onSortOrderChanged(sortOrder)
+                                    },
                                 )
                             }
                         }
@@ -301,7 +371,9 @@ fun LibraryScreen(
                     ) {
                         Text(
                             text = stringResource(
-                                if (state.readFilter == LibraryReadFilter.READ) {
+                                if (state.searchQuery.isNotBlank()) {
+                                    R.string.library_search_no_results
+                                } else if (state.readFilter == LibraryReadFilter.READ) {
                                     R.string.library_filter_empty_read
                                 } else {
                                     R.string.library_filter_empty_unread
@@ -412,4 +484,11 @@ private fun CenteredContent(
     ) {
         content()
     }
+}
+
+private fun LibrarySortOrder.labelResource(): Int =
+    when (this) {
+        LibrarySortOrder.RECENT_UPDATE -> R.string.library_sort_recent
+        LibrarySortOrder.UNREAD_COUNT -> R.string.library_sort_unread
+        LibrarySortOrder.TITLE -> R.string.library_sort_title
 }

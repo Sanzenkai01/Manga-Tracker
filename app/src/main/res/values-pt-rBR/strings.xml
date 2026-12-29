@@ -110,6 +110,13 @@
     <string name="library_filter_unread">Não lidos</string>
     <string name="library_filter_empty_read">Nenhum mangá lido ainda.</string>
     <string name="library_filter_empty_unread">Nenhum mangá com capítulos não lidos.</string>
+    <string name="library_search_label">Buscar por título</string>
+    <string name="library_search_clear">Limpar busca</string>
+    <string name="library_search_no_results">Nenhum mangá corresponde à busca.</string>
+    <string name="library_sort_by">Ordenar por: %1$s</string>
+    <string name="library_sort_recent">Atualizados recentemente</string>
+    <string name="library_sort_unread">Mais capítulos não lidos</string>
+    <string name="library_sort_title">Nome</string>
     <plurals name="library_selection_count">
         <item quantity="one">%1$d selecionado</item>
         <item quantity="other">%1$d selecionados</item>
