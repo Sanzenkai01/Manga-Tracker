@@ -10,8 +10,12 @@ import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepos
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.data.backup.JsonMangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.JsonMangaBackupImporter
+import com.sanzenkai.mangatracker.data.backup.AutomaticBackupManager
+import com.sanzenkai.mangatracker.data.backup.DefaultAutomaticBackupManager
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
+import com.sanzenkai.mangatracker.data.backup.SafAutomaticBackupDocumentStore
+import com.sanzenkai.mangatracker.data.backup.WorkManagerAutomaticBackupScheduler
 import com.sanzenkai.mangatracker.core.parser.engine.ParserRegistry
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
 import com.sanzenkai.mangatracker.parsers.site.MangaSiteParsers
@@ -63,6 +67,14 @@ class AppContainer(context: Context) {
         contentResolver = context.contentResolver,
         libraryPreferencesRepository = libraryPreferencesRepository,
     )
+    private val automaticBackupScheduler = WorkManagerAutomaticBackupScheduler(context)
+    val automaticBackupManager: AutomaticBackupManager = DefaultAutomaticBackupManager(
+        contentResolver = context.contentResolver,
+        preferencesRepository = dataContainer.automaticBackupPreferencesRepository,
+        backupScheduler = automaticBackupScheduler,
+        documentStore = SafAutomaticBackupDocumentStore(context.contentResolver),
+        backupExporter = mangaBackupExporter,
+    )
     private val workManagerScheduler = WorkManagerMonitoringScheduler(context) {
         libraryPreferencesRepository.observeUnmeteredOnly().first()
     }
@@ -112,6 +124,7 @@ class AppContainer(context: Context) {
             pendingChapterNotificationScheduler,
             GitHubAppUpdater(context),
             appVersionName,
+            automaticBackupManager,
             activeMonitoredMangaIds = {
                 mangaRepository.observeLibrary().first()
                     .filter { it.monitoringEnabled }
@@ -137,6 +150,16 @@ class AppContainer(context: Context) {
                 pendingChapterNotificationScheduler.schedulePendingDelivery(
                     quietHours.delayUntilEndMillis(java.time.ZonedDateTime.now()),
                 )
+                if (
+                    dataContainer.automaticBackupPreferencesRepository
+                        .observeAutomaticBackupStatus()
+                        .first()
+                        .folderUri == null
+                ) {
+                    automaticBackupScheduler.cancelWeeklyBackup()
+                } else {
+                    automaticBackupScheduler.ensureWeeklyBackup()
+                }
             } catch (error: IOException) {
                 Log.e(TAG, "Could not load the saved monitoring interval.", error)
             } catch (error: IllegalStateException) {
@@ -190,6 +213,7 @@ private class SettingsViewModelFactory(
     private val pendingChapterNotificationScheduler: PendingChapterNotificationScheduler,
     private val appUpdater: AppUpdater,
     private val appVersionName: String,
+    private val automaticBackupManager: AutomaticBackupManager,
     private val activeMonitoredMangaIds: suspend () -> Set<String>,
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -204,6 +228,7 @@ private class SettingsViewModelFactory(
                 appVersionName,
                 pendingChapterNotificationScheduler,
                 activeMonitoredMangaIds,
+                automaticBackupManager,
             ) as T
         }
         throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")

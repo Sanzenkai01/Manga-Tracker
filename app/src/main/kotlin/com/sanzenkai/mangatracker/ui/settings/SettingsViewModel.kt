@@ -10,8 +10,10 @@ import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
+import com.sanzenkai.mangatracker.data.backup.AutomaticBackupManager
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
+import com.sanzenkai.mangatracker.data.backup.NoOpAutomaticBackupManager
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.monitoring.NoOpMonitoringScheduler
 import com.sanzenkai.mangatracker.notifications.NoOpPendingChapterNotificationScheduler
@@ -26,6 +28,7 @@ import java.io.IOException
 import java.time.ZonedDateTime
 import org.json.JSONException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -45,6 +48,7 @@ class SettingsViewModel(
     private val pendingChapterNotificationScheduler: PendingChapterNotificationScheduler =
         NoOpPendingChapterNotificationScheduler,
     private val activeMonitoredMangaIds: suspend () -> Set<String> = { emptySet() },
+    private val automaticBackupManager: AutomaticBackupManager = NoOpAutomaticBackupManager,
 ) : ViewModel() {
     private val actionError = MutableStateFlow<String?>(null)
     private val backupState = MutableStateFlow(BackupUiState())
@@ -95,6 +99,14 @@ class SettingsViewModel(
             isBackupError = backup.isError,
         )
     }
+        .combine(automaticBackupManager.observeStatus()) { state, automaticBackup ->
+            state.copy(
+                automaticBackupFolderConfigured = automaticBackup.folderUri != null,
+                lastAutomaticBackupAtEpochMillis =
+                    automaticBackup.lastSuccessfulBackupAtEpochMillis,
+                lastAutomaticBackupFailed = automaticBackup.lastAttemptFailed,
+            )
+        }
         .combine(appUpdateState) { state, appUpdate ->
             state.copy(
                 appUpdate = appUpdate.update,
@@ -425,6 +437,54 @@ class SettingsViewModel(
                     message = localizedMessage(
                         english = "The saved library could not be read for the backup.",
                         portugueseBrazilian = "Não foi possível ler a biblioteca salva para criar o backup.",
+                    ),
+                    isError = true,
+                )
+            }
+        }
+    }
+
+    fun chooseAutomaticBackupFolder(folder: Uri) {
+        viewModelScope.launch {
+            try {
+                automaticBackupManager.selectFolder(folder)
+                backupState.value = BackupUiState(
+                    message = localizedMessage(
+                        english = "Weekly automatic backups are enabled for this folder.",
+                        portugueseBrazilian = "Os backups automáticos semanais foram ativados nesta pasta.",
+                    ),
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: IOException) {
+                backupState.value = BackupUiState(
+                    message = localizedMessage(
+                        english = "The folder could not be saved for automatic backups.",
+                        portugueseBrazilian = "Não foi possível salvar a pasta para os backups automáticos.",
+                    ),
+                    isError = true,
+                )
+            } catch (error: SecurityException) {
+                backupState.value = BackupUiState(
+                    message = localizedMessage(
+                        english = "The app could not keep access to that folder. Choose it again.",
+                        portugueseBrazilian = "O app não conseguiu manter o acesso a essa pasta. Escolha-a novamente.",
+                    ),
+                    isError = true,
+                )
+            } catch (error: IllegalArgumentException) {
+                backupState.value = BackupUiState(
+                    message = localizedMessage(
+                        english = "That folder cannot be used for automatic backups.",
+                        portugueseBrazilian = "Essa pasta não pode ser usada para backups automáticos.",
+                    ),
+                    isError = true,
+                )
+            } catch (error: IllegalStateException) {
+                backupState.value = BackupUiState(
+                    message = localizedMessage(
+                        english = "The weekly backup could not be scheduled.",
+                        portugueseBrazilian = "Não foi possível agendar o backup semanal.",
                     ),
                     isError = true,
                 )

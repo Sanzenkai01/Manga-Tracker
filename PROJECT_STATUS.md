@@ -10,7 +10,7 @@
 - Nos detalhes, “Marcar este e anteriores como lidos” atualiza em uma operação transacional, registra o histórico e oferece desfazer.
 - Nos detalhes, “Continuar lendo” abre o capítulo não lido mais antigo pela ordem exibida; abrir mantém o estado de leitura inalterado.
 - As buscas automáticas podem exigir rede não tarifada. Horários silenciosos adiam notificações de capítulos e alertas de site, entregues por trabalho persistente após o período sem exigir outra busca.
-- Cadastro e acompanhamento de mangás, histórico de leitura, backup JSON mesclado sem apagar registros, notificações de capítulos e atualização do app estão implementados.
+- Cadastro e acompanhamento de mangás, histórico de leitura, backup JSON manual e automático semanal em pasta escolhida, notificações de capítulos e atualização do app estão implementados. O backup automático mantém os três arquivos mais recentes e mostra a data do último sucesso ou o aviso de falha.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
@@ -23,5 +23,6 @@
 - Leitura em lote/desfazer: passou `.\gradlew.bat --no-daemon --max-workers=1 :core:data:testDebugUnitTest :app:testDebugUnitTest`.
 - Continuar lendo: passou `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.details.ContinueReadingTest`.
 - Wi-Fi não tarifado e horário silencioso: passaram `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`, incluindo testes de adiamento e entrega de notificações de capítulos e alertas de site.
+- Backup automático: passaram os testes direcionados de persistência DataStore, retenção de três arquivos, agendamento semanal e estado de Configurações.
 - Validação Gradle completa desta sequência e conferência em dispositivo ainda pendentes.
 - Histórico de versões, alterações e releases: [CHANGELOG.md](./CHANGELOG.md).

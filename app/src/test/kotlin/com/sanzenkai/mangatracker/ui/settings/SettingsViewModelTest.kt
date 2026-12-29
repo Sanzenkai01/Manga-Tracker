@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
+import com.sanzenkai.mangatracker.core.domain.model.AutomaticBackupStatus
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
@@ -11,6 +12,7 @@ import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
+import com.sanzenkai.mangatracker.data.backup.AutomaticBackupManager
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import com.sanzenkai.mangatracker.update.AppUpdate
@@ -216,6 +218,46 @@ class SettingsViewModelTest {
         try {
             collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
                 viewModel.uiState.collect()
+            }
+
+            @Test
+            fun choosingAutomaticBackupFolderShowsPersistedDateAndFailureStatus() = runTest {
+                val automaticBackupManager = RecordingAutomaticBackupManager().apply {
+                    status.value = AutomaticBackupStatus(
+                        lastSuccessfulBackupAtEpochMillis = 1_800_000_000_000L,
+                        lastAttemptFailed = true,
+                    )
+                }
+                val viewModel = SettingsViewModel(
+                    FakeLibraryPreferencesRepository(),
+                    FakeMangaBackupExporter(),
+                    FakeMangaBackupImporter(),
+                    automaticBackupManager = automaticBackupManager,
+                )
+                val viewModelStore = ViewModelStore().apply { put("settings", viewModel) }
+                var collection: Job? = null
+                try {
+                    collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                        viewModel.uiState.collect()
+                    }
+                    advanceUntilIdle()
+
+                    val folder = Uri.parse("content://backup/tree/library")
+                    viewModel.chooseAutomaticBackupFolder(folder)
+                    advanceUntilIdle()
+
+                    assertEquals(folder, automaticBackupManager.selectedFolder)
+                    assertEquals(true, viewModel.uiState.value.automaticBackupFolderConfigured)
+                    assertEquals(
+                        1_800_000_000_000L,
+                        viewModel.uiState.value.lastAutomaticBackupAtEpochMillis,
+                    )
+                    assertEquals(true, viewModel.uiState.value.lastAutomaticBackupFailed)
+                    assertEquals(false, viewModel.uiState.value.isBackupError)
+                } finally {
+                    collection?.cancel()
+                    viewModelStore.clear()
+                }
             }
             advanceUntilIdle()
 
@@ -433,6 +475,20 @@ class SettingsViewModelTest {
         override fun schedulePendingDelivery(delayMillis: Long) {
             scheduledDelays += delayMillis
         }
+    }
+
+    private class RecordingAutomaticBackupManager : AutomaticBackupManager {
+        val status = MutableStateFlow(AutomaticBackupStatus())
+        var selectedFolder: Uri? = null
+
+        override fun observeStatus(): Flow<AutomaticBackupStatus> = status
+
+        override suspend fun selectFolder(uri: Uri) {
+            selectedFolder = uri
+            status.value = status.value.copy(folderUri = uri.toString())
+        }
+
+        override suspend fun runWeeklyBackup() = Unit
     }
 
     private class FakeMangaBackupExporter : MangaBackupExporter {

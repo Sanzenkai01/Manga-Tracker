@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.core.data.preferences
 
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
+import com.sanzenkai.mangatracker.core.domain.model.AutomaticBackupStatus
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
@@ -86,6 +87,41 @@ class DataStoreLibraryPreferencesRepositoryTest {
         assertEquals(
             quietHours,
             DataStoreLibraryPreferencesRepository(context).observeQuietHours().first(),
+        )
+    }
+
+    @Test
+    fun automaticBackupFolderAndStatusPersistAndSuccessClearsFailure() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val repository = DataStoreLibraryPreferencesRepository(context)
+        val folderUri = "content://com.android.externalstorage.documents/tree/primary%3ADocuments"
+
+        repository.recordAutomaticBackupSuccess(1_700_000_000_000L)
+        repository.setAutomaticBackupFolder(folderUri)
+        repository.recordAutomaticBackupFailure()
+
+        assertEquals(
+            AutomaticBackupStatus(
+                folderUri = folderUri,
+                lastSuccessfulBackupAtEpochMillis = 1_700_000_000_000L,
+                lastAttemptFailed = true,
+            ),
+            DataStoreLibraryPreferencesRepository(context)
+                .observeAutomaticBackupStatus()
+                .first(),
+        )
+
+        repository.recordAutomaticBackupSuccess(1_800_000_000_000L)
+
+        assertEquals(
+            AutomaticBackupStatus(
+                folderUri = folderUri,
+                lastSuccessfulBackupAtEpochMillis = 1_800_000_000_000L,
+                lastAttemptFailed = false,
+            ),
+            DataStoreLibraryPreferencesRepository(context)
+                .observeAutomaticBackupStatus()
+                .first(),
         )
     }
 }

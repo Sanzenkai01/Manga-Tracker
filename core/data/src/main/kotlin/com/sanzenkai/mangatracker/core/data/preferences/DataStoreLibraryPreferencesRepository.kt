@@ -7,10 +7,12 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
+import com.sanzenkai.mangatracker.core.domain.model.AutomaticBackupStatus
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
+import com.sanzenkai.mangatracker.core.domain.repository.AutomaticBackupPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SiteProblemNotificationRepository
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +23,7 @@ private val Context.preferencesDataStore by preferencesDataStore(name = "manga_t
 
 class DataStoreLibraryPreferencesRepository(
     context: Context,
-) : LibraryPreferencesRepository {
+) : LibraryPreferencesRepository, AutomaticBackupPreferencesRepository {
     private val dataStore = context.applicationContext.preferencesDataStore
 
     override fun observeLayout(): Flow<LibraryLayout> =
@@ -117,6 +119,35 @@ class DataStoreLibraryPreferencesRepository(
         }
     }
 
+    override fun observeAutomaticBackupStatus(): Flow<AutomaticBackupStatus> =
+        dataStore.data.map { preferences ->
+            AutomaticBackupStatus(
+                folderUri = preferences[AUTOMATIC_BACKUP_FOLDER_URI_KEY],
+                lastSuccessfulBackupAtEpochMillis =
+                    preferences[AUTOMATIC_BACKUP_LAST_SUCCESS_EPOCH_MILLIS_KEY],
+                lastAttemptFailed = preferences[AUTOMATIC_BACKUP_LAST_ATTEMPT_FAILED_KEY] ?: false,
+            )
+        }
+
+    override suspend fun setAutomaticBackupFolder(uri: String) {
+        dataStore.edit { preferences ->
+            preferences[AUTOMATIC_BACKUP_FOLDER_URI_KEY] = uri
+        }
+    }
+
+    override suspend fun recordAutomaticBackupSuccess(atEpochMillis: Long) {
+        dataStore.edit { preferences ->
+            preferences[AUTOMATIC_BACKUP_LAST_SUCCESS_EPOCH_MILLIS_KEY] = atEpochMillis
+            preferences[AUTOMATIC_BACKUP_LAST_ATTEMPT_FAILED_KEY] = false
+        }
+    }
+
+    override suspend fun recordAutomaticBackupFailure() {
+        dataStore.edit { preferences ->
+            preferences[AUTOMATIC_BACKUP_LAST_ATTEMPT_FAILED_KEY] = true
+        }
+    }
+
     private companion object {
         val GRID_LAYOUT_KEY = booleanPreferencesKey("library_grid_layout")
         val LIBRARY_SORT_ORDER_KEY = stringPreferencesKey("library_sort_order")
@@ -126,6 +157,13 @@ class DataStoreLibraryPreferencesRepository(
         val QUIET_HOURS_ENABLED_KEY = booleanPreferencesKey("quiet_hours_enabled")
         val QUIET_HOURS_START_MINUTE_KEY = intPreferencesKey("quiet_hours_start_minute")
         val QUIET_HOURS_END_MINUTE_KEY = intPreferencesKey("quiet_hours_end_minute")
+        val AUTOMATIC_BACKUP_FOLDER_URI_KEY = stringPreferencesKey("automatic_backup_folder_uri")
+        val AUTOMATIC_BACKUP_LAST_SUCCESS_EPOCH_MILLIS_KEY =
+            androidx.datastore.preferences.core.longPreferencesKey(
+                "automatic_backup_last_success_epoch_millis",
+            )
+        val AUTOMATIC_BACKUP_LAST_ATTEMPT_FAILED_KEY =
+            booleanPreferencesKey("automatic_backup_last_attempt_failed")
     }
 }
 

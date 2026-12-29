@@ -28,6 +28,12 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Horário silencioso adia avisos de capítulos e de problemas nos sites. A entrega pendente é persistida e executada depois do período sem depender de uma nova busca.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`.
 
+### Backup automático semanal
+
+- Adicionada escolha de pasta pelo seletor de documentos do Android com permissão persistente; o WorkManager agenda o backup semanal sem exigir rede.
+- O backup reutiliza o formato JSON existente, mantém os três arquivos automáticos mais recentes e exibe a data do último sucesso ou um aviso de falha nas Configurações.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepositoryTest :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.data.backup.AutomaticBackupManagerTest --tests com.sanzenkai.mangatracker.data.backup.WorkManagerAutomaticBackupSchedulerTest --tests com.sanzenkai.mangatracker.ui.settings.SettingsViewModelTest`.
+
 ### Verificação
 
 - Passou: `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.

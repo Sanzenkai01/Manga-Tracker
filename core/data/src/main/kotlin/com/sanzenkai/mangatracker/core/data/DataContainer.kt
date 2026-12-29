@@ -12,6 +12,7 @@ import com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferen
 import com.sanzenkai.mangatracker.core.data.preferences.DataStoreSiteProblemNotificationRepository
 import com.sanzenkai.mangatracker.core.data.repository.RoomMangaRepository
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
+import com.sanzenkai.mangatracker.core.domain.repository.AutomaticBackupPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SiteProblemNotificationRepository
 
@@ -31,8 +32,10 @@ class DataContainer(context: Context) {
         .build()
 
     val mangaRepository: MangaRepository = RoomMangaRepository(database)
-    val libraryPreferencesRepository: LibraryPreferencesRepository =
-        DataStoreLibraryPreferencesRepository(context)
+    private val preferencesRepository = DataStoreLibraryPreferencesRepository(context)
+    val libraryPreferencesRepository: LibraryPreferencesRepository = preferencesRepository
+    val automaticBackupPreferencesRepository: AutomaticBackupPreferencesRepository =
+        preferencesRepository
     val siteProblemNotificationRepository: SiteProblemNotificationRepository =
         DataStoreSiteProblemNotificationRepository(context)
 

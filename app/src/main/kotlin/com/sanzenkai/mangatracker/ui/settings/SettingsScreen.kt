@@ -75,6 +75,7 @@ fun SettingsScreen(
     onEnableNotifications: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onConfigureSite: () -> Unit,
+    onChooseAutomaticBackupFolder: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onCheckAppUpdate: () -> Unit,
@@ -326,6 +327,41 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_backup_title),
                     description = stringResource(R.string.settings_backup_description),
                 ) {
+                    Text(
+                        stringResource(R.string.settings_automatic_backup_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.settings_automatic_backup_last,
+                            state.lastAutomaticBackupAtEpochMillis
+                                ?.let(::formatAutomaticBackupDate)
+                                ?: stringResource(R.string.settings_automatic_backup_never),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (state.lastAutomaticBackupFailed) {
+                        Text(
+                            stringResource(R.string.settings_automatic_backup_failed),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Button(
+                        onClick = onChooseAutomaticBackupFolder,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (state.automaticBackupFolderConfigured) {
+                                    R.string.settings_automatic_backup_change_folder
+                                } else {
+                                    R.string.settings_automatic_backup_choose_folder
+                                },
+                            ),
+                        )
+                    }
                     Button(
                         onClick = onExportBackup,
                         modifier = Modifier.fillMaxWidth(),
@@ -553,6 +589,14 @@ private fun formatMinuteOfDay(minuteOfDay: Int): String =
         minuteOfDay / QuietHours.MINUTES_PER_HOUR,
         minuteOfDay % QuietHours.MINUTES_PER_HOUR,
     ).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
+
+private fun formatAutomaticBackupDate(epochMillis: Long): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+        .withLocale(Locale.getDefault())
+        .format(
+            java.time.Instant.ofEpochMilli(epochMillis)
+                .atZone(java.time.ZoneId.systemDefault()),
+        )
 
 @Composable
 private fun AppDownloadProgress(

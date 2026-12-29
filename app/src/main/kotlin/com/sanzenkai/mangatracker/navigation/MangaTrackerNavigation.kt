@@ -182,6 +182,11 @@ fun MangaTrackerNavigation(
             ) { uri ->
                 uri?.let(settingsViewModel::importBackup)
             }
+            val automaticBackupFolderLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocumentTree(),
+            ) { uri ->
+                uri?.let(settingsViewModel::chooseAutomaticBackupFolder)
+            }
             SettingsScreen(
                 state = state.value,
                 notificationsEnabled = notificationsAvailable,
@@ -203,6 +208,9 @@ fun MangaTrackerNavigation(
                 },
                 onOpenNotificationSettings = ::openNotificationSettings,
                 onConfigureSite = { navController.navigate(SITE_DISCOVERY_ROUTE) },
+                onChooseAutomaticBackupFolder = {
+                    automaticBackupFolderLauncher.launch(null)
+                },
                 onExportBackup = {
                     backupDocumentLauncher.launch(
                         context.getString(R.string.settings_backup_file_name),

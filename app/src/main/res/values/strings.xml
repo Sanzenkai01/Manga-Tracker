@@ -28,6 +28,12 @@
     <string name="settings_backup_import_action">Load backup</string>
     <string name="settings_backup_import_in_progress">Loading backup…</string>
     <string name="settings_backup_file_name">manga-tracker-backup.json</string>
+    <string name="settings_automatic_backup_last">Last automatic backup: %1$s</string>
+    <string name="settings_automatic_backup_never">none yet</string>
+    <string name="settings_automatic_backup_description">Save a backup every week in a folder you choose. The 3 newest automatic backups are kept; Android may delay the schedule.</string>
+    <string name="settings_automatic_backup_failed">The latest automatic backup failed. Check folder access and try again.</string>
+    <string name="settings_automatic_backup_choose_folder">Choose automatic backup folder</string>
+    <string name="settings_automatic_backup_change_folder">Change automatic backup folder</string>
     <string name="settings_app_update_title">App update</string>
     <string name="settings_app_update_description">Keep Manga Tracker up to date with the latest improvements.</string>
     <string name="settings_app_version">Current version: %1$s</string>
