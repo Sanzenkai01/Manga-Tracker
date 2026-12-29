@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão no código: `0.4.0` (`versionCode` 17), local e ainda não publicada.
+- Versão no código: `0.4.0` (`versionCode` 18), aguardando validação do workflow de release.
 - Última release publicada: `v0.3.6`, assinada e verificada pelo workflow do GitHub Actions.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.

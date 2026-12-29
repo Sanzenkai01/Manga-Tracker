@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.4.0 — 2026-12-29 (local, não publicada)
+## 0.4.0 — 2026-12-29 (workflow de release pendente)
 
 ### Modelos de parsing por domínio
 
