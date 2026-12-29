@@ -1,6 +1,8 @@
 package com.sanzenkai.mangatracker.ui.discovery
 
 import android.content.ClipboardManager
+import android.content.ClipData
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -199,6 +201,45 @@ fun SiteDiscoveryScreen(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 )
+            }
+            val diagnosticReason = when (val result = state.result) {
+                is SiteParseResult.Failure -> result.reason
+                else -> state.error
+            }
+            if (diagnosticReason != null) {
+                OutlinedButton(
+                    onClick = {
+                        val diagnostic = SiteDiagnosticFormatter.format(
+                            siteLabel = context.getString(R.string.site_diagnostic_site_label),
+                            reasonLabel = context.getString(R.string.site_diagnostic_reason_label),
+                            rawUrl = state.url,
+                            rawReason = diagnosticReason,
+                        )
+                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                        if (clipboard != null) {
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText(
+                                    context.getString(R.string.site_diagnostic_clip_label),
+                                    diagnostic,
+                                ),
+                            )
+                            Toast.makeText(
+                                context,
+                                R.string.site_diagnostic_copied,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                R.string.site_diagnostic_copy_failed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.site_copy_diagnostic))
+                }
             }
             if (state.isDynamicRenderingPage) {
                 DiscoveryMessageCard(

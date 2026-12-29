@@ -260,6 +260,12 @@
     <string name="site_use_detected_chapter_list">Usar esta lista de capítulos</string>
     <string name="site_show_advanced_configuration">Configuração avançada de CSS e regex</string>
     <string name="site_hide_advanced_configuration">Ocultar configuração avançada</string>
+    <string name="site_copy_diagnostic">Copiar diagnóstico</string>
+    <string name="site_diagnostic_site_label">Site</string>
+    <string name="site_diagnostic_reason_label">Motivo</string>
+    <string name="site_diagnostic_clip_label">Diagnóstico de site do Manga Tracker</string>
+    <string name="site_diagnostic_copied">Diagnóstico copiado. Inclui a origem do site e o erro, sem o caminho da página.</string>
+    <string name="site_diagnostic_copy_failed">Não foi possível acessar a área de transferência.</string>
     <string name="site_title_field">Título do mangá</string>
     <string name="site_cover_field">Capa original</string>
     <string name="site_series_field">Página da série</string>

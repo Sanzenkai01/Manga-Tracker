@@ -21,6 +21,7 @@
 - A descoberta genérica aceita links numéricos da série em qualquer ordem, ordena a janela mais recente primeiro e rejeita números repetidos ou vínculos ambíguos.
 - Quando o HTML não contém uma lista de capítulos, a tela de descoberta pode tentar renderizá-lo em um WebView isolado em primeiro plano. Conteúdo renderizado pode ser pré-visualizado/configurado, mas o cadastro não ativa monitoramento automático porque o WorkManager não executa JavaScript.
 - A configuração manual começa pela seleção de um capítulo com toque; a lista sugerida é mostrada para revisão e só é salva após teste e confirmação. CSS/regex continuam disponíveis como configuração avançada.
+- Em falhas de descoberta, “Copiar diagnóstico” copia a origem do site e o motivo, omitindo caminho, query, fragmento, credenciais e dados identificáveis comuns.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
 
@@ -32,7 +33,7 @@
 - WebView isolado: passaram `.\gradlew.bat --no-daemon :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.network.SameOriginWebResourceFetcherTest :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.discovery.IsolatedWebViewNetworkPolicyTest --tests com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryViewModelTest`, além de `.\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug`.
 - Renderização em WebView ainda não foi exercitada em aparelho/emulador nem contra sites reais; as verificações de rede e descoberta usam testes unitários/servidor local.
 - Configuração guiada por toque: passou `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`; a interação WebView ainda precisa ser conferida em aparelho/emulador.
-- A validação final em `0.4.0` com lint, build e todos os módulos ainda precisa ser executada antes de declarar esta sequência verificada.
+- Validação final local: passou `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
 - Passou na versão local `0.3.7`: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose instrumentados foram compilados, mas não executados em aparelho/emulador.
 - Tela Saúde dos sites: passaram testes do ViewModel e da consulta/projeção Room.

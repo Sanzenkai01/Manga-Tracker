@@ -254,6 +254,12 @@
     <string name="site_use_detected_chapter_list">Use this chapter list</string>
     <string name="site_show_advanced_configuration">Advanced CSS and regex configuration</string>
     <string name="site_hide_advanced_configuration">Hide advanced configuration</string>
+    <string name="site_copy_diagnostic">Copy diagnosis</string>
+    <string name="site_diagnostic_site_label">Site</string>
+    <string name="site_diagnostic_reason_label">Reason</string>
+    <string name="site_diagnostic_clip_label">Manga Tracker site diagnosis</string>
+    <string name="site_diagnostic_copied">Diagnosis copied. It contains the site origin and error, without the page path.</string>
+    <string name="site_diagnostic_copy_failed">Could not access the clipboard.</string>
     <string name="site_title_field">Manga title</string>
     <string name="site_cover_field">Original cover</string>
     <string name="site_series_field">Series page</string>
