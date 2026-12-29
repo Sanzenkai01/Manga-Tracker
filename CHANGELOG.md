@@ -2,6 +2,17 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## Funcionalidades não publicadas — 2026-12-29
+
+### Compartilhamento de link
+
+- Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
+
+### Verificação
+
+- Passou: `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.
+- O fluxo real de recebimento do `ACTION_SEND` ainda não foi exercitado em dispositivo.
+
 ## Manutenção não publicada
 
 ### Alterações
@@ -14,6 +25,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 ### Verificação
 
+- Passou: `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.
 - Passou: `.\gradlew.bat :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
 - Passou: `git diff --check`.
 - Conferência no dispositivo não executada: `adb` não está disponível neste ambiente.

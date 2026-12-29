@@ -155,6 +155,7 @@
     <string name="site_discovery_prompt">Cole o link do mangá ou de um capítulo.</string>
     <string name="site_url_label">Link do mangá ou capítulo</string>
     <string name="site_url_placeholder">https://...</string>
+    <string name="site_shared_link_invalid">O texto compartilhado não contém um link válido.</string>
     <string name="site_paste_button">Colar</string>
     <string name="site_analyze_button">Buscar</string>
     <string name="site_add_to_library">Adicionar</string>

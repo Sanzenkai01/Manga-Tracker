@@ -43,6 +43,7 @@ import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
 import com.sanzenkai.mangatracker.ui.settings.SettingsScreen
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.StateFlow
 
 private const val LIBRARY_ROUTE = "library"
 private const val SITE_DISCOVERY_ROUTE = "site-discovery"
@@ -54,6 +55,8 @@ fun MangaTrackerNavigation(
     container: AppContainer,
     settingsViewModel: SettingsViewModel,
     onInstallAppUpdate: (File) -> Unit,
+    sharedUrlUpdates: StateFlow<String?>,
+    onSharedUrlConsumed: (String) -> Unit,
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -78,7 +81,21 @@ fun MangaTrackerNavigation(
     var pendingRegistrationMangaId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
+    var pendingSharedUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(sharedUrlUpdates) {
+        sharedUrlUpdates.collect { url ->
+            if (url != null) {
+                pendingSharedUrl = url
+                navController.popBackStack(SITE_DISCOVERY_ROUTE, inclusive = false)
+                navController.navigate(SITE_DISCOVERY_ROUTE) {
+                    launchSingleTop = true
+                }
+                onSharedUrlConsumed(url)
+            }
+        }
+    }
 
     LaunchedEffect(settingsViewModel, navController) {
         settingsViewModel.events.collect { event ->
@@ -236,6 +253,12 @@ fun MangaTrackerNavigation(
                 factory = container.siteDiscoveryViewModelFactory,
             )
             val state = viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(pendingSharedUrl, viewModel) {
+                pendingSharedUrl?.let { url ->
+                    viewModel.onUrlChanged(url)
+                    pendingSharedUrl = null
+                }
+            }
             SiteDiscoveryScreen(
                 state = state.value,
                 onUrlChanged = viewModel::onUrlChanged,

@@ -26,14 +26,19 @@ import com.sanzenkai.mangatracker.ui.opening.OpeningAnimation
 import com.sanzenkai.mangatracker.ui.opening.shouldShowOpeningAnimation
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.ui.theme.MangaTrackerTheme
+import com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractor
 import com.sanzenkai.mangatracker.update.AppUpdateInstaller
 import com.sanzenkai.mangatracker.update.AppUpdateInstallResult
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+    private val sharedUrl = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleShareIntent(intent)
 
         val showOpeningAnimation = shouldShowOpeningAnimation(
             isNewActivityInstance = savedInstanceState == null,
@@ -64,6 +69,10 @@ class MainActivity : ComponentActivity() {
                         container = container,
                         settingsViewModel = settingsViewModel,
                         onInstallAppUpdate = ::installAppUpdate,
+                        sharedUrlUpdates = sharedUrl,
+                        onSharedUrlConsumed = { url ->
+                            if (sharedUrl.value == url) sharedUrl.value = null
+                        },
                     )
                     if (openingAnimationState != OPENING_FINISHED ||
                         updateState.shouldShowStartupAppUpdateFlow
@@ -102,6 +111,27 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND ||
+            intent.type?.substringBefore(';') != "text/plain"
+        ) {
+            return
+        }
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        val url = SharedMangaUrlExtractor.extract(text)
+        if (url == null) {
+            Toast.makeText(this, R.string.site_shared_link_invalid, Toast.LENGTH_LONG).show()
+        } else {
+            sharedUrl.value = url
         }
     }
 

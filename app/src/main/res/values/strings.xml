@@ -152,6 +152,7 @@
     <string name="site_discovery_prompt">Paste a manga or chapter link.</string>
     <string name="site_url_label">Manga or chapter link</string>
     <string name="site_url_placeholder">https://...</string>
+    <string name="site_shared_link_invalid">The shared text does not contain a valid web link.</string>
     <string name="site_paste_button">Paste</string>
     <string name="site_analyze_button">Search</string>
     <string name="site_add_to_library">Add</string>
