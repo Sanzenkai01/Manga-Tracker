@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,9 +17,11 @@ import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class LibraryScreenVisualTest {
@@ -105,6 +109,99 @@ class LibraryScreenVisualTest {
         composeRule.mainClock.advanceTimeBy(6_000L)
         composeRule.waitForIdle()
         composeRule.onAllNodesWithText(summary).assertCountEquals(0)
+    }
+
+    @Test
+    fun gridUsesThreeColumnsAndLabelsUnreadAndLatestChapterAccessibly() {
+        val mangas = listOf(
+            MangaSummary(
+                id = "manga-1",
+                title = "A very long manga title that should be ellipsized after two lines",
+                originalCoverUrl = null,
+                latestChapterLabel = "Chapter 79",
+                unreadChapterCount = 13,
+                newUnreadChapterCount = 2,
+                isMonitoringProblem = true,
+            ),
+            MangaSummary(
+                id = "manga-2",
+                title = "Read manga",
+                originalCoverUrl = null,
+                latestChapterLabel = "Chapter 10",
+            ),
+            MangaSummary(
+                id = "manga-3",
+                title = "Third manga",
+                originalCoverUrl = null,
+                latestChapterLabel = "Chapter 3",
+            ),
+            MangaSummary(
+                id = "manga-4",
+                title = "Fourth manga",
+                originalCoverUrl = null,
+                latestChapterLabel = "Chapter 1",
+            ),
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        isLoading = false,
+                        mangas = mangas,
+                        layout = LibraryLayout.GRID,
+                    ),
+                    notificationsAvailable = true,
+                    onDiscoverSites = {},
+                    onOpenSettings = {},
+                    onOpenSiteHealth = {},
+                    onOpenNotificationSettings = {},
+                    onLayoutChanged = {},
+                    onReadFilterChanged = {},
+                    onSearchQueryChanged = {},
+                    onSortOrderChanged = {},
+                    onRefreshSummaryDismissed = {},
+                    onRefreshAll = {},
+                    onMangaClick = {},
+                    onMangaLongPress = {},
+                    onMangaSelectionToggle = {},
+                    onClearSelection = {},
+                    onMarkSelectedAsRead = {},
+                    onMarkSelectedAsUnread = {},
+                    onRemoveSelected = {},
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val tiles = composeRule.onAllNodesWithTag(LIBRARY_MANGA_TILE_TAG)
+            .fetchSemanticsNodes()
+        assertTrue("Expected at least three visible grid cards", tiles.size >= 3)
+        val firstRowY = tiles.take(3).map { node -> node.boundsInRoot.center.y }
+        assertTrue(
+            "The first three cards should share a row",
+            maxOf(firstRowY[0], firstRowY[1], firstRowY[2]) -
+                minOf(firstRowY[0], firstRowY[1], firstRowY[2]) < 1f,
+        )
+
+        val unreadDescription = context.getString(
+            R.string.library_tile_unread_with_new_accessibility,
+            context.resources.getQuantityString(
+                R.plurals.library_tile_unread_count,
+                13,
+                13,
+            ),
+            2,
+        )
+        composeRule.onNodeWithContentDescription(unreadDescription).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(R.string.library_tile_chapter, "79"),
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText(
+            context.getString(R.string.chapter_status_read),
+        ).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(
+            context.getString(R.string.monitoring_problem_badge),
+        ).assertCountEquals(1)
     }
 
     private fun monitoredManga() = MangaSummary(

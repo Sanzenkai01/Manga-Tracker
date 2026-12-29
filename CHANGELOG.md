@@ -7,6 +7,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 ### Refinamento visual: biblioteca
 
 - Filtros de leitura em chips selecionáveis, alternância de lista/grade por ícone acessível e resumo da atualização em Snackbar temporário.
+- Grade adaptativa com três colunas em telas comuns, capas 2:3, contagem de não lidos sobre a capa e capítulo mais recente em rótulo localizado.
 
 ### Compartilhamento de link
 

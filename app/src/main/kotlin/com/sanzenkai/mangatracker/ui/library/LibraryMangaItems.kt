@@ -4,16 +4,23 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,6 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
@@ -97,6 +108,8 @@ internal fun MangaTile(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .fillMaxHeight()
+            .testTag(LIBRARY_MANGA_TILE_TAG)
             .combinedClickable(
                 onClick = { if (selectionMode) onSelectionToggle() else onClick() },
                 onLongClick = onLongPress,
@@ -113,26 +126,125 @@ internal fun MangaTile(
         },
     ) {
         Column {
-            CoverImage(
-                manga = manga,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(196.dp)
-                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
-            )
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .aspectRatio(2f / 3f),
             ) {
-                MangaSummaryContent(
+                CoverImage(
                     manga = manga,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
                 )
+                manga.unreadChapterCount.takeIf { it > 0 }?.let { unreadCount ->
+                    val unreadText = pluralStringResource(
+                        R.plurals.library_tile_unread_count,
+                        unreadCount,
+                        unreadCount,
+                    )
+                    val counterDescription = if (manga.newUnreadChapterCount > 0) {
+                        stringResource(
+                            R.string.library_tile_unread_with_new_accessibility,
+                            unreadText,
+                            manga.newUnreadChapterCount,
+                        )
+                    } else {
+                        unreadText
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .clearAndSetSemantics {
+                                contentDescription = counterDescription
+                            },
+                        shape = RoundedCornerShape(50),
+                        color = if (manga.newUnreadChapterCount > 0) {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        },
+                    ) {
+                        Text(
+                            text = unreadCount.toString(),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            color = if (manga.newUnreadChapterCount > 0) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                if (manga.isMonitoringProblem) {
+                    val problemDescription =
+                        stringResource(R.string.monitoring_problem_badge)
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .clearAndSetSemantics {
+                                contentDescription = problemDescription
+                            },
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.WarningAmber,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(6.dp)
+                                .size(20.dp),
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
                 if (selectionMode) {
                     Checkbox(
                         checked = isSelected,
                         onCheckedChange = { onSelectionToggle() },
+                        modifier = Modifier.align(Alignment.BottomEnd),
                     )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text = manga.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 24.dp),
+                ) {
+                    manga.latestChapterLabel?.let { label ->
+                        Text(
+                            text = stringResource(
+                                R.string.library_tile_chapter,
+                                normalizeChapterLabel(label),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -180,6 +292,7 @@ private fun MangaSummaryContent(
                 )
             }
         }
+
         manga.readingStatus()?.let { status ->
             ReadingStatusBadge(status)
         }
@@ -200,4 +313,15 @@ private fun MangaSummaryContent(
             )
         }
     }
+
 }
+
+internal const val LIBRARY_MANGA_TILE_TAG = "library_manga_tile"
+
+private val leadingChapterPrefix = Regex(
+    "^(?:chapter|chap\\.?|ch\\.?|cap[ií]tulo|cap\\.?)(?:\\s*[:#.-]?\\s*)",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun normalizeChapterLabel(label: String): String =
+    leadingChapterPrefix.replaceFirst(label.trim(), "").trim().ifBlank { label.trim() }

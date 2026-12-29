@@ -137,6 +137,12 @@
     <string name="last_checked">Last checked: %1$s</string>
     <string name="unread_chapters">Unread chapters: %1$d</string>
     <string name="library_card_summary">%1$s · %2$s</string>
+    <string name="library_tile_chapter">Ch. %1$s</string>
+    <string name="library_tile_unread_with_new_accessibility">%1$s, including %2$d new</string>
+    <plurals name="library_tile_unread_count">
+        <item quantity="one">%1$d unread chapter</item>
+        <item quantity="other">%1$d unread chapters</item>
+    </plurals>
     <plurals name="library_card_unread_count">
         <item quantity="one">%1$d unread</item>
         <item quantity="other">%1$d unread</item>
