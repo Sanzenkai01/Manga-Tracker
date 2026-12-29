@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-- Versão no código: `0.4.0` (`versionCode` 18), aguardando validação do workflow de release.
-- Última release publicada: `v0.3.6`, assinada e verificada pelo workflow do GitHub Actions.
+- Versão no código: `0.4.0` (`versionCode` 18), publicada como `v0.4.0`.
+- Última release publicada: `v0.4.0`, assinada e verificada pelo workflow do GitHub Actions.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
 - A biblioteca oferece busca por título sem diferenciar acentos/maiúsculas, preserva filtros, e permite ordenar por atualização, quantidade não lida ou nome; a ordenação fica no DataStore.
@@ -34,6 +34,7 @@
 - Renderização em WebView ainda não foi exercitada em aparelho/emulador nem contra sites reais; as verificações de rede e descoberta usam testes unitários/servidor local.
 - Configuração guiada por toque: passou `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`; a interação WebView ainda precisa ser conferida em aparelho/emulador.
 - Validação final local: passou `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Release `v0.4.0`: o workflow `Android Release` passou testes, lint, `:app:assembleRelease`, conferência de tag/versão/assinatura, geração dos dois assets e publicação. O SHA-256 do APK baixado foi comparado com o asset `.sha256` e correspondeu.
 - Passou na versão local `0.3.7`: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose instrumentados foram compilados, mas não executados em aparelho/emulador.
 - Tela Saúde dos sites: passaram testes do ViewModel e da consulta/projeção Room.

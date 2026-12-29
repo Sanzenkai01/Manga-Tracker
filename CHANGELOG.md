@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.4.0 — 2026-12-29 (workflow de release pendente)
+## 0.4.0 — 2026-12-29
 
 ### Modelos de parsing por domínio
 
@@ -22,8 +22,9 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Passaram os testes direcionados: `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest`.
 - Passou após os parsers de tema: `.\gradlew.bat --no-daemon --max-workers=1 :parsers:site-adapters:test`, com fixtures offline rehostadas.
 - Passou após a ordenação genérica: `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test`, incluindo ordem aleatória e números duplicados.
-- A interação WebView e a compatibilidade em sites reais não foram validadas em dispositivo/emulador. Nenhuma tag ou release foi criada.
+- A interação WebView e a compatibilidade em sites reais não foram validadas em dispositivo/emulador.
 - Validação final local passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`. Interação WebView e sites reais ainda não foram conferidos em dispositivo/emulador.
+- Workflow da release `v0.4.0` passou testes, lint, build release assinado e verificação do APK/checksum; release completa publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`.
 
 ## 0.3.7 — 2026-12-29 (local, não publicada)
 
