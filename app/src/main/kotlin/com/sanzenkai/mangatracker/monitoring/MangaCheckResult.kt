@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.monitoring
 
 const val MANGA_CHECK_ERROR_INCOMPLETE_CHAPTER_LIST = "INCOMPLETE_CHAPTER_LIST"
+const val MANGA_CHECK_ERROR_PARSER_EXCEPTION = "PARSER_EXCEPTION"
 const val MANGA_CHECK_OUTCOME_INCOMPLETE_LIST = "INCOMPLETE_LIST"
 
 sealed interface MangaCheckResult {

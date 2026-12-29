@@ -68,7 +68,8 @@ interface CheckAttemptDao {
                     'INVALID_HTML',
                     'UNSUPPORTED_DYNAMIC_CONTENT',
                     'INCOMPLETE_CHAPTER_LIST',
-                    'NO_MATCH'
+                    'NO_MATCH',
+                    'PARSER_EXCEPTION'
                 )
                 AND (
                     latest_success.lastSuccessAtEpochMillis IS NULL

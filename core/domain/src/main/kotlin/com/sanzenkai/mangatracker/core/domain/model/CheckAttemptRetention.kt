@@ -19,6 +19,7 @@ object CheckAttemptRetention {
         "UNSUPPORTED_DYNAMIC_CONTENT",
         "INCOMPLETE_CHAPTER_LIST",
         "NO_MATCH",
+        "PARSER_EXCEPTION",
     )
 
     fun retain(attempts: List<CheckAttempt>): List<CheckAttempt> {

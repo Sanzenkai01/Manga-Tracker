@@ -29,6 +29,7 @@ import java.io.IOException
 import com.sanzenkai.mangatracker.ui.discovery.toDiscoveredChapter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 
 class MangaCheckCoordinator(
     private val mangaRepository: MangaRepository,
@@ -112,7 +114,24 @@ class MangaCheckCoordinator(
                     ?.takeIf { DomainNormalizer.normalizedHostFromUrl(it) == manga.normalizedDomain }
                     ?: manga.entryChapterUrl
             }
-            when (val fetched = htmlFetcher.fetch(checkUrl)) {
+            val fetched = try {
+                htmlFetcher.fetch(checkUrl)
+            } catch (_: JSONException) {
+                return@withLock recordParserException(
+                    mangaId = mangaId,
+                    normalizedHost = manga.normalizedDomain,
+                    trigger = trigger,
+                    startedAt = startedAt,
+                )
+            } catch (_: IllegalArgumentException) {
+                return@withLock recordParserException(
+                    mangaId = mangaId,
+                    normalizedHost = manga.normalizedDomain,
+                    trigger = trigger,
+                    startedAt = startedAt,
+                )
+            }
+            when (fetched) {
                 is HtmlFetchResult.Failure -> recordFailure(
                     mangaId = mangaId,
                     normalizedHost = manga.normalizedDomain,
@@ -139,14 +158,29 @@ class MangaCheckCoordinator(
                         )
                     }
 
-                    when (
-                        val parsed = withContext(parserDispatcher) {
+                    val parsed = try {
+                        withContext(parserDispatcher) {
                             discoveryEngine.discover(
                                 document = fetched.document,
                                 manualConfiguration = manualConfiguration,
                             )
                         }
-                    ) {
+                    } catch (_: JSONException) {
+                        return@withLock recordParserException(
+                            mangaId = mangaId,
+                            normalizedHost = manga.normalizedDomain,
+                            trigger = trigger,
+                            startedAt = startedAt,
+                        )
+                    } catch (_: IllegalArgumentException) {
+                        return@withLock recordParserException(
+                            mangaId = mangaId,
+                            normalizedHost = manga.normalizedDomain,
+                            trigger = trigger,
+                            startedAt = startedAt,
+                        )
+                    }
+                    when (parsed) {
                         is SiteParseResult.Success -> {
                             val page = parsed.page
                             if (requireMonitoringEnabled && !isMonitoringEnabled(mangaId)) {
@@ -275,6 +309,8 @@ class MangaCheckCoordinator(
                     }
                 }
             }
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: SQLiteException) {
             Log.e(TAG, "Could not save the local manga check.", error)
             MangaCheckResult.Failure(
@@ -433,6 +469,26 @@ class MangaCheckCoordinator(
             errorCode = errorCode,
             message = message,
             retryable = retryable,
+        )
+    }
+
+    private suspend fun recordParserException(
+        mangaId: String,
+        normalizedHost: String,
+        trigger: String,
+        startedAt: Long,
+    ): MangaCheckResult.Failure {
+        return recordFailure(
+            mangaId = mangaId,
+            normalizedHost = normalizedHost,
+            trigger = trigger,
+            startedAt = startedAt,
+            errorCode = MANGA_CHECK_ERROR_PARSER_EXCEPTION,
+            message = localizedMessage(
+                english = "The manga page could not be parsed.",
+                portugueseBrazilian = "Não foi possível interpretar a página do mangá.",
+            ),
+            retryable = false,
         )
     }
 

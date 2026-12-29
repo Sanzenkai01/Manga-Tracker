@@ -31,6 +31,7 @@ import com.sanzenkai.mangatracker.core.parser.engine.ParserRegistry
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
 import com.sanzenkai.mangatracker.notifications.NoOpChapterNotificationPublisher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -336,6 +338,97 @@ class MangaCheckCoordinatorTest {
     }
 
     @Test
+    fun parserJsonExceptionIsRecordedAsAnEligibleParsingFailure() = runTest {
+        val manga = testManga()
+        val repository = RecordingMangaRepository(manga)
+        val document = testDocument(manga)
+        val coordinator = coordinator(
+            repository = repository,
+            document = document,
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = null,
+                chapters = emptyList(),
+                isChapterListComplete = false,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            parseDocument = { throw JSONException("Malformed JSON-LD.") },
+        )
+
+        val result = coordinator.check(manga.id, "AUTOMATIC", requireMonitoringEnabled = false)
+
+        assertTrue(result is MangaCheckResult.Failure)
+        val failure = result as MangaCheckResult.Failure
+        assertEquals(MANGA_CHECK_ERROR_PARSER_EXCEPTION, failure.errorCode)
+        assertFalse(failure.retryable)
+        assertEquals(MANGA_CHECK_ERROR_PARSER_EXCEPTION, repository.attempts.single().errorCode)
+        assertEquals("FAILURE", repository.attempts.single().outcome)
+        assertEquals(1, repository.observeMonitoringProblem(manga.id).first().siteFailureCount)
+    }
+
+    @Test
+    fun numberFormatExceptionFromFetcherIsRecordedAsAnEligibleParsingFailure() = runTest {
+        val manga = testManga()
+        val repository = RecordingMangaRepository(manga)
+        val document = testDocument(manga)
+        val coordinator = coordinator(
+            repository = repository,
+            document = document,
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = null,
+                chapters = emptyList(),
+                isChapterListComplete = false,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            fetchException = NumberFormatException("Invalid chapter number."),
+        )
+
+        val result = coordinator.check(manga.id, "AUTOMATIC", requireMonitoringEnabled = false)
+
+        assertTrue(result is MangaCheckResult.Failure)
+        val failure = result as MangaCheckResult.Failure
+        assertEquals(MANGA_CHECK_ERROR_PARSER_EXCEPTION, failure.errorCode)
+        assertFalse(failure.retryable)
+        assertEquals(1, repository.observeMonitoringProblem(manga.id).first().siteFailureCount)
+    }
+
+    @Test
+    fun cancellationFromFetcherIsPropagatedWithoutRecordingAFailure() = runTest {
+        val manga = testManga()
+        val repository = RecordingMangaRepository(manga)
+        val document = testDocument(manga)
+        val coordinator = coordinator(
+            repository = repository,
+            document = document,
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = null,
+                chapters = emptyList(),
+                isChapterListComplete = false,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            fetchException = CancellationException("Worker stopped."),
+        )
+
+        var cancellationPropagated = false
+        try {
+            coordinator.check(manga.id, "AUTOMATIC", requireMonitoringEnabled = false)
+        } catch (_: CancellationException) {
+            cancellationPropagated = true
+        }
+
+        assertTrue(cancellationPropagated)
+        assertTrue(repository.attempts.isEmpty())
+    }
+
+    @Test
     fun siteProblemNotificationIsSentOnceAfterFiveEligibleFailures() = runTest {
         val manga = testManga()
         val repository = RecordingMangaRepository(manga)
@@ -576,6 +669,8 @@ class MangaCheckCoordinatorTest {
         parserDispatcher: kotlinx.coroutines.CoroutineDispatcher,
         onFetch: (String) -> Unit = {},
         fetchResult: HtmlFetchResult = HtmlFetchResult.Success(document),
+        fetchException: Exception? = null,
+        parseDocument: (ParserDocument) -> SiteParseResult = { SiteParseResult.Success(page) },
         notificationPublisher: ChapterNotificationPublisher = NoOpChapterNotificationPublisher,
         siteProblemNotificationRepository: SiteProblemNotificationRepository =
             com.sanzenkai.mangatracker.core.domain.repository.NoOpSiteProblemNotificationRepository,
@@ -584,6 +679,7 @@ class MangaCheckCoordinatorTest {
         mangaRepository = repository,
         htmlFetcher = HtmlDocumentFetcher { requestedUrl ->
             onFetch(requestedUrl)
+            fetchException?.let { throw it }
             fetchResult
         },
         discoveryEngine = SiteDiscoveryEngine(
@@ -595,7 +691,7 @@ class MangaCheckCoordinatorTest {
                         override fun match(document: ParserDocument) =
                             ParserMatch(100, "controlled fixture parser")
 
-                        override fun parse(document: ParserDocument) = SiteParseResult.Success(page)
+                        override fun parse(document: ParserDocument) = parseDocument(document)
                     },
                 ),
             ),
@@ -836,6 +932,7 @@ class MangaCheckCoordinatorTest {
                 HtmlFetchFailureCode.PAGE_UNAVAILABLE.name,
                 "INVALID_HTML",
                 "INCOMPLETE_CHAPTER_LIST",
+                MANGA_CHECK_ERROR_PARSER_EXCEPTION,
             )
         }
     }
