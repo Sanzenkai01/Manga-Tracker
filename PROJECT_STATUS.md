@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão no código: `0.3.7` (`versionCode` 16), local e ainda não publicada.
+- Versão no código: `0.4.0` (`versionCode` 17), local e ainda não publicada.
 - Última release publicada: `v0.3.6`, assinada e verificada pelo workflow do GitHub Actions.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
@@ -16,11 +16,14 @@
 - Validação da versão `0.3.6`: passaram testes unitários dos módulos, `:app:lintDebug`, `:app:assembleDebug` e o workflow de release com build/assinatura verificados; o checksum publicado corresponde ao APK.
 - A biblioteca, os detalhes e as Configurações receberam refinamentos visuais em Compose, incluindo indicadores de leitura, menu de capa, lista agrupada, paleta do ícone e rótulos localizados, mantendo os fluxos existentes.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
+- Domínios desconhecidos podem sugerir modelos para HTML estático genérico, metadados estruturados, WordPress, feeds RSS/Atom e páginas de série HiveToons hidratadas. O usuário precisa revisar e confirmar um candidato validado antes do salvamento; ausência, empate ou falha não altera dados rastreados.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
 
 ## Validação desta sequência
 
+- Para a versão local `0.4.0`, passaram: `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest`. Testes de modelos rehostados, confirmação explícita, rejeição de estrutura parecida e feed redirecionado para outro domínio incluídos.
+- A validação final em `0.4.0` com lint, build e todos os módulos ainda precisa ser executada antes de declarar esta sequência verificada.
 - Passou na versão local `0.3.7`: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose instrumentados foram compilados, mas não executados em aparelho/emulador.
 - Tela Saúde dos sites: passaram testes do ViewModel e da consulta/projeção Room.

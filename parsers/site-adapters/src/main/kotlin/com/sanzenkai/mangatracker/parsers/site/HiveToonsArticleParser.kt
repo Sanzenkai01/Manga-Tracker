@@ -7,7 +7,13 @@ import com.sanzenkai.mangatracker.core.parser.api.SiteParseIssue
 import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
 import com.sanzenkai.mangatracker.core.parser.api.SiteParser
 import com.sanzenkai.mangatracker.core.parser.engine.DomainNormalizer
+import com.sanzenkai.mangatracker.core.parser.engine.HtmlMetadataParser
 import com.sanzenkai.mangatracker.core.parser.engine.PageMetadataExtractor
+import com.sanzenkai.mangatracker.core.parser.engine.ParserBackedSiteParserModel
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModel
+import com.sanzenkai.mangatracker.core.parser.engine.StructuredMetadataParser
+import com.sanzenkai.mangatracker.core.parser.engine.SyndicationFeedParser
+import com.sanzenkai.mangatracker.core.parser.engine.WordPressStructureParser
 
 class HiveToonsArticleParser : SiteParser {
     override val id: String = "hivetoons-article-jsonld"
@@ -83,5 +89,66 @@ object MangaSiteParsers {
         com.sanzenkai.mangatracker.core.parser.engine.WordPressStructureParser(),
         com.sanzenkai.mangatracker.core.parser.engine.StructuredMetadataParser(),
         com.sanzenkai.mangatracker.core.parser.engine.HtmlMetadataParser(),
+    )
+
+    fun models(): Set<SiteParserModel> = setOf(
+        ParserBackedSiteParserModel(
+            id = "hivetoons-series-page",
+            displayName = localizedMessage(
+                "Hydrated series page",
+                "Página de série com dados carregados",
+            ),
+            parserForDomain = { HiveToonsSeriesParser(it) },
+            systemSignature = { _, document ->
+                document.html.contains("data-series-tab-panel=\"chapters\"") &&
+                    document.html.contains("data-series-tab-button=\"chapters\"")
+            },
+        ),
+        ParserBackedSiteParserModel(
+            id = "wordpress-manga-chapter-window",
+            displayName = localizedMessage(
+                "WordPress chapter list",
+                "Lista de capítulos WordPress",
+            ),
+            parserForDomain = { WordPressChapterParser(it) },
+            systemSignature = { _, document ->
+                PageMetadataExtractor.wordpressHints(document).contains("WordPress")
+            },
+        ),
+        ParserBackedSiteParserModel(
+            id = "syndication-feed",
+            displayName = localizedMessage(
+                "RSS or Atom feed",
+                "Feed RSS ou Atom",
+            ),
+            parserForDomain = { SyndicationFeedParser() },
+        ),
+        ParserBackedSiteParserModel(
+            id = "structured-metadata",
+            displayName = localizedMessage(
+                "Structured metadata",
+                "Metadados estruturados",
+            ),
+            parserForDomain = { StructuredMetadataParser() },
+        ),
+        ParserBackedSiteParserModel(
+            id = "wordpress-structure",
+            displayName = localizedMessage(
+                "WordPress metadata",
+                "Metadados WordPress",
+            ),
+            parserForDomain = { WordPressStructureParser() },
+            systemSignature = { _, document ->
+                PageMetadataExtractor.wordpressHints(document).contains("WordPress")
+            },
+        ),
+        ParserBackedSiteParserModel(
+            id = "html-metadata",
+            displayName = localizedMessage(
+                "Static HTML chapter list",
+                "Lista de capítulos em HTML estático",
+            ),
+            parserForDomain = { HtmlMetadataParser() },
+        ),
     )
 }

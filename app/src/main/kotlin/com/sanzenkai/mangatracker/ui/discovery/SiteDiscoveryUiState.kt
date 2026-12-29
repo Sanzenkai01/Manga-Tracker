@@ -4,14 +4,20 @@ import com.sanzenkai.mangatracker.core.parser.api.ParsedSitePage
 import com.sanzenkai.mangatracker.core.parser.api.SiteParseIssue
 import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfiguration
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelCandidate
 
 data class SiteDiscoveryUiState(
     val url: String = "",
     val isLoading: Boolean = false,
     val isTestingConfiguration: Boolean = false,
     val isSavingConfiguration: Boolean = false,
+    val isConfirmingParserModel: Boolean = false,
     val isRegisteringManga: Boolean = false,
     val result: SiteParseResult? = null,
+    val parserModelCandidates: List<SiteParserModelCandidate> = emptyList(),
+    val selectedParserModelId: String? = null,
+    val isParserModelConfirmed: Boolean = false,
+    val selectedParserModelName: String? = null,
     val manualConfiguration: ManualSiteConfiguration? = null,
     val isManualConfigurationVisible: Boolean = false,
     val manualTestPassed: Boolean = false,
@@ -29,6 +35,17 @@ data class SiteDiscoveryUiState(
 
     val registrationCandidate: ParsedSitePage?
         get() {
+            if (selectedParserModelId != null &&
+                (!isParserModelConfirmed ||
+                    parserModelCandidates.none { it.modelId == selectedParserModelId })
+            ) {
+                return null
+            }
+            if (parserModelCandidates.isNotEmpty() &&
+                (selectedParserModelId == null || !isParserModelConfirmed)
+            ) {
+                return null
+            }
             val page = previewPage ?: return null
             val canRegister = when (val parseResult = result) {
                 is SiteParseResult.Success -> true

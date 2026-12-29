@@ -17,14 +17,19 @@ import java.util.Locale
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-class WordPressChapterParser : SiteParser {
+class WordPressChapterParser(
+    private val modelDomain: String? = null,
+) : SiteParser {
     override val id: String = "wordpress-manga-chapter-window"
 
     override fun match(document: ParserDocument): ParserMatch? {
         val host = DomainNormalizer.normalizedHostFromUrl(document.requestedUrl)
             ?: DomainNormalizer.normalizedHostFromUrl(document.pageUrl)
             ?: return null
-        if (host !in SUPPORTED_HOSTS) return null
+        if (!isSupportedHost(host)) return null
+        if (modelDomain != null && !PageMetadataExtractor.wordpressHints(document).contains("WordPress")) {
+            return null
+        }
         return ParserMatch(
             confidence = 100,
             evidence = localizedMessage(
@@ -36,8 +41,15 @@ class WordPressChapterParser : SiteParser {
 
     override fun parse(document: ParserDocument): SiteParseResult {
         val host = DomainNormalizer.normalizedHostFromUrl(document.requestedUrl)
+            ?: DomainNormalizer.normalizedHostFromUrl(document.pageUrl)
             ?: return noMatch()
-        if (host !in SUPPORTED_HOSTS) return noMatch()
+        if (!isSupportedHost(host)) return noMatch()
+        if (modelDomain != null &&
+            (host != modelDomain ||
+                !PageMetadataExtractor.wordpressHints(document).contains("WordPress"))
+        ) {
+            return noMatch()
+        }
         val html = try {
             Jsoup.parse(document.html, document.pageUrl)
         } catch (_: IllegalArgumentException) {
@@ -56,7 +68,7 @@ class WordPressChapterParser : SiteParser {
             ?: return incomplete
         val chapters = parseChapters(html, host)
             ?: return incomplete
-        val requestedNumber = chapterNumber(document.requestedUrl)
+        val requestedNumber = chapterNumber(document.requestedUrl, host)
         val currentChapter = requestedNumber?.let { requested ->
             chapters.firstOrNull { it.number.compareTo(requested) == 0 }?.chapter
         } ?: chapters.first().chapter
@@ -82,10 +94,12 @@ class WordPressChapterParser : SiteParser {
         val seenUrls = mutableSetOf<String>()
         val seenNumbers = mutableListOf<BigDecimal>()
         val chapterAnchors = if (
+            modelDomain != null ||
             host == "darkmagiciantransmigrate.com" ||
             host == "www.darkmagiciantransmigrate.com"
         ) {
             html.select("main .entry-content ul.su-posts-list-loop:not(.btn) a[href]")
+                .ifEmpty { html.select("a[href]") }
         } else {
             html.select("a[href]")
         }
@@ -95,7 +109,7 @@ class WordPressChapterParser : SiteParser {
             val href = anchor.attr("href").trim()
             val resolved = PageMetadataExtractor.resolveHttpUrl(href, "https://$host/")
                 ?: continue
-            val number = chapterNumber(resolved) ?: continue
+            val number = chapterNumber(resolved, host) ?: continue
             val routeHost = DomainNormalizer.normalizedHostFromUrl(resolved)
                 ?: continue
             if (routeHost != host) continue
@@ -188,7 +202,7 @@ class WordPressChapterParser : SiteParser {
             DomainNormalizer.normalizedHostFromUrl(rawUrl) == expectedHost
     }
 
-    private fun chapterNumber(rawUrl: String): BigDecimal? {
+    private fun chapterNumber(rawUrl: String, expectedHost: String? = null): BigDecimal? {
         val uri = try {
             URI(rawUrl)
         } catch (_: URISyntaxException) {
@@ -203,8 +217,15 @@ class WordPressChapterParser : SiteParser {
             val match = DEMONIC_PATTERN.matchEntire(uri.path.orEmpty()) ?: return null
             return match.groupValues[1].replace('-', '.').toBigDecimalOrNull()?.stripTrailingZeros()
         }
+        if (modelDomain == expectedHost && host == modelDomain) {
+            val match = GENERIC_WORDPRESS_CHAPTER_PATTERN.matchEntire(uri.path.orEmpty()) ?: return null
+            return match.groupValues[2].replace('-', '.').toBigDecimalOrNull()?.stripTrailingZeros()
+        }
         return null
     }
+
+    private fun isSupportedHost(host: String): Boolean =
+        modelDomain?.let { host == it } ?: (host in SUPPORTED_HOSTS)
 
     private fun noMatch() = SiteParseResult.RequiresConfiguration(
         reason = localizedMessage(
@@ -248,6 +269,8 @@ class WordPressChapterParser : SiteParser {
             Regex("""(?i)^/manga/.+-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
         val DEMONIC_PATTERN =
             Regex("""(?i)^/manga/demonic-evolution-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
+        val GENERIC_WORDPRESS_CHAPTER_PATTERN =
+            Regex("""(?i)^/manga/([a-z0-9]+(?:-[a-z0-9]+)*)-chapter-([0-9]+(?:-[0-9]+)?)/?$""")
         val CHAPTER_NAVIGATION_PATTERN =
             Regex("""(?i)^\s*(?:first\s+chapter|new\s+chapter)(?:\s*chapter)?\b""")
         val NON_ALPHANUMERIC_PATTERN = Regex("[^a-z0-9]+")

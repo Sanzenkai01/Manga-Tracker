@@ -7,7 +7,7 @@ import com.sanzenkai.mangatracker.core.parser.api.SiteParseIssue
 import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
 import com.sanzenkai.mangatracker.core.parser.api.SiteParser
 
-class StructuredMetadataParser : SiteParser {
+class StructuredMetadataParser : SiteParser, GenericSiteParser {
     override val id: String = "structured-metadata"
 
     override fun match(document: ParserDocument): ParserMatch? =
@@ -29,7 +29,7 @@ class StructuredMetadataParser : SiteParser {
     }
 }
 
-class WordPressStructureParser : SiteParser {
+class WordPressStructureParser : SiteParser, GenericSiteParser {
     override val id: String = "wordpress-structure"
 
     override fun match(document: ParserDocument): ParserMatch? {
@@ -55,7 +55,7 @@ class WordPressStructureParser : SiteParser {
     }
 }
 
-class HtmlMetadataParser : SiteParser {
+class HtmlMetadataParser : SiteParser, GenericSiteParser {
     override val id: String = "html-metadata"
 
     override fun match(document: ParserDocument): ParserMatch? =

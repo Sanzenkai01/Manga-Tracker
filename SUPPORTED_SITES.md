@@ -24,6 +24,35 @@ The fixture tests are offline unit tests over sanitized excerpts of public respo
 
 ## Implemented discovery methods
 
+### Reusable parser models
+
+The app tests the following reusable models against a fetched page from an unknown host. A model becomes a suggestion only after its result passes title, chapter count/order, URL-origin, series grouping, and submitted-chapter validation. A suggestion is never selected or saved automatically.
+
+| Model | Reused structural/system rule | Notes |
+| --- | --- | --- |
+| Static HTML chapter window | Same-host links with extractable chapter numbers and an unambiguous newest-first order | Uses the existing generic metadata/link parser; pages that only look similar but do not validate are rejected. |
+| Structured metadata | Open Graph / JSON-LD / Schema.org fields plus a validated chapter window | Metadata alone is only a candidate, not enough to suggest an addable result. |
+| WordPress | Public WordPress markers and a numeric chapter-post list | Reuses the WordPress chapter parser with the discovered host supplied as a parameter. Existing domain adapters keep their current route handling. |
+| RSS or Atom | A page-advertised same-host feed, or conventional WordPress feed path only when WordPress markers exist | The feed body is fetched only after the page indicates the feed and only on the same host. |
+| Hydrated series page | `data-series-tab-panel="chapters"` / `data-series-tab-button="chapters"` with the current observed serialized chapter records | Based on the existing HiveToons series parser; uses the new host as origin and only accepts a verified ordered list. Does not generalize the HiveToons article parser. |
+
+### Parsers kept domain-specific
+
+These adapters have bespoke routes, API schemas, endpoints, or assets with no sufficiently distinctive reusable system signature in the audited code and fixtures. They remain registered exactly as before rather than being guessed for a new domain:
+
+| Existing parser/fetcher | Why it was not made a general model |
+| --- | --- |
+| Comizy | Its route and visible series/chapter relationship are specific to its single observed path format; no separate system marker establishes that another host uses the same contract. |
+| MangaPill | Uses numeric manga/chapter IDs, a specific `/chapters/` route and `#chapters` structure. |
+| MangaDex | Relies on MangaDex UUIDs, relationships, language rules, API host, and cover CDN. |
+| ManhuaTop | Depends on a site-specific paginated JSON API, response fields, path conventions, and manga IDs. |
+| RoliaScan | Depends on its public chapter endpoint, response schema, IDs, and route convention. |
+| Vortex Scans | Uses a distinctive route plus a bounded adjacent-chapter traversal; the route alone is not evidence that an unknown host shares that behavior. |
+| Mairimashita Iruma-Kun | The parser's root-page/chapter-post convention is observed for one site and has no independent platform signature; generic static parsing remains available. |
+| Imperio da Britannia | Uses a bespoke public API schema, request header, path mapping, and CDN. |
+| WEBTOON | Requires the provider-specific title/episode query parameters and matching official RSS/list/viewer routes; generic RSS parsing is not enough to prove the feed belongs to the submitted series. |
+| HiveToons article page | Extracts article metadata but does not establish a validated recent list of at least three chapters by itself. |
+
 - Generic HTML title and metadata extraction, including Open Graph, Twitter metadata, canonical links, and selected JSON-LD/Schema.org objects (`Article`, `CreativeWork`, `Chapter`, `Manga`, `CreativeWorkSeries`, and `ItemList`).
 - A conservative fallback scans public static HTML for at least three same-host chapter links belonging to the same inferred series path. It excludes common navigation/related-content links and accepts a recent window only when chapter numbers or publication dates are strictly ordered. This identifies a latest chapter, not a complete archive. A synthetic offline fixture covers relative links, route variations, unrelated links, and an out-of-order rejection; no arbitrary live site is certified by this test.
 - WordPress-style post slugs ending in a chapter identifier are grouped by the series-name prefix, rather than by a shared parent path. Decimal suffixes using a hyphen are normalized for ordering, while list labels remain authoritative when available.

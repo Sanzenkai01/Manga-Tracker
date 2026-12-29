@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +59,8 @@ fun SiteDiscoveryScreen(
     onAnalyze: () -> Unit,
     onConfigurationChanged: (ManualSiteConfiguration) -> Unit,
     onManualVisibilityChanged: (Boolean) -> Unit,
+    onSelectParserModel: (String) -> Unit,
+    onConfirmParserModel: () -> Unit,
     onTestConfiguration: () -> Unit,
     onSaveConfiguration: () -> Unit,
     onRegisterManga: () -> Unit,
@@ -195,6 +198,34 @@ fun SiteDiscoveryScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
+            if (state.parserModelCandidates.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.site_parser_models_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                state.parserModelCandidates.forEach { candidate ->
+                    OutlinedButton(
+                        onClick = { onSelectParserModel(candidate.modelId) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (state.selectedParserModelId == candidate.modelId) {
+                                stringResource(
+                                    R.string.site_parser_model_selected,
+                                    candidate.displayName,
+                                )
+                            } else {
+                                candidate.displayName
+                            },
+                        )
+                    }
+                    Text(
+                        text = candidate.evidence,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             state.result?.let { result ->
                 val registrationCandidate = state.registrationCandidate
                 state.previewPage?.let { page -> DiscoveryResultPreview(page) }
@@ -257,6 +288,28 @@ fun SiteDiscoveryScreen(
                             )
                         } else {
                             Text(stringResource(R.string.site_add_to_library))
+                        }
+                    }
+                }
+                if (state.selectedParserModelId != null && !state.isParserModelConfirmed) {
+                    Button(
+                        onClick = onConfirmParserModel,
+                        enabled = !state.isConfirmingParserModel && !state.isLoading,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                    ) {
+                        if (state.isConfirmingParserModel) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Text(
+                                stringResource(
+                                    R.string.site_confirm_parser_model,
+                                    state.selectedParserModelName.orEmpty(),
+                                ),
+                            )
                         }
                     }
                 }

@@ -34,7 +34,9 @@ import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfiguration
 import com.sanzenkai.mangatracker.core.parser.engine.HtmlMetadataParser
 import com.sanzenkai.mangatracker.core.parser.engine.ParserRegistry
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelConfigurationCodec
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
+import com.sanzenkai.mangatracker.parsers.site.MangaSiteParsers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +51,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,6 +63,68 @@ import org.junit.runner.Description
 class SiteDiscoveryViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun unknownDomainModelIsNotSavedUntilTheUserConfirmsItsPreview() = runTest {
+        val repository = RecordingMangaRepository()
+        val document = ParserDocument(
+            pageUrl = "https://rehost.example/",
+            requestedUrl = "https://rehost.example/manga/sample-chapter-2/",
+            contentType = "text/html",
+            html = """
+                <html><head>
+                  <meta name="generator" content="WordPress 6">
+                  <title>Sample Series</title>
+                </head><body><main><div class="entry-content">
+                  <h1 class="entry-title">Sample Series</h1>
+                  <ul class="su-posts-list-loop">
+                    <li><a href="/manga/sample-chapter-3/">Chapter 3</a></li>
+                    <li><a href="/manga/sample-chapter-2/">Chapter 2</a></li>
+                    <li><a href="/manga/sample-chapter-1/">Chapter 1</a></li>
+                  </ul>
+                </div></main></body></html>
+            """.trimIndent(),
+        )
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = repository,
+            htmlFetcher = HtmlDocumentFetcher { HtmlFetchResult.Success(document) },
+            discoveryEngine = SiteDiscoveryEngine(
+                registry = ParserRegistry(MangaSiteParsers.default()),
+                models = MangaSiteParsers.models(),
+            ),
+            clock = { 1234L },
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val store = ViewModelStore().apply { put("discovery-model-confirm", viewModel) }
+        try {
+            viewModel.onUrlChanged(document.requestedUrl)
+            viewModel.analyzePage()
+            advanceUntilIdle()
+
+            assertNull(repository.savedConfiguration)
+            assertTrue(viewModel.uiState.value.parserModelCandidates.size > 1)
+            assertNull(viewModel.uiState.value.result)
+            assertNull(viewModel.uiState.value.selectedParserModelId)
+            assertNull(viewModel.uiState.value.registrationCandidate)
+
+            viewModel.selectParserModel("wordpress-manga-chapter-window")
+            assertTrue(viewModel.uiState.value.previewPage?.title == "Sample Series")
+            assertNull(repository.savedConfiguration)
+            assertNull(viewModel.uiState.value.registrationCandidate)
+
+            viewModel.confirmParserModel()
+            advanceUntilIdle()
+
+            assertEquals(
+                SiteParserModelConfigurationCodec.parserId("wordpress-manga-chapter-window"),
+                repository.savedConfiguration?.parserId,
+            )
+            assertEquals("rehost.example", repository.savedConfiguration?.normalizedHost)
+            assertNotNull(viewModel.uiState.value.registrationCandidate)
+        } finally {
+            store.clear()
+        }
+    }
 
     @Test
     fun changingUrlWhileFetchIsPendingDiscardsThePreviousResult() = runTest {

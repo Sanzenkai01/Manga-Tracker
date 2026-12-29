@@ -16,7 +16,7 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.util.Locale
 
-class SyndicationFeedParser : SiteParser {
+class SyndicationFeedParser : SiteParser, GenericSiteParser {
     override val id: String = "syndication-feed"
 
     override fun match(document: ParserDocument): ParserMatch? {
@@ -196,6 +196,16 @@ class SyndicationFeedParser : SiteParser {
         )
 
         fun supplementalDataKey(feedUrl: String): String = "$SUPPLEMENTAL_DATA_PREFIX$feedUrl"
+
+        fun feedUrlFor(document: ParserDocument): String? {
+            val page = try {
+                PageMetadataExtractor.extract(document)
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
+            return findAlternateFeed(document)
+                ?: wordpressFeedUrl(document, page.seriesUrl ?: document.pageUrl)
+        }
 
         private fun failure(english: String, portuguese: String) =
             SiteParseResult.Failure(

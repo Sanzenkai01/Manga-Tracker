@@ -26,6 +26,9 @@ import com.sanzenkai.mangatracker.core.parser.engine.MANUAL_PARSER_ID
 import com.sanzenkai.mangatracker.core.parser.engine.ManualConfigurationDecodeResult
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfigurationCodec
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelConfiguration
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelConfigurationCodec
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelConfigurationDecodeResult
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
 import com.sanzenkai.mangatracker.notifications.NoOpChapterNotificationPublisher
 import com.sanzenkai.mangatracker.notifications.NoOpPendingChapterNotificationScheduler
@@ -130,6 +133,7 @@ class MangaCheckCoordinator(
             }
 
             val manualConfiguration = loadManualConfiguration(manga.normalizedDomain)
+            val selectedModelId = loadSelectedModelId(manga.normalizedDomain)
             val checkUrl = if (manualConfiguration != null) {
                 manga.entryChapterUrl
             } else {
@@ -186,6 +190,7 @@ class MangaCheckCoordinator(
                             discoveryEngine.discover(
                                 document = fetched.document,
                                 manualConfiguration = manualConfiguration,
+                                selectedModelId = selectedModelId,
                             )
                         }
                     } catch (_: JSONException) {
@@ -495,6 +500,38 @@ class MangaCheckCoordinator(
                         )
                     }
                     decoded.configuration
+                }
+            }
+        }
+
+    private suspend fun loadSelectedModelId(normalizedHost: String): String? =
+        mangaRepository.getSiteConfiguration(normalizedHost)?.let { saved ->
+            val modelId = SiteParserModelConfigurationCodec.modelId(saved.parserId)
+                ?: return@let null
+            if (saved.formatVersion != SiteParserModelConfigurationCodec.FORMAT_VERSION) {
+                throw IllegalStateException(
+                    localizedMessage(
+                        "The saved parser model uses an unsupported format.",
+                        "O modelo de parser salvo usa um formato incompatível.",
+                    ),
+                )
+            }
+            when (val decoded = SiteParserModelConfigurationCodec.decode(saved.configJson)) {
+                is SiteParserModelConfigurationDecodeResult.Failure ->
+                    throw IllegalStateException(decoded.reason)
+                is SiteParserModelConfigurationDecodeResult.Success -> {
+                    val configuration: SiteParserModelConfiguration = decoded.configuration
+                    if (configuration.normalizedHost != normalizedHost ||
+                        configuration.modelId != modelId
+                    ) {
+                        throw IllegalStateException(
+                            localizedMessage(
+                                "The saved parser model does not match this domain.",
+                                "O modelo de parser salvo não corresponde a este domínio.",
+                            ),
+                        )
+                    }
+                    modelId
                 }
             }
         }

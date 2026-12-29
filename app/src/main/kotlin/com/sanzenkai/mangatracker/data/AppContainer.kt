@@ -50,7 +50,10 @@ class AppContainer(context: Context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.1.0"
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dataContainer = DataContainer(context)
-    private val discoveryEngine = SiteDiscoveryEngine(ParserRegistry(MangaSiteParsers.default()))
+    private val discoveryEngine = SiteDiscoveryEngine(
+        registry = ParserRegistry(MangaSiteParsers.default()),
+        models = MangaSiteParsers.models(),
+    )
     private val siteDocumentFetcher = SiteDocumentFetcherRegistry.create(
         fallbackHtmlFetcher = dataContainer.safeHtmlFetcher,
         defaultJsonFetcher = dataContainer.safeJsonFetcher,

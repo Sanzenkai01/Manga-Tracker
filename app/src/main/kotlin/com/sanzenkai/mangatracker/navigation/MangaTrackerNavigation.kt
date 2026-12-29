@@ -308,6 +308,8 @@ fun MangaTrackerNavigation(
                 onAnalyze = viewModel::analyzePage,
                 onConfigurationChanged = viewModel::onManualConfigurationChanged,
                 onManualVisibilityChanged = viewModel::onManualConfigurationVisibilityChanged,
+                onSelectParserModel = viewModel::selectParserModel,
+                onConfirmParserModel = viewModel::confirmParserModel,
                 onTestConfiguration = viewModel::testManualConfiguration,
                 onSaveConfiguration = viewModel::saveManualConfiguration,
                 onRegisterManga = viewModel::registerManga,

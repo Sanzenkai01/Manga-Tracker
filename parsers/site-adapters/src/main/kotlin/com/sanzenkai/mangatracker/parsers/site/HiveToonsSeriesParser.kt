@@ -15,7 +15,9 @@ import org.jsoup.nodes.Element
 import java.net.URI
 import java.net.URISyntaxException
 
-class HiveToonsSeriesParser : SiteParser {
+class HiveToonsSeriesParser(
+    private val modelDomain: String? = null,
+) : SiteParser {
     override val id: String = "hivetoons-series-page"
 
     override fun match(document: ParserDocument): ParserMatch? {
@@ -304,7 +306,11 @@ class HiveToonsSeriesParser : SiteParser {
         }
 
     private fun String?.isHiveToonsHost(): Boolean =
-        this == "hivetoons.org" || this?.endsWith(".hivetoons.org") == true
+        if (modelDomain != null) {
+            this == modelDomain
+        } else {
+            this == "hivetoons.org" || this?.endsWith(".hivetoons.org") == true
+        }
 
     private fun incompleteListReason(foundCount: Int, expectedCount: Int?): String =
         if (expectedCount != null && expectedCount > foundCount) {

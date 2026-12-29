@@ -9,6 +9,7 @@
 - Kotlin, Gradle Kotlin DSL, Compose/Material 3, MVVM, Room e WorkManager conforme os padrões do projeto.
 - O acompanhamento, as configurações, preferências e histórico têm fonte de verdade local. OkHttp/Jsoup são usados para obter e interpretar fontes solicitadas, sem tornar a biblioteca local dependente de rede.
 - Cada parser é isolado por contrato. O fluxo de descoberta não contém `when(host)` nem uma allowlist fechada de domínios; adicionar parser de site não requer alterar telas, ViewModels ou repositórios.
+- Para domínios sem parser específico, `SiteDiscoveryEngine` avalia modelos estruturais reutilizáveis sobre o documento já obtido. O app oferece prévia e escolha explícita; nenhum candidato de modelo é salvo sem confirmação. Requisições de feed são disparadas somente quando a página anuncia o feed e permanecem no mesmo host.
 - Um resultado sem capítulos novos só pode vir de uma leitura bem-sucedida e suficientemente completa. Erros e resultados parciais nunca substituem o último snapshot válido nem apagam capítulos existentes.
 - Novos módulos Gradle são limites de dependência intencionais; manter cada parser como módulo separado só quando isso trouxer isolamento ou escala real.
 
@@ -68,8 +69,8 @@ Os módulos abaixo foram criados para permitir evolução sem acoplar o app a ca
 | `:core:domain` | **Implementado parcialmente:** modelos locais de manga/capítulo, estado/histórico de leitura, configuração, monitoramento e tentativas; contratos de repositório, preferência `LibraryLayout` e fronteira de snapshot validado. Casos de uso e fluxos de UI pendentes. | Kotlin; não depende de Android, Room, Compose, Jsoup ou OkHttp. |
 | `:core:data` | **Implementado parcialmente:** schema Room v3, repository, DataStore, `SafeHtmlFetcher`, `SafeCoverImageFetcher` e `SafePublicImageHttpClient` com limites, validação de host público/DNS pinning e política de redirecionamento. | `:core:domain`, Room, DataStore, Coroutines e OkHttp. |
 | `:core:parser-api` | **Implementado:** documento, metadados, capítulo, completude, issues e resultado tipado; sem dependência de Jsoup ou Android. | Kotlin. |
-| `:core:parser-engine` | **Implementado parcialmente:** registry, descoberta genérica, JSON-LD/HTML, configuração manual CSS/regex, parsing de janelas recentes RSS/Atom e limites para listas incompletas. | `:core:parser-api`, Jsoup, JSON e RE2/J. |
-| `:parsers:site-adapters` | **Implementado parcialmente:** adapter HiveToons baseado em campos observados; fixture dinâmica de Imperio usada para validar detecção genérica. Nenhum site é declarado completo. | `:core:parser-api` e utilitários públicos do engine. |
+| `:core:parser-engine` | **Implementado parcialmente:** registry, descoberta genérica, modelos estruturais com domínio como parâmetro, validação de janela numerada, JSON-LD/HTML, configuração manual CSS/regex e parsing RSS/Atom. | `:core:parser-api`, Jsoup, JSON e RE2/J. |
+| `:parsers:site-adapters` | **Implementado parcialmente:** adapters específicos existentes e modelos reusáveis para WordPress, páginas HiveToons hidratadas e metadados/feed genéricos. Nenhum site é declarado completo. | `:core:parser-api` e utilitários públicos do engine. |
 
 Direção: `:app` compõe os módulos; `:core:data` implementa contratos do domínio e fornece a aquisição HTTP; engine e adapters dependem da API de parsing, nunca do app. O engine não importa implementações de sites. O ponto de composição registra um conjunto de `SiteParser`s (por injeção de dependência ou registro explícito), para que incluir um adapter não exija alterar o orquestrador.
 

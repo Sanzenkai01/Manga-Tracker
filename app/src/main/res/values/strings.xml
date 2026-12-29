@@ -235,6 +235,9 @@
     <string name="site_dynamic_chapter_note">This chapter will be saved, but automatic checks are unavailable for this site.</string>
     <string name="site_result_not_identified">Could not identify the manga.</string>
     <string name="site_result_found">Manga found</string>
+    <string name="site_parser_models_title">Compatible parser models</string>
+    <string name="site_parser_model_selected">Selected: %1$s</string>
+    <string name="site_confirm_parser_model">Confirm and save %1$s</string>
     <string name="site_cover_unavailable">No cover</string>
     <string name="site_open_manual_configuration">Configure site</string>
     <string name="site_manual_configuration_for">Manual configuration for %1$s</string>

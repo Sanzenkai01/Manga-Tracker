@@ -15,6 +15,68 @@ import org.junit.Test
 
 class SiteSampleParserTest {
     @Test
+    fun discoveredHydratedSeriesModelCanBeRehostedAndRequiresExplicitSelection() {
+        val html = fixture("fixtures/hivetoons-series-hydrated.html")
+            .replace("hivetoons.org", "rehost.example")
+            .replace("storage.hivetoon.com", "rehost.example")
+        val document = ParserDocument(
+            pageUrl = "https://rehost.example/series/eleceed",
+            requestedUrl = "https://rehost.example/series/eleceed/chapter-2",
+            contentType = "text/html",
+            html = html,
+        )
+        val engine = SiteDiscoveryEngine(
+            registry = ParserRegistry(MangaSiteParsers.default()),
+            models = MangaSiteParsers.models(),
+        )
+
+        val candidates = engine.modelCandidates(document)
+        val candidate = candidates.single { it.modelId == "hivetoons-series-page" }
+
+        assertEquals("Eleceed", candidate.page.title)
+        assertEquals(
+            listOf("Chapter 3", "Chapter 2", "Chapter 1"),
+            candidate.page.chapters.map { it.label },
+        )
+        assertEquals(
+            document.requestedUrl,
+            candidate.page.chapters.single { it.url.endsWith("chapter-2") }.url,
+        )
+        assertTrue(engine.hasSiteSpecificParserMatch(document).not())
+        assertTrue(engine.discover(document) !is SiteParseResult.Success)
+        assertTrue(engine.discover(document, selectedModelId = candidate.modelId) is SiteParseResult.Success)
+    }
+
+    @Test
+    fun wordpressModelCanBeRehostedButRejectsSimilarUnmarkedPages() {
+        val html = fixture("fixtures/dark-magician-chapters.html")
+            .replace("darkmagiciantransmigrate.com", "rehost.example")
+        val document = ParserDocument(
+            pageUrl = "https://rehost.example/",
+            requestedUrl = "https://rehost.example/manga/the-dark-magician-transmigrates-after-66666-years-chapter-204/",
+            contentType = "text/html",
+            html = html,
+        )
+        val model = MangaSiteParsers.models().single { it.id == "wordpress-manga-chapter-window" }
+        val match = model.match("rehost.example", document)
+
+        assertNotNull(match)
+        val result = model.parse("rehost.example", document)
+        assertTrue(result is SiteParseResult.Success)
+        val page = (result as SiteParseResult.Success).page
+        assertEquals("The Dark Magician Transmigrates After 66666 Years", page.title)
+        assertEquals("Chapter 204", page.currentChapter?.label)
+        assertEquals(4, page.chapters.size)
+
+        val unmarked = document.copy(
+            html = html
+                .replace(Regex("""(?i)wp-content"""), "assets")
+                .replace(Regex("""(?i)wp-image-[0-9]+"""), "image"),
+        )
+        assertEquals(null, model.match("rehost.example", unmarked))
+    }
+
+    @Test
     fun defaultRegistryReportsAnUnfetchedSyndicationFeedAsIncomplete() {
         val result = SiteDiscoveryEngine(
             ParserRegistry(MangaSiteParsers.default()),

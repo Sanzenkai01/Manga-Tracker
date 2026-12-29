@@ -23,6 +23,10 @@ import com.sanzenkai.mangatracker.core.parser.engine.ManualConfigurationValidato
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfiguration
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfigurationCodec
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelConfiguration
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelConfigurationCodec
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelConfigurationDecodeResult
+import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelCandidate
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.monitoring.NoOpMonitoringScheduler
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +40,14 @@ import kotlinx.coroutines.withContext
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.UUID
+
+private data class DiscoveryAnalysis(
+    val result: SiteParseResult?,
+    val modelCandidates: List<SiteParserModelCandidate> = emptyList(),
+    val selectedModelId: String? = null,
+    val modelConfirmed: Boolean = false,
+    val modelName: String? = null,
+)
 
 class SiteDiscoveryViewModel(
     private val mangaRepository: MangaRepository,
@@ -76,15 +88,22 @@ class SiteDiscoveryViewModel(
             error = null,
             isLoading = false,
             isTestingConfiguration = false,
+            isConfirmingParserModel = false,
+            parserModelCandidates = emptyList(),
+            selectedParserModelId = null,
+            isParserModelConfirmed = false,
+            selectedParserModelName = null,
         )
         currentDocument = null
     }
 
     fun onManualConfigurationChanged(configuration: ManualSiteConfiguration) {
+        val hasModelCandidates = _uiState.value.parserModelCandidates.isNotEmpty()
         manualTestRequestId += 1
         manualTestJob?.cancel()
         manualTestJob = null
         _uiState.value = _uiState.value.copy(
+            result = if (hasModelCandidates) null else _uiState.value.result,
             manualConfiguration = configuration,
             manualTestPassed = false,
             registeredMangaId = null,
@@ -92,7 +111,93 @@ class SiteDiscoveryViewModel(
             message = null,
             error = null,
             isTestingConfiguration = false,
+            parserModelCandidates = emptyList(),
+            selectedParserModelId = null,
+            isParserModelConfirmed = false,
+            selectedParserModelName = null,
+            isConfirmingParserModel = false,
         )
+    }
+
+    fun selectParserModel(modelId: String) {
+        val state = _uiState.value
+        val candidate = state.parserModelCandidates.firstOrNull { it.modelId == modelId }
+            ?: return
+        if (currentDocument == null) return
+        _uiState.value = state.copy(
+            result = SiteParseResult.Success(candidate.page),
+            selectedParserModelId = candidate.modelId,
+            selectedParserModelName = candidate.displayName,
+            isParserModelConfirmed = false,
+            message = null,
+            error = null,
+        )
+    }
+
+    fun confirmParserModel() {
+        val state = _uiState.value
+        val modelId = state.selectedParserModelId
+        val candidate = state.parserModelCandidates.firstOrNull { it.modelId == modelId }
+        val document = currentDocument
+        val host = document?.let { DomainNormalizer.normalizedHostFromUrl(it.pageUrl) }
+        if (modelId == null || candidate == null || document == null || host == null ||
+            (state.result as? SiteParseResult.Success)?.page != candidate.page
+        ) {
+            _uiState.value = state.copy(
+                error = localizedMessage(
+                    "Select and preview a valid parser model before confirming it.",
+                    "Selecione e confira a prévia de um modelo válido antes de confirmá-lo.",
+                ),
+            )
+            return
+        }
+
+        val requestId = analysisRequestId
+        val now = clock()
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isConfirmingParserModel = true,
+                error = null,
+                message = null,
+            )
+            try {
+                mangaRepository.saveSiteConfiguration(
+                    SiteConfiguration(
+                        normalizedHost = host,
+                        parserId = SiteParserModelConfigurationCodec.parserId(modelId),
+                        formatVersion = SiteParserModelConfigurationCodec.FORMAT_VERSION,
+                        configJson = SiteParserModelConfigurationCodec.encode(
+                            SiteParserModelConfiguration(
+                                normalizedHost = host,
+                                modelId = modelId,
+                            ),
+                        ),
+                        updatedAtEpochMillis = now,
+                        validatedAtEpochMillis = now,
+                    ),
+                )
+            } catch (_: SQLiteException) {
+                if (requestId != analysisRequestId) return@launch
+                _uiState.value = _uiState.value.copy(
+                    isConfirmingParserModel = false,
+                    error = localizedMessage(
+                        "The parser model could not be saved for this domain.",
+                        "Não foi possível salvar o modelo de parser para este domínio.",
+                    ),
+                )
+                return@launch
+            }
+            if (requestId != analysisRequestId) return@launch
+            _uiState.value = _uiState.value.copy(
+                isConfirmingParserModel = false,
+                isParserModelConfirmed = true,
+                message = localizedMessage(
+                    "The ${candidate.displayName} model was saved for $host.",
+                    "O modelo ${candidate.displayName} foi salvo para $host.",
+                ),
+                error = null,
+            )
+        }
     }
 
     fun onManualConfigurationVisibilityChanged(visible: Boolean) {
@@ -294,6 +399,11 @@ class SiteDiscoveryViewModel(
                 result = null,
                 isLoading = false,
                 isTestingConfiguration = false,
+                parserModelCandidates = emptyList(),
+                selectedParserModelId = null,
+                isParserModelConfirmed = false,
+                selectedParserModelName = null,
+                isConfirmingParserModel = false,
             )
             currentDocument = null
             return
@@ -305,6 +415,11 @@ class SiteDiscoveryViewModel(
                 result = null,
                 manualTestPassed = false,
                 isTestingConfiguration = false,
+                parserModelCandidates = emptyList(),
+                selectedParserModelId = null,
+                isParserModelConfirmed = false,
+                selectedParserModelName = null,
+                isConfirmingParserModel = false,
                 message = null,
                 error = null,
             )
@@ -318,6 +433,11 @@ class SiteDiscoveryViewModel(
                             ?.takeIf { it.normalizedHost == normalizedHost }
                             ?: ManualSiteConfiguration.empty(normalizedHost),
                         isManualConfigurationVisible = false,
+                        parserModelCandidates = emptyList(),
+                        selectedParserModelId = null,
+                        isParserModelConfirmed = false,
+                        selectedParserModelName = null,
+                        isConfirmingParserModel = false,
                         error = fetched.reason,
                     )
                 }
@@ -341,19 +461,118 @@ class SiteDiscoveryViewModel(
                         ?: ManualSiteConfiguration.empty(normalizedHost)
                     val savedConfigurationWasManual =
                         savedConfiguration?.parserId == MANUAL_PARSER_ID
-                    val result = withContext(parserDispatcher) {
-                        discoveryEngine.discover(
-                            document = fetched.document,
-                            manualConfiguration = manualConfiguration.takeIf { savedConfigurationWasManual },
-                        )
+                    val savedModelId =
+                        savedConfiguration?.parserId?.let(SiteParserModelConfigurationCodec::modelId)
+                    val savedModelConfiguration = if (savedModelId == null) {
+                        null
+                    } else {
+                        if (savedConfiguration?.formatVersion !=
+                            SiteParserModelConfigurationCodec.FORMAT_VERSION
+                        ) {
+                            _uiState.value = _uiState.value.copy(
+                                isLoading = false,
+                                error = localizedMessage(
+                                    "The saved parser model uses an unsupported format.",
+                                    "O modelo de parser salvo usa um formato incompatível.",
+                                ),
+                            )
+                            return@launch
+                        }
+                        when (
+                            val decoded = SiteParserModelConfigurationCodec.decode(
+                                requireNotNull(savedConfiguration).configJson,
+                            )
+                        ) {
+                            is SiteParserModelConfigurationDecodeResult.Failure -> {
+                                _uiState.value = _uiState.value.copy(
+                                    isLoading = false,
+                                    error = decoded.reason,
+                                )
+                                return@launch
+                            }
+                            is SiteParserModelConfigurationDecodeResult.Success -> {
+                                decoded.configuration.takeIf {
+                                    it.normalizedHost == normalizedHost &&
+                                        it.modelId == savedModelId
+                                } ?: run {
+                                    _uiState.value = _uiState.value.copy(
+                                        isLoading = false,
+                                        error = localizedMessage(
+                                            "The saved parser model does not match this domain.",
+                                            "O modelo de parser salvo não corresponde a este domínio.",
+                                        ),
+                                    )
+                                    return@launch
+                                }
+                            }
+                        }
+                    }
+                    val analysis = withContext(parserDispatcher) {
+                        when {
+                            savedConfigurationWasManual -> DiscoveryAnalysis(
+                                result = discoveryEngine.discover(
+                                    document = fetched.document,
+                                    manualConfiguration = manualConfiguration,
+                                ),
+                            )
+                            savedModelConfiguration != null -> DiscoveryAnalysis(
+                                result = discoveryEngine.discover(
+                                    document = fetched.document,
+                                    selectedModelId = savedModelConfiguration.modelId,
+                                ),
+                                modelCandidates = discoveryEngine.modelCandidates(fetched.document)
+                                    .filter { it.modelId == savedModelConfiguration.modelId },
+                                selectedModelId = savedModelConfiguration.modelId,
+                                modelConfirmed = true,
+                                modelName = discoveryEngine.modelDisplayName(
+                                    savedModelConfiguration.modelId,
+                                ),
+                            )
+                            discoveryEngine.hasSiteSpecificParserMatch(fetched.document) ->
+                                DiscoveryAnalysis(
+                                    result = discoveryEngine.discover(document = fetched.document),
+                                )
+                            else -> {
+                                val candidates = discoveryEngine.modelCandidates(fetched.document)
+                                if (candidates.isNotEmpty()) {
+                                    DiscoveryAnalysis(
+                                        result = null,
+                                        modelCandidates = candidates,
+                                    )
+                                } else {
+                                    val fallback = discoveryEngine.discover(fetched.document)
+                                    val cautiousResult =
+                                        if (fallback is SiteParseResult.Success) {
+                                            SiteParseResult.RequiresConfiguration(
+                                                reason = localizedMessage(
+                                                    "No reusable parser model passed validation. Configure this domain manually.",
+                                                    "Nenhum modelo de parser reutilizável passou pela validação. Configure este domínio manualmente.",
+                                                ),
+                                                preview = fallback.page,
+                                                issue = SiteParseIssue.INCOMPLETE_CHAPTER_LIST,
+                                            )
+                                        } else {
+                                            fallback
+                                        }
+                                    DiscoveryAnalysis(result = cautiousResult)
+                                }
+                            }
+                        }
                     }
                     if (requestId != analysisRequestId) return@launch
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        result = result,
+                        result = analysis.result,
                         manualConfiguration = manualConfiguration,
                         isManualConfigurationVisible = false,
-                        message = registrationFallbackMessage(inputUrl, result),
+                        parserModelCandidates = analysis.modelCandidates,
+                        selectedParserModelId = analysis.selectedModelId,
+                        isParserModelConfirmed = analysis.modelConfirmed,
+                        selectedParserModelName = analysis.modelName,
+                        isConfirmingParserModel = false,
+                        message = analysis.result?.let {
+                            registrationFallbackMessage(inputUrl, it)
+                        },
                     )
                 }
             }

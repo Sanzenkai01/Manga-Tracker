@@ -10,9 +10,11 @@ internal class DomainDocumentFetcher(
     private val fallbackFetcher: HtmlDocumentFetcher,
     private val fetchersByDomain: Map<String, HtmlDocumentFetcher>,
 ) : HtmlDocumentFetcher {
+    private val unknownDomainFetcher = UnknownDomainModelDocumentFetcher(fallbackFetcher)
+
     override suspend fun fetch(rawUrl: String): HtmlFetchResult {
         val domain = DomainNormalizer.normalizedHostFromUrl(rawUrl)
-        return (domain?.let(fetchersByDomain::get) ?: fallbackFetcher).fetch(rawUrl)
+        return (domain?.let(fetchersByDomain::get) ?: unknownDomainFetcher).fetch(rawUrl)
     }
 }
 

@@ -241,6 +241,9 @@
     <string name="site_dynamic_chapter_note">Este capítulo será salvo, mas a busca automática não está disponível para este site.</string>
     <string name="site_result_not_identified">Não foi possível identificar o mangá.</string>
     <string name="site_result_found">Mangá encontrado</string>
+    <string name="site_parser_models_title">Modelos de parser compatíveis</string>
+    <string name="site_parser_model_selected">Selecionado: %1$s</string>
+    <string name="site_confirm_parser_model">Confirmar e salvar %1$s</string>
     <string name="site_cover_unavailable">Sem capa</string>
     <string name="site_open_manual_configuration">Configurar site</string>
     <string name="site_manual_configuration_for">Configuração manual para %1$s</string>
