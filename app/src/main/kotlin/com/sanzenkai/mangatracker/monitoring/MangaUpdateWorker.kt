@@ -39,17 +39,25 @@ class MangaUpdateWorker(
                         "code=${result.errorCode} retryable=${result.retryable} " +
                         "attempt=$runAttemptCount.",
                 )
-                if (result.retryable) {
+                if (MangaUpdateRetryPolicy.shouldRetry(result.retryable, runAttemptCount)) {
                     Result.retry()
                 } else {
+                    if (result.retryable) {
+                        Log.w(
+                            TAG,
+                            "Retry limit reached for manga=$mangaId; the next periodic cycle may retry.",
+                        )
+                    }
                     Result.failure(workDataOf(KEY_ERROR_CODE to result.errorCode))
                 }
             }
+
             is MangaCheckResult.Skipped -> {
                 Log.i(TAG, "Skipped check for manga=$mangaId: ${result.reason}")
                 Result.success(workDataOf(KEY_SKIPPED to true))
             }
         }
+
     }
 
     companion object {
@@ -61,4 +69,11 @@ class MangaUpdateWorker(
         const val TRIGGER_AUTOMATIC = "AUTOMATIC"
         private const val TAG = "MangaUpdateWorker"
     }
+}
+
+internal object MangaUpdateRetryPolicy {
+    const val MAX_RETRY_ATTEMPTS = 3
+
+    fun shouldRetry(retryable: Boolean, runAttemptCount: Int): Boolean =
+        retryable && runAttemptCount < MAX_RETRY_ATTEMPTS
 }
