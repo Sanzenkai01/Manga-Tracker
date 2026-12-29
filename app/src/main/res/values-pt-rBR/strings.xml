@@ -131,6 +131,8 @@
     </plurals>
     <string name="layout_list">Lista</string>
     <string name="layout_grid">Grade</string>
+    <string name="library_layout_switch_to_grid">Mostrar em grade</string>
+    <string name="library_layout_switch_to_list">Mostrar em lista</string>
     <string name="latest_chapter">Capítulo mais recente: %1$s</string>
     <string name="latest_update">Atualização mais recente: %1$s</string>
     <string name="last_checked">Última verificação: %1$s</string>

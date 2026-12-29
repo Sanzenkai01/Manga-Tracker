@@ -4,6 +4,10 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 ## Funcionalidades não publicadas — 2026-12-29
 
+### Refinamento visual: biblioteca
+
+- Filtros de leitura em chips selecionáveis, alternância de lista/grade por ícone acessível e resumo da atualização em Snackbar temporário.
+
 ### Compartilhamento de link
 
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.

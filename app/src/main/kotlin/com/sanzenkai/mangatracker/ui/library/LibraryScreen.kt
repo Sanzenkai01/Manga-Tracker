@@ -9,13 +9,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
@@ -34,17 +39,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +79,7 @@ fun LibraryScreen(
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     onSortOrderChanged: (LibrarySortOrder) -> Unit,
+    onRefreshSummaryDismissed: () -> Unit,
     onRefreshAll: () -> Unit,
     onMangaClick: (String) -> Unit,
     onMangaLongPress: (String) -> Unit,
@@ -82,8 +91,26 @@ fun LibraryScreen(
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val refreshSummaryMessage = state.refreshSummary?.let { summary ->
+        stringResource(
+            R.string.library_refresh_summary,
+            summary.updatedCount,
+            summary.failedCount,
+        )
+    }
+
+    LaunchedEffect(refreshSummaryMessage) {
+        val message = refreshSummaryMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(
+            message = message,
+            duration = SnackbarDuration.Short,
+        )
+        onRefreshSummaryDismissed()
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -144,6 +171,33 @@ fun LibraryScreen(
                                 contentDescription = stringResource(R.string.site_discovery_action),
                             )
                         }
+                        IconButton(
+                            onClick = {
+                                onLayoutChanged(
+                                    if (state.layout == LibraryLayout.LIST) {
+                                        LibraryLayout.GRID
+                                    } else {
+                                        LibraryLayout.LIST
+                                    },
+                                )
+                            },
+                        ) {
+                            val isList = state.layout == LibraryLayout.LIST
+                            Icon(
+                                imageVector = if (isList) {
+                                    Icons.Filled.GridView
+                                } else {
+                                    Icons.AutoMirrored.Filled.ViewList
+                                },
+                                contentDescription = stringResource(
+                                    if (isList) {
+                                        R.string.library_layout_switch_to_grid
+                                    } else {
+                                        R.string.library_layout_switch_to_list
+                                    },
+                                ),
+                            )
+                        }
                     }
                 },
             )
@@ -197,7 +251,6 @@ fun LibraryScreen(
                     notificationsAvailable = notificationsAvailable,
                     onOpenNotificationSettings = onOpenNotificationSettings,
                 )
-                val filters = LibraryReadFilter.values()
                 val visibleMangas = state.visibleMangas
                 if (state.isSelectionMode) {
                     Row(
@@ -261,31 +314,34 @@ fun LibraryScreen(
                         },
                         singleLine = true,
                     )
-                    SingleChoiceSegmentedButtonRow(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        filters.forEachIndexed { index, filter ->
-                            SegmentedButton(
+                        LibraryReadFilter.values().forEach { filter ->
+                            FilterChip(
                                 selected = state.readFilter == filter,
                                 onClick = { onReadFilterChanged(filter) },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = filters.size,
-                                ),
-                            ) {
-                                Text(
-                                    stringResource(
-                                        when (filter) {
-                                            LibraryReadFilter.ALL -> R.string.library_filter_all
-                                            LibraryReadFilter.READ -> R.string.library_filter_read
-                                            LibraryReadFilter.UNREAD -> R.string.library_filter_unread
-                                        },
-                                    ),
-                                    maxLines = 1,
-                                )
-                            }
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            when (filter) {
+                                                LibraryReadFilter.ALL ->
+                                                    R.string.library_filter_all
+                                                LibraryReadFilter.READ ->
+                                                    R.string.library_filter_read
+                                                LibraryReadFilter.UNREAD ->
+                                                    R.string.library_filter_unread
+                                            },
+                                        ),
+                                        maxLines = 1,
+                                    )
+                                },
+                            )
                         }
                     }
                     Box(
@@ -324,43 +380,12 @@ fun LibraryScreen(
                             }
                         }
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(
-                            onClick = { onLayoutChanged(LibraryLayout.LIST) },
-                            enabled = state.layout != LibraryLayout.LIST,
-                        ) {
-                            Text(stringResource(R.string.layout_list))
-                        }
-                        TextButton(
-                            onClick = { onLayoutChanged(LibraryLayout.GRID) },
-                            enabled = state.layout != LibraryLayout.GRID,
-                        ) {
-                            Text(stringResource(R.string.layout_grid))
-                        }
-                    }
                 }
                 state.actionError?.let { message ->
                     Text(
                         text = message,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                state.refreshSummary?.let { summary ->
-                    Text(
-                        text = stringResource(
-                            R.string.library_refresh_summary,
-                            summary.updatedCount,
-                            summary.failedCount,
-                        ),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.secondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

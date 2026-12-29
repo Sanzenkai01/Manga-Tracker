@@ -130,6 +130,8 @@
     </plurals>
     <string name="layout_list">List</string>
     <string name="layout_grid">Grid</string>
+    <string name="library_layout_switch_to_grid">Show grid view</string>
+    <string name="library_layout_switch_to_list">Show list view</string>
     <string name="latest_chapter">Latest chapter: %1$s</string>
     <string name="latest_update">Latest update: %1$s</string>
     <string name="last_checked">Last checked: %1$s</string>

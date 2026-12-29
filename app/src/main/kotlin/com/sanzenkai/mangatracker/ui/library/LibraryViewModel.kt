@@ -167,6 +167,10 @@ class LibraryViewModel(
         }
     }
 
+    fun dismissRefreshSummary() {
+        interactionState.value = interactionState.value.copy(refreshSummary = null)
+    }
+
     fun selectManga(mangaId: String) {
         val current = interactionState.value
         if (current.isActionInProgress) return

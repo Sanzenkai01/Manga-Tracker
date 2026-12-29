@@ -163,6 +163,7 @@ fun MangaTrackerNavigation(
                 onReadFilterChanged = viewModel::setReadFilter,
                 onSearchQueryChanged = viewModel::setSearchQuery,
                 onSortOrderChanged = viewModel::setSortOrder,
+                onRefreshSummaryDismissed = viewModel::dismissRefreshSummary,
                 onRefreshAll = viewModel::refreshAllMonitoredManga,
                 onMangaLongPress = viewModel::selectManga,
                 onMangaSelectionToggle = viewModel::toggleMangaSelection,

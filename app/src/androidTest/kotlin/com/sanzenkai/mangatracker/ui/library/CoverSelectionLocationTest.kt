@@ -46,6 +46,7 @@ class CoverSelectionLocationTest {
                     onReadFilterChanged = {},
                     onSearchQueryChanged = {},
                     onSortOrderChanged = {},
+                    onRefreshSummaryDismissed = {},
                     onRefreshAll = {},
                     onMangaClick = {},
                     onMangaLongPress = {},
