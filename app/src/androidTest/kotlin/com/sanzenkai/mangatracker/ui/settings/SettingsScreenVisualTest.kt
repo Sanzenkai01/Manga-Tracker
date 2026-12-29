@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
@@ -13,6 +15,8 @@ import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -122,5 +126,18 @@ class SettingsScreenVisualTest {
         composeRule.onNodeWithText(
             context.getString(R.string.settings_app_version, "0.3.7"),
         ).performScrollTo().assertIsDisplayed()
+        assertDescriptionNotEllipsized(
+            context.getString(R.string.settings_automatic_backup_description),
+        )
+    }
+
+    private fun assertDescriptionNotEllipsized(text: String) {
+        val node = composeRule.onNodeWithText(text).performScrollTo().fetchSemanticsNode()
+        val layoutResults = mutableListOf<TextLayoutResult>()
+        val getTextLayoutResult = node.config[SemanticsActions.GetTextLayoutResult]
+        assertTrue(getTextLayoutResult.action?.invoke(layoutResults) == true)
+        val layout = layoutResults.single()
+        assertTrue(layout.lineCount <= 3)
+        assertFalse((0 until layout.lineCount).any(layout::isLineEllipsized))
     }
 }

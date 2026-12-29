@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Backup
@@ -73,7 +74,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
@@ -263,7 +263,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_section_backup),
                 ) {
                     SettingsInfoRow(
-                        icon = Icons.Filled.Info,
+                        icon = Icons.AutoMirrored.Filled.InsertDriveFile,
                         title = stringResource(R.string.settings_backup_title),
                         description = stringResource(R.string.settings_backup_description),
                     )
@@ -505,8 +505,7 @@ private fun SettingsValueRow(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 3,
                     )
                 }
             }
@@ -565,8 +564,7 @@ private fun SettingsActionRow(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 3,
                     )
                 }
             }
@@ -614,8 +612,7 @@ private fun SettingsInfoRow(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 3,
                     )
                 }
             }
@@ -785,8 +782,7 @@ private fun SettingsSwitchOption(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 3,
                     )
                 }
             }
