@@ -7,11 +7,13 @@ Project changes are recorded here. Entries describe repository changes, not plan
 ### Modelos de parsing por domínio
 
 - Domínios desconhecidos podem avaliar modelos reaproveitáveis para HTML estático com janela numérica, metadados estruturados, WordPress, RSS/Atom e páginas de série HiveToons hidratadas.
+- Parsers estruturais para temas Madara e MangaThemesia reconhecem suas listas de capítulos sem depender do domínio.
 - RSS/Atom anunciado e páginas WordPress de capítulo só fazem requisições adicionais ao mesmo domínio; respostas de feeds redirecionadas para outro host não são usadas.
 - A descoberta exige título, pelo menos três capítulos numerados, ordenação decrescente sem duplicatas, URLs da mesma série/domínio e presença do capítulo solicitado quando o link indicar um capítulo.
 - Candidatos são apresentados para seleção e confirmação; não há escolha automática em caso de múltiplos modelos. A configuração só é salva após confirmação e falhas posteriores deixam o snapshot local sem alteração.
 - Os parsers específicos dos domínios atualmente reconhecidos mantêm seu registro e fluxo existentes.
 - Passaram os testes direcionados: `.\gradlew.bat --no-daemon --max-workers=1 :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest`.
+- Passou após os parsers de tema: `.\gradlew.bat --no-daemon --max-workers=1 :parsers:site-adapters:test`, com fixtures offline rehostadas.
 - Lint, build completo e verificação em aparelho ainda não foram executados nesta etapa. Nenhuma tag ou release foi criada.
 
 ## 0.3.7 — 2026-12-29 (local, não publicada)

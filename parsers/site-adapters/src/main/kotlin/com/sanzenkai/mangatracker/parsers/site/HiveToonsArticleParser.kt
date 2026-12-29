@@ -75,6 +75,8 @@ object MangaSiteParsers {
     fun default(): Set<SiteParser> = setOf(
         VortexScansParser(),
         WordPressChapterParser(),
+        MadaraThemeParser(),
+        MangaThemesiaThemeParser(),
         ComizyParser(),
         MangaPillParser(),
         MangaDexParser(),

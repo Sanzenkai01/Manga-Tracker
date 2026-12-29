@@ -24,6 +24,15 @@ The fixture tests are offline unit tests over sanitized excerpts of public respo
 
 ## Implemented discovery methods
 
+### WordPress theme parsers
+
+| Theme | Structural evidence | Validation |
+| --- | --- | --- |
+| Madara | `.listing-chapters_wrap` with `li.wp-manga-chapter` plus `.summary_image` or `.post-title h1` | Offline rehosted fixture; same-host numbered chapters are sorted newest-first. |
+| MangaThemesia | `.bixbox.bxcl .clstyle` plus a series-title/container marker | Offline rehosted fixture and an unmarked-lookalike rejection test. |
+
+These are structural hints, not live-site compatibility claims. They are tried below registered site-specific parsers and require at least three distinct numbered chapter links.
+
 ### Reusable parser models
 
 The app tests the following reusable models against a fetched page from an unknown host. A model becomes a suggestion only after its result passes title, chapter count/order, URL-origin, series grouping, and submitted-chapter validation. A suggestion is never selected or saved automatically.

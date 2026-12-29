@@ -15,6 +15,58 @@ import org.junit.Test
 
 class SiteSampleParserTest {
     @Test
+    fun detectsMadaraThemeByStructureOnAnyHost() {
+        val parser = MadaraThemeParser()
+        val document = ParserDocument(
+            pageUrl = "https://rehost.example/manga/solar-knights/",
+            requestedUrl = "https://rehost.example/manga/solar-knights/chapter-11/",
+            contentType = "text/html",
+            html = fixture("fixtures/madara-series.html")
+                .replace("theme.example", "rehost.example"),
+        )
+
+        assertNotNull(parser.match(document))
+        val page = (parser.parse(document) as SiteParseResult.Success).page
+        assertEquals("Solar Knights", page.title)
+        assertEquals(
+            listOf("Chapter 12", "Chapter 11", "Chapter 10"),
+            page.chapters.map { it.label },
+        )
+        assertEquals("Chapter 11", page.currentChapter?.label)
+        assertEquals(
+            "https://rehost.example/uploads/solar-knights.jpg",
+            page.originalCoverUrl,
+        )
+    }
+
+    @Test
+    fun detectsMangaThemesiaByStructureAndRejectsAnUnmarkedLookalike() {
+        val parser = MangaThemesiaThemeParser()
+        val html = fixture("fixtures/mangathemesia-series.html")
+        val document = ParserDocument(
+            pageUrl = "https://rehost.example/manga/moonlit-archive/",
+            contentType = "text/html",
+            html = html.replace("theme.example", "rehost.example"),
+        )
+
+        assertNotNull(parser.match(document))
+        val page = (parser.parse(document) as SiteParseResult.Success).page
+        assertEquals("Moonlit Archive", page.title)
+        assertEquals(
+            listOf("Chapter 32", "Chapter 31", "Chapter 30"),
+            page.chapters.map { it.label },
+        )
+        assertEquals("Chapter 32", page.currentChapter?.label)
+
+        val lookalike = document.copy(
+            html = document.html
+                .replace("class=\"bixbox bxcl\"", "class=\"chapter-box\"")
+                .replace("class=\"clstyle\"", "class=\"chapter-links\""),
+        )
+        assertEquals(null, parser.match(lookalike))
+    }
+
+    @Test
     fun discoveredHydratedSeriesModelCanBeRehostedAndRequiresExplicitSelection() {
         val html = fixture("fixtures/hivetoons-series-hydrated.html")
             .replace("hivetoons.org", "rehost.example")
