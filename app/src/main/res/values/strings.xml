@@ -9,6 +9,9 @@
     <string name="library_empty_body">Manga you add will appear here.</string>
     <string name="library_refresh_all">Update all monitored manga</string>
     <string name="library_refresh_summary">%1$d updated, %2$d failed</string>
+    <string name="library_more_actions">More library actions</string>
+    <string name="library_sort_accessibility">Sort by %1$s</string>
+    <string name="library_search_action">Search library</string>
     <string name="library_notification_warning">Notifications are off or blocked. Turn them on to receive alerts for monitored manga.</string>
     <string name="library_notification_settings_action">Notification settings</string>
     <string name="settings_action">Settings</string>

@@ -2,6 +2,7 @@ package com.sanzenkai.mangatracker.ui.library
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
+import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,6 +34,7 @@ class LibraryScreenVisualTest {
     fun filtersAreSelectableAndLayoutActionOffersTheOtherView() {
         var selectedFilter: LibraryReadFilter? = null
         var selectedLayout: LibraryLayout? = null
+        var selectedSortOrder: LibrarySortOrder? = null
         composeRule.setContent {
             MaterialTheme {
                 LibraryScreen(
@@ -44,7 +47,7 @@ class LibraryScreenVisualTest {
                     onLayoutChanged = { selectedLayout = it },
                     onReadFilterChanged = { selectedFilter = it },
                     onSearchQueryChanged = {},
-                    onSortOrderChanged = {},
+                    onSortOrderChanged = { selectedSortOrder = it },
                     onRefreshSummaryDismissed = {},
                     onRefreshAll = {},
                     onMangaClick = {},
@@ -59,6 +62,11 @@ class LibraryScreenVisualTest {
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_search_action),
+        ).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.library_search_label))
+            .assertIsFocused()
         composeRule.onNodeWithText(context.getString(R.string.library_filter_all))
             .assertIsSelected()
         composeRule.onNodeWithText(context.getString(R.string.library_filter_unread))
@@ -66,6 +74,19 @@ class LibraryScreenVisualTest {
         assertEquals(LibraryReadFilter.UNREAD, selectedFilter)
 
         composeRule.onNodeWithContentDescription(
+            context.getString(
+                R.string.library_sort_accessibility,
+                context.getString(R.string.library_sort_title),
+            ),
+        ).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.library_sort_unread))
+            .performClick()
+        assertEquals(LibrarySortOrder.UNREAD_COUNT, selectedSortOrder)
+
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_more_actions),
+        ).performClick()
+        composeRule.onNodeWithText(
             context.getString(R.string.library_layout_switch_to_grid),
         ).performClick()
         assertEquals(LibraryLayout.GRID, selectedLayout)

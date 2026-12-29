@@ -9,6 +9,9 @@
     <string name="library_empty_body">Os mangás adicionados aparecerão aqui.</string>
     <string name="library_refresh_all">Atualizar todos os mangás monitorados</string>
     <string name="library_refresh_summary">%1$d atualizados, %2$d com falha</string>
+    <string name="library_more_actions">Mais ações da biblioteca</string>
+    <string name="library_sort_accessibility">Ordenar por %1$s</string>
+    <string name="library_search_action">Buscar na biblioteca</string>
     <string name="library_notification_warning">As notificações estão desativadas ou bloqueadas. Ative-as para receber avisos dos mangás monitorados.</string>
     <string name="library_notification_settings_action">Configurações de notificações</string>
     <string name="settings_action">Configurações</string>

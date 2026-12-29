@@ -20,13 +20,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
@@ -57,6 +59,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +95,8 @@ fun LibraryScreen(
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var isOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
     val snackbarHostState = remember { SnackbarHostState() }
     val refreshSummaryMessage = state.refreshSummary?.let { summary ->
         stringResource(
@@ -135,11 +141,13 @@ fun LibraryScreen(
                             Text(stringResource(R.string.library_cancel_selection))
                         }
                     } else {
-                        IconButton(onClick = onOpenSiteHealth) {
-                            Icon(
-                                imageVector = Icons.Filled.WarningAmber,
-                                contentDescription = stringResource(R.string.site_health_title),
-                            )
+                        if (!state.isLoading && state.error == null && state.mangas.isNotEmpty()) {
+                            IconButton(onClick = { searchFocusRequester.requestFocus() }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = stringResource(R.string.library_search_action),
+                                )
+                            }
                         }
                         if (state.mangas.any(MangaSummary::monitoringEnabled)) {
                             IconButton(
@@ -159,44 +167,86 @@ fun LibraryScreen(
                                 }
                             }
                         }
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(
-                                imageVector = Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.settings_action),
-                            )
-                        }
                         IconButton(onClick = onDiscoverSites) {
                             Icon(
                                 imageVector = Icons.Filled.Add,
                                 contentDescription = stringResource(R.string.site_discovery_action),
                             )
                         }
-                        IconButton(
-                            onClick = {
-                                onLayoutChanged(
-                                    if (state.layout == LibraryLayout.LIST) {
-                                        LibraryLayout.GRID
-                                    } else {
-                                        LibraryLayout.LIST
+                        Box {
+                            IconButton(onClick = { isOverflowMenuExpanded = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.library_more_actions),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = isOverflowMenuExpanded,
+                                onDismissRequest = { isOverflowMenuExpanded = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.site_health_title)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Filled.WarningAmber,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        isOverflowMenuExpanded = false
+                                        onOpenSiteHealth()
                                     },
                                 )
-                            },
-                        ) {
-                            val isList = state.layout == LibraryLayout.LIST
-                            Icon(
-                                imageVector = if (isList) {
-                                    Icons.Filled.GridView
-                                } else {
-                                    Icons.AutoMirrored.Filled.ViewList
-                                },
-                                contentDescription = stringResource(
-                                    if (isList) {
-                                        R.string.library_layout_switch_to_grid
-                                    } else {
-                                        R.string.library_layout_switch_to_list
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.settings_action)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Settings, contentDescription = null)
                                     },
-                                ),
-                            )
+                                    onClick = {
+                                        isOverflowMenuExpanded = false
+                                        onOpenSettings()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(stringResource(R.string.settings_open_notification_settings))
+                                    },
+                                    onClick = {
+                                        isOverflowMenuExpanded = false
+                                        onOpenNotificationSettings()
+                                    },
+                                )
+                                val isList = state.layout == LibraryLayout.LIST
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(
+                                                if (isList) {
+                                                    R.string.library_layout_switch_to_grid
+                                                } else {
+                                                    R.string.library_layout_switch_to_list
+                                                },
+                                            ),
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (isList) {
+                                                Icons.Filled.GridView
+                                            } else {
+                                                Icons.AutoMirrored.Filled.ViewList
+                                            },
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        isOverflowMenuExpanded = false
+                                        onLayoutChanged(
+                                            if (isList) LibraryLayout.GRID else LibraryLayout.LIST,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 },
@@ -295,6 +345,7 @@ fun LibraryScreen(
                         onValueChange = onSearchQueryChanged,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .focusRequester(searchFocusRequester)
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                         label = { Text(stringResource(R.string.library_search_label)) },
                         leadingIcon = {
@@ -317,66 +368,66 @@ fun LibraryScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        LibraryReadFilter.values().forEach { filter ->
-                            FilterChip(
-                                selected = state.readFilter == filter,
-                                onClick = { onReadFilterChanged(filter) },
-                                modifier = Modifier.heightIn(min = 48.dp),
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            when (filter) {
-                                                LibraryReadFilter.ALL ->
-                                                    R.string.library_filter_all
-                                                LibraryReadFilter.READ ->
-                                                    R.string.library_filter_read
-                                                LibraryReadFilter.UNREAD ->
-                                                    R.string.library_filter_unread
-                                            },
-                                        ),
-                                        maxLines = 1,
-                                    )
-                                },
-                            )
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp),
-                    ) {
-                        TextButton(
-                            onClick = { isSortMenuExpanded = true },
-                            modifier = Modifier.fillMaxWidth(),
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.library_sort_by,
-                                    stringResource(state.sortOrder.labelResource()),
-                                ),
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Start,
-                            )
-                            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-                        }
-                        DropdownMenu(
-                            expanded = isSortMenuExpanded,
-                            onDismissRequest = { isSortMenuExpanded = false },
-                        ) {
-                            LibrarySortOrder.values().forEach { sortOrder ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(sortOrder.labelResource()))
-                                    },
-                                    onClick = {
-                                        isSortMenuExpanded = false
-                                        onSortOrderChanged(sortOrder)
+                            LibraryReadFilter.values().forEach { filter ->
+                                FilterChip(
+                                    selected = state.readFilter == filter,
+                                    onClick = { onReadFilterChanged(filter) },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                when (filter) {
+                                                    LibraryReadFilter.ALL ->
+                                                        R.string.library_filter_all
+                                                    LibraryReadFilter.READ ->
+                                                        R.string.library_filter_read
+                                                    LibraryReadFilter.UNREAD ->
+                                                        R.string.library_filter_unread
+                                                },
+                                            ),
+                                            maxLines = 1,
+                                        )
                                     },
                                 )
+                            }
+                        }
+                        Box {
+                            IconButton(
+                                onClick = { isSortMenuExpanded = true },
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Sort,
+                                    contentDescription = stringResource(
+                                        R.string.library_sort_accessibility,
+                                        stringResource(state.sortOrder.labelResource()),
+                                    ),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = isSortMenuExpanded,
+                                onDismissRequest = { isSortMenuExpanded = false },
+                            ) {
+                                LibrarySortOrder.values().forEach { sortOrder ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(sortOrder.labelResource()))
+                                        },
+                                        onClick = {
+                                            isSortMenuExpanded = false
+                                            onSortOrderChanged(sortOrder)
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
