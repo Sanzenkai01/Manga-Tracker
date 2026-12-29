@@ -11,6 +11,7 @@ import com.sanzenkai.mangatracker.core.data.local.entity.ReadingHistoryEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.ReadingStateEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.SiteConfigurationEntity
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
+import com.sanzenkai.mangatracker.core.domain.model.CheckAttemptRetention
 import com.sanzenkai.mangatracker.core.domain.model.ChapterSyncResult
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
 import com.sanzenkai.mangatracker.core.domain.model.Manga
@@ -75,6 +76,7 @@ class RoomMangaRepository(
         val attemptsByMangaId = checkAttemptDao.getAllForBackup()
             .map { it.toDomain() }
             .groupBy(CheckAttempt::mangaId)
+            .mapValues { (_, attempts) -> CheckAttemptRetention.retain(attempts) }
 
         MangaBackupSnapshot(
             exportedAtEpochMillis = exportedAtEpochMillis,
@@ -196,6 +198,9 @@ class RoomMangaRepository(
             }
             if (attemptsToInsert.isNotEmpty()) {
                 checkAttemptDao.insertAllIfMissing(attemptsToInsert)
+            }
+            targetMangaIds.values.distinct().forEach { mangaId ->
+                pruneCheckAttemptsInternal(mangaId)
             }
 
             snapshot.mangas.forEach { entry ->
@@ -536,6 +541,15 @@ class RoomMangaRepository(
                 )
             },
         )
+        pruneCheckAttemptsInternal(attempt.mangaId)
+    }
+
+    private suspend fun pruneCheckAttemptsInternal(mangaId: String) {
+        val attempts = checkAttemptDao.getForRetention(mangaId).map { it.toDomain() }
+        val retainedIds = CheckAttemptRetention.retain(attempts).map(CheckAttempt::id)
+        if (retainedIds.isNotEmpty()) {
+            checkAttemptDao.deleteExceptForManga(mangaId, retainedIds)
+        }
     }
 
     private suspend fun saveDiscoveredChaptersInternal(

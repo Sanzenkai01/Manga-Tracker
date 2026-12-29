@@ -199,4 +199,67 @@ class MangaBackupJsonCodecTest {
             MangaBackupJsonCodec.decode(json.toString())
         }
     }
+
+    @Test
+    fun encodedBackupRetainsRecentAttemptsAndMonitoringSignals() {
+        val attempts = buildList {
+            repeat(160) { index ->
+                add(checkAttempt("old-success-$index", index.toLong(), "SUCCESS"))
+            }
+            add(checkAttempt("latest-success", 161L, "SUCCESS"))
+            repeat(5) { index ->
+                add(checkAttempt("site-failure-$index", 162L + index, "FAILURE", "PAGE_UNAVAILABLE"))
+            }
+            repeat(110) { index ->
+                add(checkAttempt("network-failure-$index", 167L + index, "FAILURE", "NETWORK_ERROR"))
+            }
+        }
+
+        val encoded = MangaBackupJsonCodec.encode(backupWithCheckAttempts(attempts))
+        val retained = MangaBackupJsonCodec.decode(encoded).mangas.single().checkAttempts
+
+        assertEquals(106, retained.size)
+        assertTrue(retained.any { it.id == "latest-success" })
+        assertTrue(retained.any { it.id == "site-failure-0" })
+        assertTrue(retained.none { it.id == "old-success-0" })
+        assertEquals(5, retained.count { it.errorCode == "PAGE_UNAVAILABLE" })
+    }
+
+    private fun backupWithCheckAttempts(attempts: List<CheckAttempt>) = MangaBackupSnapshot(
+        exportedAtEpochMillis = 300L,
+        mangas = listOf(
+            MangaBackupEntry(
+                manga = Manga(
+                    id = "manga-1",
+                    title = "A manga",
+                    originalCoverUrl = null,
+                    seriesUrl = "https://example.test/series",
+                    entryChapterUrl = "https://example.test/chapter/1",
+                    normalizedDomain = "example.test",
+                    createdAtEpochMillis = 1L,
+                    updatedAtEpochMillis = 2L,
+                ),
+                chapters = emptyList(),
+                readingHistory = emptyList(),
+                monitoringSettings = null,
+                checkAttempts = attempts,
+            ),
+        ),
+        siteConfigurations = emptyList(),
+    )
+
+    private fun checkAttempt(
+        id: String,
+        startedAt: Long,
+        outcome: String,
+        errorCode: String? = null,
+    ) = CheckAttempt(
+        id = id,
+        mangaId = "manga-1",
+        trigger = "AUTOMATIC",
+        startedAtEpochMillis = startedAt,
+        finishedAtEpochMillis = startedAt + 1L,
+        outcome = outcome,
+        errorCode = errorCode,
+    )
 }

@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.data.backup
 
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
+import com.sanzenkai.mangatracker.core.domain.model.CheckAttemptRetention
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
@@ -49,7 +50,7 @@ object MangaBackupJsonCodec {
                     }
                 },
             )
-            .toString(2)
+            .toString()
 
     fun decode(json: String): MangaBackupSnapshot {
         val root = JSONObject(json)
@@ -328,7 +329,7 @@ object MangaBackupJsonCodec {
             .put(
                 "checkAttempts",
                 JSONArray().apply {
-                    checkAttempts.forEach { attempt ->
+                    CheckAttemptRetention.retain(checkAttempts).forEach { attempt ->
                         put(
                             JSONObject()
                                 .put("id", attempt.id)

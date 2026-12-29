@@ -185,6 +185,88 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun recordingCheckAttemptsRetainsOnlyTheLatestHundredPerManga() = runBlocking {
+        repository.saveManga(testManga)
+
+        repeat(120) { index ->
+            repository.recordCheckAttempt(
+                checkAttempt(
+                    id = "attempt-$index",
+                    startedAt = index.toLong(),
+                    finishedAt = index + 1L,
+                    outcome = "SUCCESS",
+                    errorCode = null,
+                ),
+            )
+        }
+
+        val attempts = repository.observeCheckAttempts(testManga.id).first()
+
+        assertEquals(100, attempts.size)
+        assertEquals("attempt-119", attempts.first().id)
+        assertEquals("attempt-20", attempts.last().id)
+    }
+
+    @Test
+    fun restoreRetainsLatestSuccessAndAllEligibleFailuresForCurrentEpisode() = runBlocking {
+        val attempts = buildList {
+            repeat(160) { index ->
+                add(checkAttempt("old-success-$index", index.toLong(), index + 1L, "SUCCESS", null))
+            }
+            add(checkAttempt("latest-success", 161L, 162L, "SUCCESS", null))
+            repeat(5) { index ->
+                add(
+                    checkAttempt(
+                        "site-failure-$index",
+                        162L + index,
+                        163L + index,
+                        "FAILURE",
+                        "PAGE_UNAVAILABLE",
+                    ),
+                )
+            }
+            repeat(110) { index ->
+                add(
+                    checkAttempt(
+                        "network-failure-$index",
+                        167L + index,
+                        168L + index,
+                        "FAILURE",
+                        "NETWORK_ERROR",
+                    ),
+                )
+            }
+        }
+        repository.restoreBackup(
+            MangaBackupSnapshot(
+                exportedAtEpochMillis = 300L,
+                mangas = listOf(
+                    MangaBackupEntry(
+                        manga = testManga,
+                        chapters = emptyList(),
+                        readingHistory = emptyList(),
+                        monitoringSettings = null,
+                        checkAttempts = attempts,
+                    ),
+                ),
+                siteConfigurations = emptyList(),
+            ),
+        )
+
+        val retained = repository.observeCheckAttempts(testManga.id).first()
+        val signals = repository.observeMonitoringProblem(testManga.id).first()
+        val exportedAttempts = repository.createBackupSnapshot(301L).mangas.single().checkAttempts
+
+        assertEquals(106, retained.size)
+        assertTrue(retained.any { it.id == "latest-success" })
+        assertTrue(retained.any { it.id == "site-failure-0" })
+        assertTrue(retained.none { it.id == "old-success-0" })
+        assertEquals(5, signals.siteFailureCount)
+        assertEquals("site-failure-0", signals.episodeId)
+        assertEquals(106, exportedAttempts.size)
+    }
+
+    @Test
     fun restoringBackupMergesDataWithoutOverwritingCurrentLibraryAndIsIdempotent() = runBlocking {
         val localManga = testManga.copy(id = "local-manga")
         repository.registerManga(

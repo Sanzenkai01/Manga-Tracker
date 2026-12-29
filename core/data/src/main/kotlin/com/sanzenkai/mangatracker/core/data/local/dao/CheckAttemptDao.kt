@@ -22,6 +22,15 @@ interface CheckAttemptDao {
         """
         SELECT * FROM check_attempt
         WHERE mangaId = :mangaId
+        ORDER BY startedAtEpochMillis ASC, id ASC
+        """,
+    )
+    suspend fun getForRetention(mangaId: String): List<CheckAttemptEntity>
+
+    @Query(
+        """
+        SELECT * FROM check_attempt
+        WHERE mangaId = :mangaId
         ORDER BY startedAtEpochMillis DESC
         """,
     )
@@ -90,6 +99,14 @@ interface CheckAttemptDao {
 
     @Query("DELETE FROM check_attempt WHERE mangaId IN (:mangaIds)")
     suspend fun deleteForMangaIds(mangaIds: List<String>): Int
+
+    @Query(
+        """
+        DELETE FROM check_attempt
+        WHERE mangaId = :mangaId AND id NOT IN (:retainedIds)
+        """,
+    )
+    suspend fun deleteExceptForManga(mangaId: String, retainedIds: List<String>): Int
 
     @Insert
     suspend fun insert(attempt: CheckAttemptEntity)
