@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +65,7 @@ fun LibraryScreen(
     notificationsAvailable: Boolean,
     onDiscoverSites: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSiteHealth: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onLayoutChanged: (LibraryLayout) -> Unit,
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
@@ -106,6 +108,12 @@ fun LibraryScreen(
                             Text(stringResource(R.string.library_cancel_selection))
                         }
                     } else {
+                        IconButton(onClick = onOpenSiteHealth) {
+                            Icon(
+                                imageVector = Icons.Filled.WarningAmber,
+                                contentDescription = stringResource(R.string.site_health_title),
+                            )
+                        }
                         if (state.mangas.any(MangaSummary::monitoringEnabled)) {
                             IconButton(
                                 onClick = onRefreshAll,

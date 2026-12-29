@@ -4,6 +4,7 @@ data class MangaLibraryRow(
     val id: String,
     val title: String,
     val originalCoverUrl: String?,
+    val siteConfigurationUrl: String?,
     val latestChapterLabel: String?,
     val latestChapterAtEpochMillis: Long?,
     val unreadChapterCount: Int,

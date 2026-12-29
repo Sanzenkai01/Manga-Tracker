@@ -6,6 +6,7 @@ data class MonitoringProblemSignals(
     val lastSuccessAtEpochMillis: Long?,
     val episodeId: String?,
     val firstSiteFailureAtEpochMillis: Long?,
+    val latestSiteFailureErrorCode: String? = null,
 ) {
     fun isProblem(nowEpochMillis: Long): Boolean {
         if (siteFailureCount <= 0) return false
@@ -26,6 +27,7 @@ data class MonitoringProblemSignals(
             lastSuccessAtEpochMillis = null,
             episodeId = null,
             firstSiteFailureAtEpochMillis = null,
+            latestSiteFailureErrorCode = null,
         )
     }
 }

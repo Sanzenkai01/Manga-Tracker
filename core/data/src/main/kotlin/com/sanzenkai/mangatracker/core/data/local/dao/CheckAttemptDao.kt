@@ -48,6 +48,7 @@ interface CheckAttemptDao {
             SELECT
                 attempt.mangaId AS mangaId,
                 attempt.id AS id,
+                attempt.errorCode AS errorCode,
                 COALESCE(attempt.finishedAtEpochMillis, attempt.startedAtEpochMillis) AS failedAtEpochMillis
             FROM check_attempt AS attempt
             LEFT JOIN latest_success
@@ -88,7 +89,14 @@ interface CheckAttemptDao {
                 ORDER BY failedAtEpochMillis ASC, id ASC
                 LIMIT 1
             ) AS episodeId,
-            MIN(site_failures.failedAtEpochMillis) AS firstSiteFailureAtEpochMillis
+            MIN(site_failures.failedAtEpochMillis) AS firstSiteFailureAtEpochMillis,
+            (
+                SELECT errorCode
+                FROM site_failures
+                WHERE mangaId = manga.id
+                ORDER BY failedAtEpochMillis DESC, id DESC
+                LIMIT 1
+            ) AS latestSiteFailureErrorCode
         FROM manga
         LEFT JOIN latest_success ON latest_success.mangaId = manga.id
         LEFT JOIN site_failures ON site_failures.mangaId = manga.id

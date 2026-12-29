@@ -8,6 +8,7 @@ import com.sanzenkai.mangatracker.core.data.DataContainer
 import com.sanzenkai.mangatracker.core.data.network.HtmlDocumentFetcher
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
+import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.data.backup.JsonMangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.JsonMangaBackupImporter
 import com.sanzenkai.mangatracker.data.backup.AutomaticBackupManager
@@ -23,6 +24,7 @@ import com.sanzenkai.mangatracker.ui.details.MangaDetailViewModel
 import com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryViewModel
 import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
 import com.sanzenkai.mangatracker.monitoring.MangaCheckCoordinator
+import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.monitoring.WorkManagerMonitoringScheduler
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationActionHandler
@@ -31,6 +33,7 @@ import com.sanzenkai.mangatracker.notifications.ChapterNotificationPublisher
 import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationDelivery
 import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
+import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthViewModel
 import com.sanzenkai.mangatracker.update.GitHubAppUpdater
 import com.sanzenkai.mangatracker.update.AppUpdater
 import java.io.IOException
@@ -39,6 +42,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 class AppContainer(context: Context) {
@@ -129,6 +133,17 @@ class AppContainer(context: Context) {
                 mangaRepository.observeLibrary().first()
                     .filter { it.monitoringEnabled }
                     .mapTo(mutableSetOf()) { it.id }
+            },
+        )
+    val siteHealthViewModelFactory: ViewModelProvider.Factory =
+        SiteHealthViewModelFactory(
+            observeLibrary = mangaRepository::observeLibrary,
+            retryCheck = { mangaId ->
+                mangaCheckCoordinator.check(
+                    mangaId = mangaId,
+                    trigger = "MANUAL",
+                    requireMonitoringEnabled = true,
+                )
             },
         )
 
@@ -230,6 +245,19 @@ private class SettingsViewModelFactory(
                 activeMonitoredMangaIds,
                 automaticBackupManager,
             ) as T
+        }
+        throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")
+    }
+}
+
+private class SiteHealthViewModelFactory(
+    private val observeLibrary: () -> Flow<List<MangaSummary>>,
+    private val retryCheck: suspend (String) -> MangaCheckResult,
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(SiteHealthViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return SiteHealthViewModel(observeLibrary, retryCheck) as T
         }
         throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")
     }

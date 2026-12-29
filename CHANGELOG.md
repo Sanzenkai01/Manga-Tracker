@@ -34,6 +34,14 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - O backup reutiliza o formato JSON existente, mantém os três arquivos automáticos mais recentes e exibe a data do último sucesso ou um aviso de falha nas Configurações.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepositoryTest :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.data.backup.AutomaticBackupManagerTest --tests com.sanzenkai.mangatracker.data.backup.WorkManagerAutomaticBackupSchedulerTest --tests com.sanzenkai.mangatracker.ui.settings.SettingsViewModelTest`.
 
+### Saúde dos sites
+
+- Adicionada tela que lista mangás com problema de monitoramento, a data da última busca bem-sucedida e uma explicação localizada, com ações para tentar novamente ou abrir a configuração do site.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.repository.RoomMangaRepositoryTest :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthViewModelTest`.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugAndroidTestKotlin`; os testes instrumentados foram compilados, não executados em dispositivo.
+- Passou validação completa: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- A conferência manual das ações na tela ainda requer aparelho ou emulador.
+
 ### Verificação
 
 - Passou: `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.

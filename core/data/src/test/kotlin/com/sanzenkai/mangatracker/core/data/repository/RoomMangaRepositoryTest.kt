@@ -397,6 +397,12 @@ class RoomMangaRepositoryTest {
         repository.restoreBackup(backup)
 
         assertEquals(2, repository.observeLibrary().first().size)
+        assertEquals(
+            localManga.seriesUrl,
+            repository.observeLibrary().first()
+                .single { it.id == localManga.id }
+                .siteConfigurationUrl,
+        )
         assertEquals("Test manga", repository.observeManga(localManga.id).first()?.title)
         val restoredChapters = repository.observeChapters(localManga.id).first()
         assertEquals(2, restoredChapters.size)
@@ -878,16 +884,23 @@ class RoomMangaRepositoryTest {
         assertEquals(110L, problemSignals.lastSuccessAtEpochMillis)
         assertEquals("server-failure-1", problemSignals.episodeId)
         assertEquals(141L, problemSignals.firstSiteFailureAtEpochMillis)
+        assertEquals("INCOMPLETE_CHAPTER_LIST", problemSignals.latestSiteFailureErrorCode)
         assertEquals(0, networkSignals.siteFailureCount)
         assertNull(networkSignals.episodeId)
+        assertNull(networkSignals.latestSiteFailureErrorCode)
 
         repository.recordCheckAttempt(checkAttempt("server-failure-3", 180L, 181L, "FAILURE", "NO_MATCH"))
         assertEquals(5, repository.observeMonitoringProblem(testManga.id).first().siteFailureCount)
+        assertEquals(
+            "NO_MATCH",
+            repository.observeMonitoringProblem(testManga.id).first().latestSiteFailureErrorCode,
+        )
 
         repository.recordCheckAttempt(checkAttempt("success-resets-episode", 190L, 200L, "SUCCESS", null))
         val resetSignals = repository.observeMonitoringProblem(testManga.id).first()
         assertEquals(0, resetSignals.siteFailureCount)
         assertNull(resetSignals.episodeId)
+        assertNull(resetSignals.latestSiteFailureErrorCode)
         assertEquals(200L, resetSignals.lastSuccessAtEpochMillis)
     }
 

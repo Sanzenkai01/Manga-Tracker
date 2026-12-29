@@ -40,6 +40,7 @@ class CoverSelectionLocationTest {
                     notificationsAvailable = true,
                     onDiscoverSites = {},
                     onOpenSettings = {},
+                    onOpenSiteHealth = {},
                     onOpenNotificationSettings = {},
                     onLayoutChanged = {},
                     onReadFilterChanged = {},

@@ -14,6 +14,8 @@ data class MangaSummary(
     val lastOutcome: String? = null,
     val isMonitoringProblem: Boolean = false,
     val customCoverUri: String? = null,
+    val siteConfigurationUrl: String? = null,
+    val latestSiteFailureErrorCode: String? = null,
 ) {
     val coverImageUri: String? get() = customCoverUri ?: originalCoverUrl
 }

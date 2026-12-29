@@ -64,6 +64,7 @@ class RoomMangaRepository(
                     title = row.title,
                     originalCoverUrl = row.originalCoverUrl,
                     customCoverUri = row.customCoverUri,
+                    siteConfigurationUrl = row.siteConfigurationUrl,
                     latestChapterLabel = row.latestChapterLabel,
                     latestChapterAtEpochMillis = row.latestChapterAtEpochMillis,
                     unreadChapterCount = row.unreadChapterCount,
@@ -74,6 +75,8 @@ class RoomMangaRepository(
                     lastOutcome = row.lastOutcome,
                     isMonitoringProblem = row.monitoringEnabled &&
                         signalsByMangaId[row.id]?.isProblem(nowEpochMillis) == true,
+                    latestSiteFailureErrorCode =
+                        signalsByMangaId[row.id]?.latestSiteFailureErrorCode,
                 )
             }
         }

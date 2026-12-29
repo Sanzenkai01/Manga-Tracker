@@ -17,6 +17,7 @@ interface MangaDao {
             manga.id AS id,
             manga.title AS title,
             manga.originalCoverUrl AS originalCoverUrl,
+            COALESCE(manga.seriesUrl, manga.entryChapterUrl) AS siteConfigurationUrl,
             manga.customCoverUri AS customCoverUri,
             (
                 SELECT chapter.label

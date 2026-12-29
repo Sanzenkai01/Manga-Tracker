@@ -42,12 +42,15 @@ import com.sanzenkai.mangatracker.ui.library.LibraryScreen
 import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
 import com.sanzenkai.mangatracker.ui.settings.SettingsScreen
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
+import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthScreen
+import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthViewModel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.StateFlow
 
 private const val LIBRARY_ROUTE = "library"
 private const val SITE_DISCOVERY_ROUTE = "site-discovery"
 private const val SETTINGS_ROUTE = "settings"
+private const val SITE_HEALTH_ROUTE = "site-health"
 private const val DETAIL_ROUTE = "manga/{mangaId}"
 
 @Composable
@@ -82,6 +85,7 @@ fun MangaTrackerNavigation(
         mutableStateOf<String?>(null)
     }
     var pendingSharedUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingSiteConfigurationUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(sharedUrlUpdates) {
@@ -153,6 +157,7 @@ fun MangaTrackerNavigation(
                     monitoringProblemNotificationsAvailable,
                 onDiscoverSites = { navController.navigate(SITE_DISCOVERY_ROUTE) },
                 onOpenSettings = { navController.navigate(SETTINGS_ROUTE) },
+                onOpenSiteHealth = { navController.navigate(SITE_HEALTH_ROUTE) },
                 onOpenNotificationSettings = ::openNotificationSettings,
                 onLayoutChanged = viewModel::setLayout,
                 onReadFilterChanged = viewModel::setReadFilter,
@@ -230,6 +235,21 @@ fun MangaTrackerNavigation(
                 onInstallAppUpdate = onInstallAppUpdate,
             )
         }
+        composable(SITE_HEALTH_ROUTE) {
+            val viewModel: SiteHealthViewModel = viewModel(
+                factory = container.siteHealthViewModelFactory,
+            )
+            val state = viewModel.uiState.collectAsStateWithLifecycle()
+            SiteHealthScreen(
+                state = state.value,
+                onBack = { navController.popBackStack() },
+                onRetry = viewModel::retry,
+                onConfigureSite = { url ->
+                    pendingSiteConfigurationUrl = url
+                    navController.navigate(SITE_DISCOVERY_ROUTE)
+                },
+            )
+        }
         composable(DETAIL_ROUTE) { backStackEntry ->
             val mangaId = requireNotNull(backStackEntry.arguments?.getString("mangaId"))
             val viewModel: MangaDetailViewModel = viewModel(
@@ -272,6 +292,13 @@ fun MangaTrackerNavigation(
                 pendingSharedUrl?.let { url ->
                     viewModel.onUrlChanged(url)
                     pendingSharedUrl = null
+                }
+            }
+            LaunchedEffect(pendingSiteConfigurationUrl, viewModel) {
+                pendingSiteConfigurationUrl?.let { url ->
+                    viewModel.onUrlChanged(url)
+                    viewModel.analyzePage()
+                    pendingSiteConfigurationUrl = null
                 }
             }
             SiteDiscoveryScreen(
