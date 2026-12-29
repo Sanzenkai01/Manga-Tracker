@@ -57,6 +57,10 @@ fun SiteDiscoveryScreen(
     state: SiteDiscoveryUiState,
     onUrlChanged: (String) -> Unit,
     onAnalyze: () -> Unit,
+    onDynamicPageRendered: (String, String) -> Unit,
+    onDynamicPageRenderFailed: () -> Unit,
+    onRetryDynamicRendering: () -> Unit,
+    onCancelDynamicRendering: () -> Unit,
     onConfigurationChanged: (ManualSiteConfiguration) -> Unit,
     onManualVisibilityChanged: (Boolean) -> Unit,
     onSelectParserModel: (String) -> Unit,
@@ -191,6 +195,28 @@ fun SiteDiscoveryScreen(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
+            if (state.isDynamicRenderingPage) {
+                DiscoveryMessageCard(
+                    message = stringResource(R.string.site_dynamic_rendering_hint),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                IsolatedDynamicPageRenderer(
+                    url = state.url,
+                    onRendered = onDynamicPageRendered,
+                    onFailure = onDynamicPageRenderFailed,
+                )
+                TextButton(onClick = onCancelDynamicRendering) {
+                    Text(stringResource(R.string.site_dynamic_rendering_cancel))
+                }
+            } else if (state.dynamicRenderingAttempted &&
+                !state.dynamicContentRequiresForeground &&
+                !state.isLoading
+            ) {
+                TextButton(onClick = onRetryDynamicRendering) {
+                    Text(stringResource(R.string.site_dynamic_rendering_retry))
+                }
+            }
             state.message?.let {
                 DiscoveryMessageCard(
                     message = it,
@@ -225,6 +251,13 @@ fun SiteDiscoveryScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            if (state.dynamicContentRequiresForeground) {
+                DiscoveryMessageCard(
+                    message = stringResource(R.string.site_dynamic_background_limitation),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
             }
             state.result?.let { result ->
                 val registrationCandidate = state.registrationCandidate
@@ -317,7 +350,8 @@ fun SiteDiscoveryScreen(
 
             val configuration = state.manualConfiguration
             val isDynamicPage = (state.result as? SiteParseResult.RequiresConfiguration)
-                ?.issue == SiteParseIssue.UNSUPPORTED_DYNAMIC_CONTENT
+                ?.issue == SiteParseIssue.UNSUPPORTED_DYNAMIC_CONTENT &&
+                !state.dynamicContentRequiresForeground
             if (state.result != null && configuration != null && !isDynamicPage &&
                 !state.isManualConfigurationVisible
             ) {

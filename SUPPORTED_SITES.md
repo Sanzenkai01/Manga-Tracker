@@ -78,7 +78,7 @@ These adapters have bespoke routes, API schemas, endpoints, or assets with no su
 - Manual CSS and bounded RE2/J regex rules with URL resolution, preview/test, and per-host Room persistence. A configuration can be saved only after it succeeds against fetched HTML.
 - Safe static HTML and supported RSS/Atom/XML fetching with public-address validation and DNS pinning, response-size/time limits, conservative redirects, and explicit outcomes for access denials, unavailable pages, unsupported content types, and network failures.
 
-These features provide discovery and a manual setup path, not guaranteed compatibility with arbitrary sites. The generic fallback requires identifiable chapter labels/URLs and a stable ordering signal. JavaScript-only pages remain unsupported unless the needed information is available through a permitted static response or a specifically supported public endpoint.
+These features provide discovery and a manual setup path, not guaranteed compatibility with arbitrary sites. The generic fallback requires identifiable chapter labels/URLs and a stable ordering signal. When a series page has no static chapter list, discovery may try rendering it in a constrained, isolated WebView in the foreground. Page and resource requests are same-host, public-address-validated and DNS-pinned, with redirects and non-GET requests blocked, strict size/request/time limits, and no cookies or file access. This is only a preview/configuration aid: background checks do not execute JavaScript, and a manga added from rendered content has automatic monitoring disabled. A renderer failure remains explicit and never replaces saved chapter data.
 
 ## Requirements before claiming full support
 

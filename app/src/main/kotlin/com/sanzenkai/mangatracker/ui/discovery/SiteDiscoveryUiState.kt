@@ -9,6 +9,9 @@ import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelCandidate
 data class SiteDiscoveryUiState(
     val url: String = "",
     val isLoading: Boolean = false,
+    val isDynamicRenderingPage: Boolean = false,
+    val dynamicRenderingAttempted: Boolean = false,
+    val dynamicContentRequiresForeground: Boolean = false,
     val isTestingConfiguration: Boolean = false,
     val isSavingConfiguration: Boolean = false,
     val isConfirmingParserModel: Boolean = false,

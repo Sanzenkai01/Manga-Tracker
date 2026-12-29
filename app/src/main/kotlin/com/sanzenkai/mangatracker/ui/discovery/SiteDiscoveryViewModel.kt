@@ -41,6 +41,8 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.util.UUID
 
+private const val MAX_DYNAMIC_HTML_CHARACTERS = 2 * 1024 * 1024
+
 private data class DiscoveryAnalysis(
     val result: SiteParseResult?,
     val modelCandidates: List<SiteParserModelCandidate> = emptyList(),
@@ -61,6 +63,7 @@ class SiteDiscoveryViewModel(
     private val _uiState = MutableStateFlow(SiteDiscoveryUiState())
     val uiState: StateFlow<SiteDiscoveryUiState> = _uiState.asStateFlow()
     private var currentDocument: ParserDocument? = null
+    private var currentConfiguredParserId: String? = null
     private var analysisJob: Job? = null
     private var manualTestJob: Job? = null
     private var analysisRequestId = 0L
@@ -87,6 +90,9 @@ class SiteDiscoveryViewModel(
             message = null,
             error = null,
             isLoading = false,
+            isDynamicRenderingPage = false,
+            dynamicRenderingAttempted = false,
+            dynamicContentRequiresForeground = false,
             isTestingConfiguration = false,
             isConfirmingParserModel = false,
             parserModelCandidates = emptyList(),
@@ -95,6 +101,7 @@ class SiteDiscoveryViewModel(
             selectedParserModelName = null,
         )
         currentDocument = null
+        currentConfiguredParserId = null
     }
 
     fun onManualConfigurationChanged(configuration: ManualSiteConfiguration) {
@@ -200,8 +207,139 @@ class SiteDiscoveryViewModel(
         }
     }
 
+    private fun SiteParseResult?.hasNoChapterList(): Boolean = when (this) {
+        is SiteParseResult.Success -> page.chapters.isEmpty()
+        is SiteParseResult.RequiresConfiguration -> preview?.chapters.isNullOrEmpty()
+        is SiteParseResult.Failure, null -> false
+    }
+
     fun onManualConfigurationVisibilityChanged(visible: Boolean) {
         _uiState.value = _uiState.value.copy(isManualConfigurationVisible = visible)
+    }
+
+    fun retryDynamicRendering() {
+        if (currentDocument == null || _uiState.value.isDynamicRenderingPage) return
+        _uiState.value = _uiState.value.copy(
+            isDynamicRenderingPage = true,
+            dynamicRenderingAttempted = false,
+            error = null,
+        )
+    }
+
+    fun cancelDynamicRendering() {
+        _uiState.value = _uiState.value.copy(
+            isDynamicRenderingPage = false,
+            dynamicRenderingAttempted = true,
+        )
+    }
+
+    fun onDynamicPageRendered(pageUrl: String, html: String) {
+        val state = _uiState.value
+        val expectedHost = DomainNormalizer.normalizedHostFromUrl(state.url)
+        val renderedHost = DomainNormalizer.normalizedHostFromUrl(pageUrl)
+        if (expectedHost == null || renderedHost != expectedHost ||
+            html.isBlank() || html.length > MAX_DYNAMIC_HTML_CHARACTERS
+        ) {
+            onDynamicPageRenderFailed()
+            return
+        }
+
+        val document = ParserDocument(
+            pageUrl = pageUrl,
+            requestedUrl = state.url,
+            contentType = "text/html",
+            html = html,
+        )
+        currentDocument = document
+        val requestId = analysisRequestId
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                isDynamicRenderingPage = false,
+                dynamicRenderingAttempted = true,
+                dynamicContentRequiresForeground = true,
+                error = null,
+            )
+            val manualConfiguration = state.manualConfiguration
+                ?.takeIf { it.normalizedHost == expectedHost }
+            val configuredParserId = currentConfiguredParserId
+            val modelId = configuredParserId
+                ?.let(SiteParserModelConfigurationCodec::modelId)
+            val analysis = withContext(parserDispatcher) {
+                when {
+                    configuredParserId == MANUAL_PARSER_ID &&
+                        manualConfiguration != null -> DiscoveryAnalysis(
+                        result = discoveryEngine.discover(
+                            document = document,
+                            manualConfiguration = manualConfiguration,
+                        ),
+                    )
+                    modelId != null -> DiscoveryAnalysis(
+                        result = discoveryEngine.discover(
+                            document = document,
+                            selectedModelId = modelId,
+                        ),
+                        modelCandidates = discoveryEngine.modelCandidates(document)
+                            .filter { it.modelId == modelId },
+                        selectedModelId = modelId,
+                        modelConfirmed = true,
+                        modelName = discoveryEngine.modelDisplayName(modelId),
+                    )
+                    discoveryEngine.hasSiteSpecificParserMatch(document) ->
+                        DiscoveryAnalysis(result = discoveryEngine.discover(document))
+                    else -> {
+                        val candidates = discoveryEngine.modelCandidates(document)
+                        if (candidates.isNotEmpty()) {
+                            DiscoveryAnalysis(result = null, modelCandidates = candidates)
+                        } else {
+                            val fallback = discoveryEngine.discover(document)
+                            val cautiousResult = if (fallback is SiteParseResult.Success) {
+                                SiteParseResult.RequiresConfiguration(
+                                    reason = localizedMessage(
+                                        "The rendered page did not validate a reusable parser model. Configure this domain manually.",
+                                        "A página renderizada não validou um modelo de parser reutilizável. Configure este domínio manualmente.",
+                                    ),
+                                    preview = fallback.page,
+                                    issue = SiteParseIssue.INCOMPLETE_CHAPTER_LIST,
+                                )
+                            } else {
+                                fallback
+                            }
+                            DiscoveryAnalysis(result = cautiousResult)
+                        }
+                    }
+                }
+            }
+            if (requestId != analysisRequestId || currentDocument !== document) return@launch
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                isDynamicRenderingPage = false,
+                dynamicRenderingAttempted = true,
+                dynamicContentRequiresForeground = true,
+                result = analysis.result,
+                parserModelCandidates = analysis.modelCandidates,
+                selectedParserModelId = analysis.selectedModelId,
+                isParserModelConfirmed = analysis.modelConfirmed,
+                selectedParserModelName = analysis.modelName,
+                isManualConfigurationVisible = false,
+                manualTestPassed = false,
+                registeredMangaId = null,
+                error = null,
+                message = analysis.result?.let { registrationFallbackMessage(state.url, it) },
+            )
+        }
+    }
+
+    fun onDynamicPageRenderFailed() {
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            isDynamicRenderingPage = false,
+            dynamicRenderingAttempted = true,
+            error = localizedMessage(
+                "The isolated browser could not finish rendering this page. Automatic background checks do not execute JavaScript.",
+                "O navegador isolado não conseguiu terminar de carregar esta página. As buscas automáticas em segundo plano não executam JavaScript.",
+            ),
+        )
     }
 
     fun registerManga() {
@@ -264,7 +402,8 @@ class SiteDiscoveryViewModel(
             val configuration = state.manualConfiguration
                 ?.takeIf { state.manualTestPassed && it.normalizedHost == normalizedHost }
             val monitoringEnabled =
-                (state.result as? SiteParseResult.RequiresConfiguration)?.issue !=
+                !state.dynamicContentRequiresForeground &&
+                    (state.result as? SiteParseResult.RequiresConfiguration)?.issue !=
                     SiteParseIssue.UNSUPPORTED_DYNAMIC_CONTENT
             var registeredMangaId: String? = null
             try {
@@ -404,8 +543,12 @@ class SiteDiscoveryViewModel(
                 isParserModelConfirmed = false,
                 selectedParserModelName = null,
                 isConfirmingParserModel = false,
+                isDynamicRenderingPage = false,
+                dynamicRenderingAttempted = false,
+                dynamicContentRequiresForeground = false,
             )
             currentDocument = null
+            currentConfiguredParserId = null
             return
         }
 
@@ -422,11 +565,15 @@ class SiteDiscoveryViewModel(
                 isConfirmingParserModel = false,
                 message = null,
                 error = null,
+                isDynamicRenderingPage = false,
+                dynamicRenderingAttempted = false,
+                dynamicContentRequiresForeground = false,
             )
             when (val fetched = htmlFetcher.fetch(inputUrl)) {
                 is HtmlFetchResult.Failure -> {
                     if (requestId != analysisRequestId) return@launch
                     currentDocument = null
+                    currentConfiguredParserId = null
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         manualConfiguration = _uiState.value.manualConfiguration
@@ -457,6 +604,7 @@ class SiteDiscoveryViewModel(
                         )
                         return@launch
                     }
+                    currentConfiguredParserId = savedConfiguration?.parserId
                     val manualConfiguration = decodeSavedConfiguration(savedConfiguration, normalizedHost)
                         ?: ManualSiteConfiguration.empty(normalizedHost)
                     val savedConfigurationWasManual =
@@ -573,6 +721,9 @@ class SiteDiscoveryViewModel(
                         message = analysis.result?.let {
                             registrationFallbackMessage(inputUrl, it)
                         },
+                        isDynamicRenderingPage = analysis.result.hasNoChapterList(),
+                        dynamicRenderingAttempted = false,
+                        dynamicContentRequiresForeground = false,
                     )
                 }
             }

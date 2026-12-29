@@ -239,6 +239,10 @@
     <string name="site_latest_only_registration_note">Só os capítulos novos serão adicionados.</string>
     <string name="site_dynamic_series_page_hint">Este site carrega os capítulos no navegador. Cole o link de um capítulo para adicioná-lo.</string>
     <string name="site_dynamic_chapter_note">Este capítulo será salvo, mas a busca automática não está disponível para este site.</string>
+    <string name="site_dynamic_rendering_hint">Nenhuma lista estática de capítulos foi encontrada. Tente um navegador isolado temporário; ele acessa apenas este site público e não é executado nas buscas em segundo plano.</string>
+    <string name="site_dynamic_rendering_cancel">Parar carregamento</string>
+    <string name="site_dynamic_rendering_retry">Tentar renderizar novamente</string>
+    <string name="site_dynamic_background_limitation">Esta prévia usou a renderização do navegador. As buscas em segundo plano não executam scripts do site; o mangá será adicionado sem monitoramento automático.</string>
     <string name="site_result_not_identified">Não foi possível identificar o mangá.</string>
     <string name="site_result_found">Mangá encontrado</string>
     <string name="site_parser_models_title">Modelos de parser compatíveis</string>

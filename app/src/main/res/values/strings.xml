@@ -233,6 +233,10 @@
     <string name="site_latest_only_registration_note">Only new chapters will be added.</string>
     <string name="site_dynamic_series_page_hint">This site loads chapters in the browser. Paste a chapter link to add it.</string>
     <string name="site_dynamic_chapter_note">This chapter will be saved, but automatic checks are unavailable for this site.</string>
+    <string name="site_dynamic_rendering_hint">No static chapter list was found. Try a temporary isolated browser; it only allows this public site and does not run during background checks.</string>
+    <string name="site_dynamic_rendering_cancel">Stop rendering</string>
+    <string name="site_dynamic_rendering_retry">Try rendering again</string>
+    <string name="site_dynamic_background_limitation">This preview used browser rendering. Automatic background checks cannot run site scripts, so this manga will be added without automatic monitoring.</string>
     <string name="site_result_not_identified">Could not identify the manga.</string>
     <string name="site_result_found">Manga found</string>
     <string name="site_parser_models_title">Compatible parser models</string>

@@ -567,6 +567,136 @@ class SiteDiscoveryViewModelTest {
         }
     }
 
+    @Test
+    fun renderedSeriesCanBeAddedButIsNotScheduledForStaticBackgroundChecks() = runTest {
+        val repository = RecordingMangaRepository()
+        val seriesUrl = "https://reader.example/manga/sample"
+        val chapter1 = ParsedChapter(
+            sourceKey = "$seriesUrl/chapter-1",
+            label = "Chapter 1",
+            url = "$seriesUrl/chapter-1",
+            publishedAtEpochMillis = null,
+        )
+        val chapter2 = ParsedChapter(
+            sourceKey = "$seriesUrl/chapter-2",
+            label = "Chapter 2",
+            url = "$seriesUrl/chapter-2",
+            publishedAtEpochMillis = null,
+        )
+        val chapter3 = ParsedChapter(
+            sourceKey = "$seriesUrl/chapter-3",
+            label = "Chapter 3",
+            url = "$seriesUrl/chapter-3",
+            publishedAtEpochMillis = null,
+        )
+        val staticDocument = ParserDocument(
+            pageUrl = chapter3.url,
+            requestedUrl = chapter3.url,
+            contentType = "text/html",
+            html = "<html><title>Sample Series</title></html>",
+        )
+        val renderedPage = ParsedSitePage(
+            title = "Sample Series",
+            originalCoverUrl = null,
+            seriesUrl = seriesUrl,
+            currentChapter = chapter3,
+            chapters = listOf(chapter3, chapter2, chapter1),
+            isChapterListComplete = true,
+            isLatestChapterKnown = true,
+        )
+        val parser = object : SiteParser {
+            override val id = "test.dynamic-series"
+
+            override fun match(document: ParserDocument) =
+                ParserMatch(100, "controlled dynamic series fixture")
+
+            override fun parse(document: ParserDocument): SiteParseResult =
+                if ("rendered-chapters" in document.html) {
+                    SiteParseResult.Success(renderedPage)
+                } else {
+                    SiteParseResult.RequiresConfiguration(
+                        reason = "The chapter list is rendered in the browser.",
+                        preview = renderedPage.copy(
+                            currentChapter = null,
+                            chapters = emptyList(),
+                            isChapterListComplete = false,
+                            isLatestChapterKnown = false,
+                        ),
+                        issue = SiteParseIssue.UNSUPPORTED_DYNAMIC_CONTENT,
+                    )
+                }
+        }
+        val scheduler = RecordingMonitoringScheduler()
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = repository,
+            htmlFetcher = HtmlDocumentFetcher {
+                HtmlFetchResult.Success(staticDocument)
+            },
+            discoveryEngine = SiteDiscoveryEngine(ParserRegistry(setOf(parser))),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            idGenerator = { "dynamic-series-id" },
+            monitoringScheduler = scheduler,
+        )
+        val store = ViewModelStore().apply { put("dynamic-series", viewModel) }
+        try {
+            viewModel.onUrlChanged(staticDocument.requestedUrl)
+            viewModel.analyzePage()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isDynamicRenderingPage)
+            viewModel.onDynamicPageRendered(
+                staticDocument.pageUrl,
+                "<html><title>Sample Series</title><div>rendered-chapters</div></html>",
+            )
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.result is SiteParseResult.Success)
+            assertTrue(viewModel.uiState.value.dynamicContentRequiresForeground)
+            assertEquals(3, viewModel.uiState.value.registrationCandidate?.chapters?.size)
+
+            viewModel.registerManga()
+            advanceUntilIdle()
+
+            assertEquals(false, repository.registeredMonitoringEnabled)
+            assertEquals(emptyList<String>(), scheduler.enqueuedMangaIds)
+            assertEquals(listOf(chapter3.url), repository.registeredChapters?.map { it.url })
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
+    fun renderedPageFromAnotherHostIsRejected() = runTest {
+        val repository = RecordingMangaRepository()
+        val document = ParserDocument(
+            pageUrl = "https://reader.example/manga/sample",
+            requestedUrl = "https://reader.example/manga/sample",
+            contentType = "text/html",
+            html = "<html><title>Sample</title></html>",
+        )
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = repository,
+            htmlFetcher = HtmlDocumentFetcher { HtmlFetchResult.Success(document) },
+            discoveryEngine = SiteDiscoveryEngine(ParserRegistry(setOf(HtmlMetadataParser()))),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val store = ViewModelStore().apply { put("dynamic-host-check", viewModel) }
+        try {
+            viewModel.onUrlChanged(document.requestedUrl)
+            viewModel.analyzePage()
+            advanceUntilIdle()
+            viewModel.onDynamicPageRendered(
+                "https://other.example/manga/sample",
+                "<html><title>Other</title></html>",
+            )
+
+            assertNotNull(viewModel.uiState.value.error)
+            assertNull(repository.registeredManga)
+        } finally {
+            store.clear()
+        }
+    }
+
     private class RecordingMangaRepository : MangaRepository {
         var savedConfiguration: SiteConfiguration? = null
         var chapterSnapshotsSaved: Int = 0

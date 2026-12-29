@@ -8,6 +8,10 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 - Domínios desconhecidos podem avaliar modelos reaproveitáveis para HTML estático com janela numérica, metadados estruturados, WordPress, RSS/Atom e páginas de série HiveToons hidratadas.
 - Parsers estruturais para temas Madara e MangaThemesia reconhecem suas listas de capítulos sem depender do domínio.
+- Quando a página não contém capítulos no HTML estático, a descoberta pode tentar uma prévia em WebView isolado em primeiro plano, com validação de origem, limite de requisições/tamanho e timeout. Resultado dinâmico não ativa buscas automáticas, pois WorkManager continua usando somente parsing estático.
+- Falhas na renderização permanecem explícitas e não alteram dados da biblioteca; resultado carregado no navegador é analisado e precisa continuar sendo confirmado antes do cadastro.
+- Recursos do navegador são obtidos com DNS público pinado, somente GET same-host, sem redirecionamentos/cookies, com limites de tamanho e política CSP; testes direcionados, `:app:lintDebug` e `:app:assembleDebug` passaram.
+- A renderização não foi testada em sites reais nem em dispositivo/emulador; as verificações são offline/servidor local.
 - A descoberta genérica agrupa links de capítulos repetidos da mesma série, ordena por número mesmo quando a página os mistura e rejeita identificadores duplicados.
 - RSS/Atom anunciado e páginas WordPress de capítulo só fazem requisições adicionais ao mesmo domínio; respostas de feeds redirecionadas para outro host não são usadas.
 - A descoberta exige título, pelo menos três capítulos numerados, ordenação decrescente sem duplicatas, URLs da mesma série/domínio e presença do capítulo solicitado quando o link indicar um capítulo.
