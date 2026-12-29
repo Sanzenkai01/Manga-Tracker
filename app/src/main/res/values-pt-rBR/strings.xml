@@ -251,7 +251,15 @@
     <string name="site_cover_unavailable">Sem capa</string>
     <string name="site_open_manual_configuration">Configurar site</string>
     <string name="site_manual_configuration_for">Configuração manual para %1$s</string>
-    <string name="site_manual_configuration_hint">Indique onde estão as informações e teste antes de salvar.</string>
+    <string name="site_manual_configuration_hint">Toque em um capítulo para detectar a lista. Confira e teste o resultado antes de salvar.</string>
+    <string name="site_select_chapter_by_tapping">Selecionar capítulo com um toque</string>
+    <string name="site_select_chapter_hint">Toque em um link de capítulo na página abaixo. O app procurará a lista correspondente.</string>
+    <string name="site_cancel_chapter_selection">Cancelar seleção de capítulo</string>
+    <string name="site_chapter_list_found">%1$d capítulos encontrados. Confira a lista:</string>
+    <string name="site_chapter_list_remaining">e mais %1$d</string>
+    <string name="site_use_detected_chapter_list">Usar esta lista de capítulos</string>
+    <string name="site_show_advanced_configuration">Configuração avançada de CSS e regex</string>
+    <string name="site_hide_advanced_configuration">Ocultar configuração avançada</string>
     <string name="site_title_field">Título do mangá</string>
     <string name="site_cover_field">Capa original</string>
     <string name="site_series_field">Página da série</string>

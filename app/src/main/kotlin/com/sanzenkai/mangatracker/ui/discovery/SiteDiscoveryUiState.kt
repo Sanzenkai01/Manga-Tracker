@@ -4,6 +4,7 @@ import com.sanzenkai.mangatracker.core.parser.api.ParsedSitePage
 import com.sanzenkai.mangatracker.core.parser.api.SiteParseIssue
 import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfiguration
+import com.sanzenkai.mangatracker.core.parser.engine.ManualChapterSelectorSuggestion
 import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelCandidate
 
 data class SiteDiscoveryUiState(
@@ -23,6 +24,10 @@ data class SiteDiscoveryUiState(
     val selectedParserModelName: String? = null,
     val manualConfiguration: ManualSiteConfiguration? = null,
     val isManualConfigurationVisible: Boolean = false,
+    val isSelectingManualChapter: Boolean = false,
+    val isAdvancedManualConfigurationVisible: Boolean = false,
+    val manualChapterSelectorSuggestion: ManualChapterSelectorSuggestion? = null,
+    val manualSelectionUrl: String? = null,
     val manualTestPassed: Boolean = false,
     val registeredMangaId: String? = null,
     val shouldPromptForNotificationPermission: Boolean = false,

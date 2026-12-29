@@ -11,6 +11,60 @@ import org.junit.Test
 
 class SiteDiscoveryTest {
     @Test
+    fun suggestsValidatedChapterRowsFromTheChapterTheUserSelected() {
+        val document = ParserDocument(
+            pageUrl = "https://reader.example/manga/sample",
+            contentType = "text/html",
+            html = """
+                <html><body>
+                  <nav><a href="/news/chapter-999">News</a></nav>
+                  <ul>
+                    <li class="chapter-row"><a href="/manga/sample/chapter-2">Chapter 2</a></li>
+                    <li class="chapter-row"><a href="/manga/sample/chapter-10">Chapter 10</a></li>
+                    <li class="chapter-row"><a href="/manga/sample/chapter-1">Chapter 1</a></li>
+                  </ul>
+                  <aside><a href="https://other.example/manga/sample/chapter-50">Chapter 50</a></aside>
+                </body></html>
+            """.trimIndent(),
+        )
+
+        val choices = ManualChapterSelectorSuggester.chapterChoices(document)
+        val suggestion = ManualChapterSelectorSuggester.suggest(
+            document,
+            "https://reader.example/manga/sample/chapter-2",
+        )
+
+        assertTrue(choices.any { it.url.endsWith("/chapter-2") })
+        assertEquals("li.chapter-row", suggestion?.selector)
+        assertEquals(
+            listOf("Chapter 10", "Chapter 2", "Chapter 1"),
+            suggestion?.chapters?.map { it.label },
+        )
+    }
+
+    @Test
+    fun refusesToSuggestRowsWithMixedOrDuplicateChapterEntries() {
+        val document = ParserDocument(
+            pageUrl = "https://reader.example/manga/sample",
+            contentType = "text/html",
+            html = """
+                <html><body><ul>
+                  <li class="chapter-row"><a href="/manga/sample/chapter-2">Chapter 2</a></li>
+                  <li class="chapter-row"><a href="/manga/sample/chapter-2-copy">Chapter 2</a></li>
+                  <li class="chapter-row"><a href="/manga/sample/chapter-1">Chapter 1</a></li>
+                </ul></body></html>
+            """.trimIndent(),
+        )
+
+        assertTrue(
+            ManualChapterSelectorSuggester.suggest(
+                document,
+                "https://reader.example/manga/sample/chapter-2",
+            ) == null,
+        )
+    }
+
+    @Test
     fun extractsOpenGraphAndSchemaOrgMetadataWithoutInventingAChapterList() {
         val document = ParserDocument(
             pageUrl = "https://example.test/series/sample/chapter-12.5",

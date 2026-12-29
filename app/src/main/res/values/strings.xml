@@ -245,7 +245,15 @@
     <string name="site_cover_unavailable">No cover</string>
     <string name="site_open_manual_configuration">Configure site</string>
     <string name="site_manual_configuration_for">Manual configuration for %1$s</string>
-    <string name="site_manual_configuration_hint">Choose where the information appears and test before saving.</string>
+    <string name="site_manual_configuration_hint">Tap a chapter to detect its list. Review and test the result before saving.</string>
+    <string name="site_select_chapter_by_tapping">Select a chapter by tapping</string>
+    <string name="site_select_chapter_hint">Tap one chapter link in the page below. The app will look for the matching chapter list.</string>
+    <string name="site_cancel_chapter_selection">Cancel chapter selection</string>
+    <string name="site_chapter_list_found">Found %1$d chapters. Review the list:</string>
+    <string name="site_chapter_list_remaining">and %1$d more</string>
+    <string name="site_use_detected_chapter_list">Use this chapter list</string>
+    <string name="site_show_advanced_configuration">Advanced CSS and regex configuration</string>
+    <string name="site_hide_advanced_configuration">Hide advanced configuration</string>
     <string name="site_title_field">Manga title</string>
     <string name="site_cover_field">Original cover</string>
     <string name="site_series_field">Series page</string>

@@ -312,6 +312,12 @@ fun MangaTrackerNavigation(
                 onCancelDynamicRendering = viewModel::cancelDynamicRendering,
                 onConfigurationChanged = viewModel::onManualConfigurationChanged,
                 onManualVisibilityChanged = viewModel::onManualConfigurationVisibilityChanged,
+                onStartManualChapterSelection = viewModel::startManualChapterSelection,
+                onCancelManualChapterSelection = viewModel::cancelManualChapterSelection,
+                onManualChapterLinkSelected = viewModel::onManualChapterLinkSelected,
+                onAdvancedManualConfigurationVisibilityChanged =
+                    viewModel::onAdvancedManualConfigurationVisibilityChanged,
+                onUseManualChapterSelector = viewModel::useManualChapterSelector,
                 onSelectParserModel = viewModel::selectParserModel,
                 onConfirmParserModel = viewModel::confirmParserModel,
                 onTestConfiguration = viewModel::testManualConfiguration,

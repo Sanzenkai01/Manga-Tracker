@@ -34,13 +34,16 @@ import java.util.concurrent.atomic.AtomicLong
 private const val MAX_RENDERED_HTML_CHARS = 2 * 1024 * 1024
 private const val MAX_TOTAL_RESOURCE_BYTES = 16L * 1024 * 1024
 private const val RENDER_TIMEOUT_MILLIS = 15_000L
+private const val PICKER_TIMEOUT_MILLIS = 60_000L
 
 @android.annotation.SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun IsolatedDynamicPageRenderer(
     url: String,
     modifier: Modifier = Modifier,
+    selectionMode: Boolean = false,
     onRendered: (pageUrl: String, html: String) -> Unit,
+    onChapterLinkSelected: (chapterUrl: String, pageUrl: String, html: String) -> Unit = { _, _, _ -> },
     onFailure: () -> Unit,
 ) {
     val policy = remember(url) {
@@ -48,6 +51,7 @@ internal fun IsolatedDynamicPageRenderer(
     }
     val resourceFetcher = remember(url) { SameOriginWebResourceFetcher(url) }
     val latestOnRendered by rememberUpdatedState(onRendered)
+    val latestOnChapterLinkSelected by rememberUpdatedState(onChapterLinkSelected)
     val latestOnFailure by rememberUpdatedState(onFailure)
     val completed = remember(url) { AtomicBoolean(false) }
     val totalResourceBytes = remember(url) { AtomicLong(0L) }
@@ -84,11 +88,39 @@ internal fun IsolatedDynamicPageRenderer(
                     override fun shouldOverrideUrlLoading(
                         view: WebView,
                         request: WebResourceRequest,
-                    ): Boolean = !policy.allows(
-                        request.url.toString(),
-                        countRequest = false,
-                        checkPublicHost = false,
-                    )
+                    ): Boolean {
+                        if (selectionMode) {
+                            val allowed = policy.allows(
+                                request.url.toString(),
+                                countRequest = false,
+                                checkPublicHost = false,
+                            )
+                            if (allowed && request.isForMainFrame && request.hasGesture() &&
+                                completed.compareAndSet(false, true)
+                            ) {
+                                view.evaluateJavascript(renderedHtmlScript()) { encodedHtml ->
+                                    val html = decodeRenderedHtml(encodedHtml)
+                                    if (html.isNullOrBlank() ||
+                                        html.length > MAX_RENDERED_HTML_CHARS
+                                    ) {
+                                        latestOnFailure()
+                                    } else {
+                                        latestOnChapterLinkSelected(
+                                            request.url.toString(),
+                                            mainFrameUrl ?: url,
+                                            html,
+                                        )
+                                    }
+                                }
+                            }
+                            return true
+                        }
+                        return !policy.allows(
+                            request.url.toString(),
+                            countRequest = false,
+                            checkPublicHost = false,
+                        )
+                    }
 
                     override fun shouldInterceptRequest(
                         view: WebView,
@@ -144,16 +176,11 @@ internal fun IsolatedDynamicPageRenderer(
                     }
 
                     override fun onPageFinished(view: WebView, url: String) {
-                        if (completed.get() || url != mainFrameUrl) return
+                        if (selectionMode || completed.get() || url != mainFrameUrl) return
                         Handler(Looper.getMainLooper()).postDelayed({
                             if (completed.get()) return@postDelayed
-                            view.evaluateJavascript(
-                                "(function(){var d=document.documentElement;" +
-                                    "return d?d.outerHTML.substring(0,${MAX_RENDERED_HTML_CHARS + 1}):'';})()",
-                            ) { encodedHtml ->
-                                val html = runCatching {
-                                    JSONTokener(encodedHtml).nextValue() as? String
-                                }.getOrNull()
+                            view.evaluateJavascript(renderedHtmlScript()) { encodedHtml ->
+                                val html = decodeRenderedHtml(encodedHtml)
                                 if (!completed.compareAndSet(false, true)) {
                                     return@evaluateJavascript
                                 }
@@ -217,7 +244,10 @@ internal fun IsolatedDynamicPageRenderer(
                 latestOnFailure()
             }
         }
-        handler.postDelayed(timeout, RENDER_TIMEOUT_MILLIS)
+        handler.postDelayed(
+            timeout,
+            if (selectionMode) PICKER_TIMEOUT_MILLIS else RENDER_TIMEOUT_MILLIS,
+        )
         onDispose {
             handler.removeCallbacks(timeout)
             completed.set(true)
@@ -231,6 +261,14 @@ internal fun IsolatedDynamicPageRenderer(
         }
     }
 }
+
+private fun renderedHtmlScript() =
+    "(function(){var d=document.documentElement;" +
+        "return d?d.outerHTML.substring(0,${MAX_RENDERED_HTML_CHARS + 1}):'';})()"
+
+private fun decodeRenderedHtml(encodedHtml: String): String? = runCatching {
+    JSONTokener(encodedHtml).nextValue() as? String
+}.getOrNull()
 
 private fun blockedResponse() = WebResourceResponse(
     "text/plain",

@@ -20,6 +20,8 @@ import com.sanzenkai.mangatracker.core.parser.engine.DomainNormalizer
 import com.sanzenkai.mangatracker.core.parser.engine.MANUAL_PARSER_ID
 import com.sanzenkai.mangatracker.core.parser.engine.ManualConfigurationDecodeResult
 import com.sanzenkai.mangatracker.core.parser.engine.ManualConfigurationValidator
+import com.sanzenkai.mangatracker.core.parser.engine.ExtractionRule
+import com.sanzenkai.mangatracker.core.parser.engine.ManualChapterSelectorSuggester
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfiguration
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfigurationCodec
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
@@ -84,6 +86,10 @@ class SiteDiscoveryViewModel(
             result = null,
             manualConfiguration = existingConfiguration,
             isManualConfigurationVisible = false,
+            isSelectingManualChapter = false,
+            isAdvancedManualConfigurationVisible = false,
+            manualChapterSelectorSuggestion = null,
+            manualSelectionUrl = null,
             manualTestPassed = false,
             registeredMangaId = null,
             shouldPromptForNotificationPermission = false,
@@ -105,13 +111,16 @@ class SiteDiscoveryViewModel(
     }
 
     fun onManualConfigurationChanged(configuration: ManualSiteConfiguration) {
-        val hasModelCandidates = _uiState.value.parserModelCandidates.isNotEmpty()
+        val state = _uiState.value
+        val hasModelCandidates = state.parserModelCandidates.isNotEmpty()
         manualTestRequestId += 1
         manualTestJob?.cancel()
         manualTestJob = null
         _uiState.value = _uiState.value.copy(
-            result = if (hasModelCandidates) null else _uiState.value.result,
+            result = if (hasModelCandidates) null else state.result,
             manualConfiguration = configuration,
+            manualChapterSelectorSuggestion = state.manualChapterSelectorSuggestion
+                ?.takeIf { it.selector == configuration.chapterListItemSelector },
             manualTestPassed = false,
             registeredMangaId = null,
             shouldPromptForNotificationPermission = false,
@@ -214,7 +223,143 @@ class SiteDiscoveryViewModel(
     }
 
     fun onManualConfigurationVisibilityChanged(visible: Boolean) {
-        _uiState.value = _uiState.value.copy(isManualConfigurationVisible = visible)
+        _uiState.value = _uiState.value.copy(
+            isManualConfigurationVisible = visible,
+            isSelectingManualChapter = false,
+            isAdvancedManualConfigurationVisible = false,
+            manualChapterSelectorSuggestion = null,
+            manualSelectionUrl = null,
+            error = null,
+        )
+    }
+
+    fun onAdvancedManualConfigurationVisibilityChanged(visible: Boolean) {
+        _uiState.value = _uiState.value.copy(
+            isAdvancedManualConfigurationVisible = visible,
+        )
+    }
+
+    fun startManualChapterSelection() {
+        val document = currentDocument
+        if (document == null) {
+            _uiState.value = _uiState.value.copy(
+                error = localizedMessage(
+                    "Analyze the page before selecting a chapter.",
+                    "Analise a página antes de selecionar um capítulo.",
+                ),
+            )
+            return
+        }
+        val host = DomainNormalizer.normalizedHostFromUrl(document.pageUrl)
+        val seriesUrl = _uiState.value.previewPage?.seriesUrl
+            ?.takeIf { DomainNormalizer.normalizedHostFromUrl(it) == host }
+            ?: document.pageUrl
+        _uiState.value = _uiState.value.copy(
+            isManualConfigurationVisible = true,
+            isSelectingManualChapter = true,
+            isAdvancedManualConfigurationVisible = false,
+            manualChapterSelectorSuggestion = null,
+            manualSelectionUrl = seriesUrl,
+            manualTestPassed = false,
+            error = null,
+            message = null,
+        )
+    }
+
+    fun cancelManualChapterSelection() {
+        _uiState.value = _uiState.value.copy(
+            isSelectingManualChapter = false,
+            manualSelectionUrl = null,
+        )
+    }
+
+    fun onManualChapterLinkSelected(
+        chapterUrl: String,
+        pageUrl: String,
+        html: String,
+    ) {
+        val state = _uiState.value
+        val expectedHost = DomainNormalizer.normalizedHostFromUrl(state.url)
+        if (expectedHost == null ||
+            DomainNormalizer.normalizedHostFromUrl(pageUrl) != expectedHost ||
+            DomainNormalizer.normalizedHostFromUrl(chapterUrl) != expectedHost ||
+            html.isBlank() || html.length > MAX_DYNAMIC_HTML_CHARACTERS
+        ) {
+            _uiState.value = state.copy(
+                isSelectingManualChapter = false,
+                manualSelectionUrl = null,
+                error = localizedMessage(
+                    "The selected chapter or page was not on the analyzed site.",
+                    "O capítulo ou a página selecionada não pertence ao site analisado.",
+                ),
+            )
+            return
+        }
+        val document = ParserDocument(
+            pageUrl = pageUrl,
+            requestedUrl = state.url,
+            contentType = "text/html",
+            html = html,
+        )
+        currentDocument = document
+        val requestId = ++manualTestRequestId
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                isSelectingManualChapter = false,
+                manualSelectionUrl = null,
+                manualChapterSelectorSuggestion = null,
+                manualTestPassed = false,
+                error = null,
+            )
+            val suggestion = withContext(parserDispatcher) {
+                ManualChapterSelectorSuggester.suggest(document, chapterUrl)
+            }
+            if (requestId != manualTestRequestId || currentDocument !== document) return@launch
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                manualChapterSelectorSuggestion = suggestion,
+                error = if (suggestion == null) {
+                    localizedMessage(
+                        "Could not identify at least three consistent chapter rows around that link. Try another chapter or use advanced CSS.",
+                        "Não foi possível identificar pelo menos três linhas de capítulos coerentes a partir desse link. Tente outro capítulo ou use o CSS avançado.",
+                    )
+                } else {
+                    null
+                },
+            )
+        }
+    }
+
+    fun useManualChapterSelector() {
+        val state = _uiState.value
+        val suggestion = state.manualChapterSelectorSuggestion
+        val configuration = state.manualConfiguration
+        if (suggestion == null || configuration == null) {
+            _uiState.value = state.copy(
+                error = localizedMessage(
+                    "Select a chapter and review the detected list before using it.",
+                    "Selecione um capítulo e confira a lista encontrada antes de usá-la.",
+                ),
+            )
+            return
+        }
+        val updatedConfiguration = configuration.copy(
+            titleRule = configuration.titleRule.takeIf { it.selector.isNotBlank() }
+                ?: suggestion.titleRule
+                ?: configuration.titleRule,
+            coverRule = configuration.coverRule.takeIf { it.selector.isNotBlank() }
+                ?: suggestion.coverRule
+                ?: configuration.coverRule,
+            seriesUrlRule = configuration.seriesUrlRule.takeIf { it.selector.isNotBlank() }
+                ?: suggestion.seriesUrlRule
+                ?: configuration.seriesUrlRule,
+            chapterNumberRule = ExtractionRule(selector = "a"),
+            chapterLinkRule = ExtractionRule(selector = "a", attribute = "href"),
+            chapterListItemSelector = suggestion.selector,
+        )
+        onManualConfigurationChanged(updatedConfiguration)
+        testManualConfiguration()
     }
 
     fun retryDynamicRendering() {
@@ -334,6 +479,8 @@ class SiteDiscoveryViewModel(
         _uiState.value = _uiState.value.copy(
             isLoading = false,
             isDynamicRenderingPage = false,
+            isSelectingManualChapter = false,
+            manualSelectionUrl = null,
             dynamicRenderingAttempted = true,
             error = localizedMessage(
                 "The isolated browser could not finish rendering this page. Automatic background checks do not execute JavaScript.",

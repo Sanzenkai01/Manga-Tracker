@@ -227,6 +227,76 @@ class SiteDiscoveryViewModelTest {
     }
 
     @Test
+    fun tappingAChapterPreviewsDetectedRowsAndRequiresExplicitSave() = runTest {
+        val repository = RecordingMangaRepository()
+        val document = ParserDocument(
+            pageUrl = "https://example.test/manga/sample",
+            contentType = "text/html",
+            html = """
+                <html><head>
+                  <link rel="canonical" href="https://example.test/manga/sample">
+                </head><body><h1>Sample Manga</h1>
+                  <a href="/manga/sample/chapter-1">Chapter 1</a>
+                </body></html>
+            """.trimIndent(),
+        )
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = repository,
+            htmlFetcher = HtmlDocumentFetcher { HtmlFetchResult.Success(document) },
+            discoveryEngine = SiteDiscoveryEngine(ParserRegistry(setOf(HtmlMetadataParser()))),
+            clock = { 1234L },
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val store = ViewModelStore().apply { put("manual-guided-selection", viewModel) }
+        try {
+            viewModel.onUrlChanged(document.pageUrl)
+            viewModel.analyzePage()
+            advanceUntilIdle()
+
+            viewModel.startManualChapterSelection()
+            assertTrue(viewModel.uiState.value.isSelectingManualChapter)
+            assertEquals("https://example.test/manga/sample", viewModel.uiState.value.manualSelectionUrl)
+
+            val renderedHtml = """
+                <html><head>
+                  <link rel="canonical" href="https://example.test/manga/sample">
+                </head><body><h1>Sample Manga</h1><ul>
+                  <li><a href="/manga/sample/chapter-3">Chapter 3</a></li>
+                  <li><a href="/manga/sample/chapter-2">Chapter 2</a></li>
+                  <li><a href="/manga/sample/chapter-1">Chapter 1</a></li>
+                </ul></body></html>
+            """.trimIndent()
+            viewModel.onManualChapterLinkSelected(
+                chapterUrl = "https://example.test/manga/sample/chapter-2",
+                pageUrl = document.pageUrl,
+                html = renderedHtml,
+            )
+            advanceUntilIdle()
+
+            val suggestion = viewModel.uiState.value.manualChapterSelectorSuggestion
+            assertNotNull(suggestion)
+            assertEquals(3, suggestion?.chapters?.size)
+            assertEquals("li", suggestion?.selector)
+            assertNull(repository.savedConfiguration)
+
+            viewModel.useManualChapterSelector()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.manualTestPassed)
+            assertEquals(3, viewModel.uiState.value.previewPage?.chapters?.size)
+            assertNull(repository.savedConfiguration)
+
+            viewModel.saveManualConfiguration()
+            advanceUntilIdle()
+
+            assertEquals(MANUAL_PARSER_ID, repository.savedConfiguration?.parserId)
+            assertEquals("li", viewModel.uiState.value.manualConfiguration?.chapterListItemSelector)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
     fun completeSuccessfulParseRegistersAllKnownChapters() = runTest {
         val repository = RecordingMangaRepository()
         val document = ParserDocument(

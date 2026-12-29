@@ -63,6 +63,11 @@ fun SiteDiscoveryScreen(
     onCancelDynamicRendering: () -> Unit,
     onConfigurationChanged: (ManualSiteConfiguration) -> Unit,
     onManualVisibilityChanged: (Boolean) -> Unit,
+    onStartManualChapterSelection: () -> Unit,
+    onCancelManualChapterSelection: () -> Unit,
+    onManualChapterLinkSelected: (String, String, String) -> Unit,
+    onAdvancedManualConfigurationVisibilityChanged: (Boolean) -> Unit,
+    onUseManualChapterSelector: () -> Unit,
     onSelectParserModel: (String) -> Unit,
     onConfirmParserModel: () -> Unit,
     onTestConfiguration: () -> Unit,
@@ -373,45 +378,126 @@ fun SiteDiscoveryScreen(
                     text = stringResource(R.string.site_manual_configuration_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                RuleEditor(
-                    title = stringResource(R.string.site_title_field),
-                    rule = configuration.titleRule,
-                    onChange = { onConfigurationChanged(configuration.copy(titleRule = it)) },
-                )
-                RuleEditor(
-                    title = stringResource(R.string.site_cover_field),
-                    rule = configuration.coverRule,
-                    onChange = { onConfigurationChanged(configuration.copy(coverRule = it)) },
-                )
-                RuleEditor(
-                    title = stringResource(R.string.site_series_field),
-                    rule = configuration.seriesUrlRule,
-                    onChange = { onConfigurationChanged(configuration.copy(seriesUrlRule = it)) },
-                )
-                RuleEditor(
-                    title = stringResource(R.string.site_chapter_number_field),
-                    rule = configuration.chapterNumberRule,
-                    onChange = { onConfigurationChanged(configuration.copy(chapterNumberRule = it)) },
-                )
-                RuleEditor(
-                    title = stringResource(R.string.site_publication_date_field),
-                    rule = configuration.publishedAtRule,
-                    onChange = { onConfigurationChanged(configuration.copy(publishedAtRule = it)) },
-                )
-                RuleEditor(
-                    title = stringResource(R.string.site_chapter_link_field),
-                    rule = configuration.chapterLinkRule,
-                    onChange = { onConfigurationChanged(configuration.copy(chapterLinkRule = it)) },
-                )
-                OutlinedTextField(
-                    value = configuration.chapterListItemSelector,
-                    onValueChange = {
-                        onConfigurationChanged(configuration.copy(chapterListItemSelector = it))
-                    },
+                Button(
+                    onClick = onStartManualChapterSelection,
+                    enabled = !state.isLoading && !state.isSelectingManualChapter,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.site_chapter_list_selector)) },
-                    singleLine = true,
-                )
+                    shape = RoundedCornerShape(18.dp),
+                ) {
+                    Text(stringResource(R.string.site_select_chapter_by_tapping))
+                }
+                if (state.isSelectingManualChapter) {
+                    Text(
+                        text = stringResource(R.string.site_select_chapter_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    val selectionUrl = state.manualSelectionUrl
+                    if (selectionUrl != null) {
+                        IsolatedDynamicPageRenderer(
+                            url = selectionUrl,
+                            selectionMode = true,
+                            onRendered = { _, _ -> },
+                            onChapterLinkSelected = onManualChapterLinkSelected,
+                            onFailure = onDynamicPageRenderFailed,
+                        )
+                    }
+                    TextButton(onClick = onCancelManualChapterSelection) {
+                        Text(stringResource(R.string.site_cancel_chapter_selection))
+                    }
+                }
+                state.manualChapterSelectorSuggestion?.let { suggestion ->
+                    Text(
+                        text = stringResource(
+                            R.string.site_chapter_list_found,
+                            suggestion.chapters.size,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    suggestion.chapters.take(20).forEach { chapter ->
+                        Text(
+                            text = chapter.label,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (suggestion.chapters.size > 20) {
+                        Text(
+                            text = stringResource(
+                                R.string.site_chapter_list_remaining,
+                                suggestion.chapters.size - 20,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Button(
+                        onClick = onUseManualChapterSelector,
+                        enabled = !state.isLoading && !state.isTestingConfiguration,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.site_use_detected_chapter_list))
+                    }
+                }
+                TextButton(
+                    onClick = {
+                        onAdvancedManualConfigurationVisibilityChanged(
+                            !state.isAdvancedManualConfigurationVisible,
+                        )
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.isAdvancedManualConfigurationVisible) {
+                                R.string.site_hide_advanced_configuration
+                            } else {
+                                R.string.site_show_advanced_configuration
+                            },
+                        ),
+                    )
+                }
+                if (state.isAdvancedManualConfigurationVisible) {
+                    RuleEditor(
+                        title = stringResource(R.string.site_title_field),
+                        rule = configuration.titleRule,
+                        onChange = { onConfigurationChanged(configuration.copy(titleRule = it)) },
+                    )
+                    RuleEditor(
+                        title = stringResource(R.string.site_cover_field),
+                        rule = configuration.coverRule,
+                        onChange = { onConfigurationChanged(configuration.copy(coverRule = it)) },
+                    )
+                    RuleEditor(
+                        title = stringResource(R.string.site_series_field),
+                        rule = configuration.seriesUrlRule,
+                        onChange = { onConfigurationChanged(configuration.copy(seriesUrlRule = it)) },
+                    )
+                    RuleEditor(
+                        title = stringResource(R.string.site_chapter_number_field),
+                        rule = configuration.chapterNumberRule,
+                        onChange = { onConfigurationChanged(configuration.copy(chapterNumberRule = it)) },
+                    )
+                    RuleEditor(
+                        title = stringResource(R.string.site_publication_date_field),
+                        rule = configuration.publishedAtRule,
+                        onChange = { onConfigurationChanged(configuration.copy(publishedAtRule = it)) },
+                    )
+                    RuleEditor(
+                        title = stringResource(R.string.site_chapter_link_field),
+                        rule = configuration.chapterLinkRule,
+                        onChange = { onConfigurationChanged(configuration.copy(chapterLinkRule = it)) },
+                    )
+                    OutlinedTextField(
+                        value = configuration.chapterListItemSelector,
+                        onValueChange = {
+                            onConfigurationChanged(
+                                configuration.copy(chapterListItemSelector = it),
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.site_chapter_list_selector)) },
+                        singleLine = true,
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

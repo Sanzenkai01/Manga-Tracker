@@ -70,10 +70,23 @@ class ManualCssRegexParser(
                     "O seletor do link do capítulo deve retornar uma URL HTTP ou HTTPS.",
                 ),
             )
-        val coverUrl = extract(root, configuration.coverRule)
-            ?.let { PageMetadataExtractor.resolveHttpUrl(it, document.pageUrl) }
-        val seriesUrl = extract(root, configuration.seriesUrlRule)
-            ?.let { PageMetadataExtractor.resolveHttpUrl(it, document.pageUrl) }
+        val metadata = try {
+            PageMetadataExtractor.extract(document)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        val coverUrl = if (configuration.coverRule.selector.isBlank()) {
+            metadata?.originalCoverUrl
+        } else {
+            extract(root, configuration.coverRule)
+                ?.let { PageMetadataExtractor.resolveHttpUrl(it, document.pageUrl) }
+        }
+        val seriesUrl = if (configuration.seriesUrlRule.selector.isBlank()) {
+            metadata?.seriesUrl
+        } else {
+            extract(root, configuration.seriesUrlRule)
+                ?.let { PageMetadataExtractor.resolveHttpUrl(it, document.pageUrl) }
+        }
         val publishedAt = extract(root, configuration.publishedAtRule)
             ?.let(PageMetadataExtractor::parseEpochMillis)
         val currentChapter = ParsedChapter(
