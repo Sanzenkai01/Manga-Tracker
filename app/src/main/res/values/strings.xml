@@ -91,6 +91,7 @@
     <string name="chapter_status_new">New chapter</string>
     <string name="chapter_status_unread">Unread</string>
     <string name="open_chapter">Open chapter</string>
+    <string name="continue_reading">Continue reading</string>
     <string name="mark_read">Mark as read</string>
     <string name="mark_unread">Mark as unread</string>
     <string name="chapter_read_through_action">Mark this and earlier chapters as read</string>

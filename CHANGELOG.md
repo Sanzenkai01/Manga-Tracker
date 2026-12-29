@@ -18,12 +18,17 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Nos detalhes, a ação marca o capítulo escolhido e os anteriores pela ordem exibida, incluindo extras sem número; cada alteração e seu histórico são salvos em uma transação.
 - A mensagem oferece desfazer e reverte somente os capítulos alterados por essa ação.
 
+### Continuar lendo
+
+- Adicionado nos detalhes um botão que abre o capítulo não lido mais antigo pela ordem exibida; a abertura usa o fluxo existente e não altera o status de leitura.
+
 ### Verificação
 
 - Passou: `.\gradlew.bat :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractorTest`.
 - Passou: `.\gradlew.bat :app:testDebugUnitTest`.
 - Passou: `.\gradlew.bat :core:data:testDebugUnitTest --tests com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepositoryTest --rerun-tasks`.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:data:testDebugUnitTest :app:testDebugUnitTest`.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest --tests com.sanzenkai.mangatracker.ui.details.ContinueReadingTest`.
 - O fluxo real de recebimento do `ACTION_SEND` ainda não foi exercitado em dispositivo.
 
 ## Manutenção não publicada

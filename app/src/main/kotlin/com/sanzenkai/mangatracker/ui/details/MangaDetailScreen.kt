@@ -163,6 +163,16 @@ private fun MangaDetailsContent(
         item {
             MangaDetailsHeader(manga, chapters, monitoringSettings, onChangeCover)
         }
+        oldestUnreadChapter(chapters)?.let { chapter ->
+            item {
+                Button(
+                    onClick = { onOpenChapter(chapter.url) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.continue_reading))
+                }
+            }
+        }
         if (manga.normalizedDomain in setOf("mangadex.org", "www.mangadex.org")) {
             item {
                 Text(
