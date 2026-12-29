@@ -109,6 +109,7 @@
     <string name="monitoring_switch">Buscar capítulos novos</string>
     <string name="last_successful_check">Última verificação bem-sucedida: %1$s</string>
     <string name="detail_last_checked_relative">Verificado %1$s</string>
+    <string name="detail_checked_just_now">agora há pouco</string>
     <string name="detail_last_checked_never">Ainda não verificado</string>
     <string name="last_check_succeeded">Última verificação concluída com sucesso</string>
     <string name="last_check_failed">A última verificação falhou</string>

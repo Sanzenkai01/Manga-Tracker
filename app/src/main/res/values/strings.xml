@@ -109,6 +109,7 @@
     <string name="monitoring_switch">Check for new chapters</string>
     <string name="last_successful_check">Last successful check: %1$s</string>
     <string name="detail_last_checked_relative">Checked %1$s</string>
+    <string name="detail_checked_just_now">Just now</string>
     <string name="detail_last_checked_never">Not checked yet</string>
     <string name="last_check_succeeded">Last check completed successfully</string>
     <string name="last_check_failed">The last check failed</string>

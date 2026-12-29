@@ -47,13 +47,14 @@ class MangaDetailScreenVisualTest {
             }
         }
 
-        composeRule.onNodeWithText(chapter.label).performClick()
+        val chapterDisplayLabel = localizeChapterLabel(chapter.label)
+        composeRule.onNodeWithText(chapterDisplayLabel).performClick()
         assertEquals(listOf(chapter.url), openedUrls)
         assertEquals(emptyList<Pair<String, Boolean>>(), readChanges)
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithContentDescription(
-            context.getString(R.string.chapter_mark_read_accessibility, chapter.label),
+            context.getString(R.string.chapter_mark_read_accessibility, chapterDisplayLabel),
         ).performClick()
         assertEquals(listOf(chapter.id to true), readChanges)
     }
@@ -91,10 +92,16 @@ class MangaDetailScreenVisualTest {
         composeRule.onNodeWithText(context.getString(R.string.chapter_status_new_badge))
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
-            context.getString(R.string.chapter_mark_read_accessibility, newChapter.label),
+            context.getString(
+                R.string.chapter_mark_read_accessibility,
+                localizeChapterLabel(newChapter.label),
+            ),
         ).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
-            context.getString(R.string.chapter_mark_unread_accessibility, readChapter.label),
+            context.getString(
+                R.string.chapter_mark_unread_accessibility,
+                localizeChapterLabel(readChapter.label),
+            ),
         ).assertIsDisplayed()
     }
 
@@ -125,7 +132,10 @@ class MangaDetailScreenVisualTest {
             .performClick()
         assertEquals(1, refreshCount)
         composeRule.onNodeWithContentDescription(
-            context.getString(R.string.chapter_more_actions_accessibility, chapter.label),
+            context.getString(
+                R.string.chapter_more_actions_accessibility,
+                localizeChapterLabel(chapter.label),
+            ),
         ).performClick()
         composeRule.onNodeWithText(context.getString(R.string.chapter_read_through_action))
             .performClick()
@@ -163,6 +173,37 @@ class MangaDetailScreenVisualTest {
         composeRule.runOnIdle { outcome.value = "FAILURE" }
         composeRule.onNodeWithText(context.getString(R.string.last_check_failed))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun recentCheckUsesJustNowTextInsteadOfZeroMinutes() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.setContent {
+            MaterialTheme {
+                MangaDetailScreen(
+                    state = detailState(
+                        chapters = emptyList(),
+                        lastSuccessAtEpochMillis = System.currentTimeMillis() - 20_000L,
+                    ),
+                    onBack = {},
+                    onRefresh = {},
+                    onMonitoringChanged = {},
+                    onChapterReadChanged = { _, _ -> },
+                    onMarkReadThrough = {},
+                    onUndoReadThrough = {},
+                    onDismissReadThroughUndo = {},
+                    onOpenChapter = {},
+                    onChangeCover = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(
+            context.getString(
+                R.string.detail_last_checked_relative,
+                context.getString(R.string.detail_checked_just_now),
+            ),
+        ).assertIsDisplayed()
     }
 
     private fun detailState(

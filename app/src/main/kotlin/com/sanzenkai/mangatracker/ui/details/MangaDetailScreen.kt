@@ -73,6 +73,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.abs
+
+private val chapterLabelPrefix = Regex(
+    """^(?:chapter\s+|cap(?:\.\s*|\s+))""",
+    RegexOption.IGNORE_CASE,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -372,7 +378,10 @@ private fun MangaDetailsHeader(
                 text = lastAttempt?.let { timestamp ->
                     stringResource(
                         R.string.detail_last_checked_relative,
-                        formatRelativeCheck(timestamp),
+                        formatRelativeCheck(
+                            epochMillis = timestamp,
+                            justNowLabel = stringResource(R.string.detail_checked_just_now),
+                        ),
                     )
                 } ?: stringResource(R.string.detail_last_checked_never),
                 style = MaterialTheme.typography.bodyMedium,
@@ -400,23 +409,23 @@ private fun ChapterRow(
             R.string.chapter_status_unread
         },
     )
+    val localizedLabel = localizeChapterLabel(chapter.label)
     val readActionDescription = stringResource(
         if (chapter.isRead) {
             R.string.chapter_mark_unread_accessibility
         } else {
             R.string.chapter_mark_read_accessibility
         },
-        chapter.label,
+        localizedLabel,
     )
     val moreActionsDescription = stringResource(
         R.string.chapter_more_actions_accessibility,
-        chapter.label,
+        localizedLabel,
     )
     var isMenuExpanded by remember(chapter.id) { mutableStateOf(false) }
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
             .clickable(role = Role.Button, onClick = onOpen),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
@@ -429,7 +438,7 @@ private fun ChapterRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (chapter.isRead) {
@@ -460,7 +469,7 @@ private fun ChapterRow(
                 )
             }
             Text(
-                text = chapter.label,
+                text = localizedLabel,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = if (status == com.sanzenkai.mangatracker.ui.ReadingStatus.NEW) 8.dp else 12.dp),
@@ -540,9 +549,20 @@ private fun formatEpoch(epochMillis: Long): String =
                 .withLocale(Locale.getDefault()),
         )
 
-private fun formatRelativeCheck(epochMillis: Long): String =
-    DateUtils.getRelativeTimeSpanString(
+private fun formatRelativeCheck(epochMillis: Long, justNowLabel: String): String {
+    val now = System.currentTimeMillis()
+    if (abs(now - epochMillis) < DateUtils.MINUTE_IN_MILLIS) return justNowLabel
+    return DateUtils.getRelativeTimeSpanString(
         epochMillis,
-        System.currentTimeMillis(),
+        now,
         DateUtils.MINUTE_IN_MILLIS,
     ).toString().lowercaseInitialCharacter(Locale.getDefault())
+}
+
+internal fun localizeChapterLabel(
+    label: String,
+    locale: Locale = Locale.getDefault(),
+): String {
+    if (!locale.language.equals("pt", ignoreCase = true)) return label
+    return chapterLabelPrefix.replaceFirst(label, "Capítulo ")
+}
