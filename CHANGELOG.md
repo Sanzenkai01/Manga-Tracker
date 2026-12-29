@@ -10,7 +10,8 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Detalhes do mangá com cabeçalho compacto, atualização na barra superior e capítulos em linhas menores.
 - Configurações reorganizadas em seções com valores atuais para tema/intervalo e status visível das notificações.
 - Strings em pt-BR e inglês; fluxos existentes, tema do sistema e suporte a fonte ampliada preservados.
-- Validação local passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`. O workflow do GitHub ainda executará o build assinado antes de publicar.
+- Validação local passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- O workflow `Android Release` passou em testes, lint, build release assinado e verificação de assinatura/versão; publicou `v0.3.6` com APK e checksum. O checksum também foi conferido contra o APK baixado.
 
 ## Funcionalidades não publicadas — 2026-12-29
 

@@ -3,7 +3,7 @@
 ## Estado atual
 
 - Versão no código: `0.3.6` (`versionCode` 15), conforme `app/build.gradle.kts`.
-- Última release publicada: `v0.3.4`; `v0.3.6` está preparada para publicação pelo workflow assinado do GitHub Actions.
+- Última release publicada: `v0.3.6`, assinada e verificada pelo workflow do GitHub Actions.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
 - A biblioteca oferece busca por título sem diferenciar acentos/maiúsculas, preserva filtros, e permite ordenar por atualização, quantidade não lida ou nome; a ordenação fica no DataStore.
@@ -12,7 +12,7 @@
 - As buscas automáticas podem exigir rede não tarifada. Horários silenciosos adiam notificações de capítulos e alertas de site, entregues por trabalho persistente após o período sem exigir outra busca.
 - Cadastro e acompanhamento de mangás, histórico de leitura, backup JSON manual e automático semanal em pasta escolhida, notificações de capítulos e atualização do app estão implementados. O backup automático mantém os três arquivos mais recentes e mostra a data do último sucesso ou o aviso de falha.
 - A tela Saúde dos sites lista mangás com problemas de monitoramento, a última busca bem-sucedida e uma causa compreensível; oferece nova tentativa e configuração do site.
-- Validação local da versão `0.3.6`: passaram os testes unitários dos módulos, `:app:lintDebug` e `:app:assembleDebug`; a publicação aguarda o workflow assinado do GitHub Actions.
+- Validação da versão `0.3.6`: passaram testes unitários dos módulos, `:app:lintDebug`, `:app:assembleDebug` e o workflow de release com build/assinatura verificados; o checksum publicado corresponde ao APK.
 - A biblioteca, os detalhes e as Configurações receberam refinamentos visuais em Compose, mantendo os fluxos existentes, strings pt-BR/inglês, alvos acessíveis e tipografia do tema.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
