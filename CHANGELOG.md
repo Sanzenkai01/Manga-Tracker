@@ -2,7 +2,16 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.5.0 — local, não publicada
+## 0.6.0 — local, não publicada
+
+### Widget de capítulos não lidos
+
+- Adicionado widget redimensionável da tela inicial que mostra até quatro mangás com capítulos não lidos, ordenados pela atualização mais recente.
+- Atualiza ao mudar a biblioteca, a cada 30 minutos ou pela ação de atualizar; tocar em um mangá abre seus detalhes.
+- Textos e descrições acessíveis em inglês e pt-BR, com alvos de toque de 48dp e alto contraste.
+- Nenhum dado é mantido separadamente: o widget lê o mesmo fluxo local da biblioteca.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes instrumentados compilaram, mas não foram executados: `adb devices -l` não listou dispositivo conectado.
 
 ### Detecção de títulos duplicados
 

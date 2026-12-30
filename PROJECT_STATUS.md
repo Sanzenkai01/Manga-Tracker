@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão local no código: `0.5.0` (`versionCode` 19); a última versão publicada continua sendo `v0.4.0`.
+- Versão local no código: `0.6.0` (`versionCode` 20); a última versão publicada continua sendo `v0.4.0`.
 - Última release publicada: `v0.4.0`, assinada e verificada pelo workflow do GitHub Actions.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
@@ -28,6 +28,7 @@
 - Status e favoritos são persistidos em Room por migração não destrutiva 4→5 e incluídos no backup JSON v3; backups v1/v2 recebem valores padrão ao importar.
 - Capítulos abertos nos detalhes e em Novidades usam Custom Tabs; a ação de capítulo nos detalhes permite escolher um navegador externo pelo seletor do Android. Ao voltar da abertura nos detalhes, o app oferece marcar como lido sem alterar a leitura automaticamente.
 - Ao cadastrar um título parecido com um já salvo, a tela pede escolha entre trocar a fonte existente, adicionar separadamente ou cancelar; o app não altera a biblioteca antes da confirmação.
+- Widget da tela inicial exibe até quatro mangás com capítulos não lidos, abre os detalhes ao toque e acompanha mudanças da biblioteca local.
 
 ## Validação desta sequência
 
@@ -55,4 +56,5 @@
 - Conferência manual em dispositivo/emulador ainda pendente, inclusive as ações de configurar site e tentar novamente.
 - Para status/favoritos: passaram `.\gradlew.bat --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`; a migração legada, filtros combinados e compatibilidade de backup v2 foram exercitados. O fluxo visual ainda precisa ser conferido no celular.
 - Para Custom Tabs e retorno à leitura: passaram `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug`. O teste instrumentado de retorno foi compilado, não executado.
+- Para a versão local `0.6.0`, passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`. `adb devices -l` não listou dispositivo conectado; o widget e a navegação de toque ainda precisam de conferência no celular.
 - Histórico de versões, alterações e releases: [CHANGELOG.md](./CHANGELOG.md).

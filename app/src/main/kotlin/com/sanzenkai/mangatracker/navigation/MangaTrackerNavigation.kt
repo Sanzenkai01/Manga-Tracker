@@ -64,6 +64,8 @@ fun MangaTrackerNavigation(
     onInstallAppUpdate: (File) -> Unit,
     sharedUrlUpdates: StateFlow<String?>,
     onSharedUrlConsumed: (String) -> Unit,
+    widgetMangaIdUpdates: StateFlow<String?>,
+    onWidgetMangaIdConsumed: (String) -> Unit,
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -118,6 +120,15 @@ fun MangaTrackerNavigation(
         navController.navigate("manga/${Uri.encode(mangaId)}") {
             popUpTo(SITE_DISCOVERY_ROUTE) { inclusive = true }
             launchSingleTop = true
+        }
+    }
+
+    LaunchedEffect(widgetMangaIdUpdates) {
+        widgetMangaIdUpdates.collect { mangaId ->
+            if (mangaId != null) {
+                navigateToManga(mangaId)
+                onWidgetMangaIdConsumed(mangaId)
+            }
         }
     }
 

@@ -37,6 +37,7 @@ import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthViewModel
 import com.sanzenkai.mangatracker.update.GitHubAppUpdater
 import com.sanzenkai.mangatracker.update.AppUpdater
+import com.sanzenkai.mangatracker.widget.UnreadMangaWidgetProvider
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class AppContainer(context: Context) {
@@ -186,6 +189,14 @@ class AppContainer(context: Context) {
             } catch (error: IllegalStateException) {
                 Log.e(TAG, "Could not schedule periodic monitoring.", error)
             }
+        }
+    }
+
+    fun observeLibraryForWidget(context: Context) {
+        applicationScope.launch {
+            mangaRepository.observeLibrary()
+                .distinctUntilChanged()
+                .collect { mangas -> UnreadMangaWidgetProvider.updateWidgets(context, mangas) }
         }
     }
 

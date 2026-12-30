@@ -267,6 +267,15 @@
     <string name="site_dynamic_rendering_cancel">Stop rendering</string>
     <string name="site_dynamic_rendering_retry">Try rendering again</string>
     <string name="site_dynamic_background_limitation">This preview used browser rendering. Automatic background checks cannot run site scripts, so this manga will be added without automatic monitoring.</string>
+    <string name="widget_description">Shows manga with unread chapters and opens their details.</string>
+    <string name="widget_title">Unread manga</string>
+    <string name="widget_refresh_description">Refresh unread manga</string>
+    <string name="widget_empty">No unread chapters</string>
+    <string name="widget_manga_row">%1$s · %2$d</string>
+    <plurals name="widget_unread_accessibility">
+        <item quantity="one">%1$s, %2$d unread chapter</item>
+        <item quantity="other">%1$s, %2$d unread chapters</item>
+    </plurals>
     <string name="site_result_not_identified">Could not identify the manga.</string>
     <string name="site_result_found">Manga found</string>
     <string name="site_parser_models_title">Compatible parser models</string>

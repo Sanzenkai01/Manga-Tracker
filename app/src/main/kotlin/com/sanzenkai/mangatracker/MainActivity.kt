@@ -29,16 +29,19 @@ import com.sanzenkai.mangatracker.ui.theme.MangaTrackerTheme
 import com.sanzenkai.mangatracker.ui.sharing.SharedMangaUrlExtractor
 import com.sanzenkai.mangatracker.update.AppUpdateInstaller
 import com.sanzenkai.mangatracker.update.AppUpdateInstallResult
+import com.sanzenkai.mangatracker.widget.UnreadMangaWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
     private val sharedUrl = MutableStateFlow<String?>(null)
+    private val widgetMangaId = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleShareIntent(intent)
+        handleWidgetIntent(intent)
 
         val showOpeningAnimation = shouldShowOpeningAnimation(
             isNewActivityInstance = savedInstanceState == null,
@@ -72,6 +75,10 @@ class MainActivity : ComponentActivity() {
                         sharedUrlUpdates = sharedUrl,
                         onSharedUrlConsumed = { url ->
                             if (sharedUrl.value == url) sharedUrl.value = null
+                        },
+                        widgetMangaIdUpdates = widgetMangaId,
+                        onWidgetMangaIdConsumed = { mangaId ->
+                            if (widgetMangaId.value == mangaId) widgetMangaId.value = null
                         },
                     )
                     if (openingAnimationState != OPENING_FINISHED ||
@@ -118,6 +125,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
+        handleWidgetIntent(intent)
     }
 
     private fun handleShareIntent(intent: Intent?) {
@@ -133,6 +141,13 @@ class MainActivity : ComponentActivity() {
         } else {
             sharedUrl.value = url
         }
+    }
+
+    private fun handleWidgetIntent(intent: Intent?) {
+        if (intent?.action != UnreadMangaWidgetProvider.ACTION_OPEN_MANGA) return
+        intent.getStringExtra(UnreadMangaWidgetProvider.EXTRA_MANGA_ID)
+            ?.takeIf(String::isNotBlank)
+            ?.let { widgetMangaId.value = it }
     }
 
     private fun installAppUpdate(apkFile: File) {
