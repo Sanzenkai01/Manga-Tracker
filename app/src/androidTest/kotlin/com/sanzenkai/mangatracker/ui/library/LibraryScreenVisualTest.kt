@@ -34,8 +34,11 @@ class LibraryScreenVisualTest {
     @Test
     fun filtersAreSelectableAndLayoutActionOffersTheOtherView() {
         var selectedFilter: LibraryReadFilter? = null
+        var selectedStatusFilter: LibraryStatusFilter? = null
+        var favoriteFilter: Boolean? = null
         var selectedLayout: LibraryLayout? = null
         var selectedSortOrder: LibrarySortOrder? = null
+        var filtersCleared = false
         composeRule.setContent {
             MaterialTheme {
                 LibraryScreen(
@@ -47,6 +50,9 @@ class LibraryScreenVisualTest {
                     onOpenNotificationSettings = {},
                     onLayoutChanged = { selectedLayout = it },
                     onReadFilterChanged = { selectedFilter = it },
+                    onStatusFilterChanged = { selectedStatusFilter = it },
+                    onFavoriteFilterChanged = { favoriteFilter = it },
+                    onClearFilters = { filtersCleared = true },
                     onSearchQueryChanged = {},
                     onSortOrderChanged = { selectedSortOrder = it },
                     onRefreshSummaryDismissed = {},
@@ -71,22 +77,6 @@ class LibraryScreenVisualTest {
         ).performClick()
         composeRule.onNodeWithText(context.getString(R.string.library_search_label))
             .assertIsFocused()
-        composeRule.onNodeWithText(context.getString(R.string.library_filter_all))
-            .assertIsSelected()
-        composeRule.onNodeWithText(context.getString(R.string.library_filter_unread))
-            .performClick()
-        assertEquals(LibraryReadFilter.UNREAD, selectedFilter)
-
-        composeRule.onNodeWithContentDescription(
-            context.getString(
-                R.string.library_sort_accessibility,
-                context.getString(R.string.library_sort_title),
-            ),
-        ).performClick()
-        composeRule.onNodeWithText(context.getString(R.string.library_sort_unread))
-            .performClick()
-        assertEquals(LibrarySortOrder.UNREAD_COUNT, selectedSortOrder)
-
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.library_more_actions),
         ).performClick()
@@ -94,6 +84,33 @@ class LibraryScreenVisualTest {
             context.getString(R.string.library_layout_switch_to_grid),
         ).performClick()
         assertEquals(LibraryLayout.GRID, selectedLayout)
+
+        val summary = listOf(
+            context.getString(R.string.library_filter_all),
+            context.getString(R.string.library_status_filter_all),
+            context.getString(R.string.library_sort_title),
+        ).joinToString(" · ")
+        composeRule.onNodeWithText(summary).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.library_filter_all))
+            .assertIsSelected()
+        composeRule.onNodeWithText(context.getString(R.string.library_filter_unread))
+            .performClick()
+        assertEquals(LibraryReadFilter.UNREAD, selectedFilter)
+
+        composeRule.onNodeWithText(context.getString(R.string.manga_status_paused))
+            .performClick()
+        assertEquals(LibraryStatusFilter.PAUSED, selectedStatusFilter)
+        composeRule.onNodeWithText(
+            context.getString(R.string.library_filter_favorites_option),
+        )
+            .performClick()
+        assertEquals(true, favoriteFilter)
+        composeRule.onNodeWithText(context.getString(R.string.library_sort_unread))
+            .performClick()
+        assertEquals(LibrarySortOrder.UNREAD_COUNT, selectedSortOrder)
+        composeRule.onNodeWithText(context.getString(R.string.library_filter_clear))
+            .performClick()
+        assertTrue(filtersCleared)
     }
 
     @Test

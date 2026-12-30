@@ -199,6 +199,13 @@
     <string name="library_filter_unread">Não lidos</string>
     <string name="library_filter_empty_read">Nenhum mangá lido ainda.</string>
     <string name="library_filter_empty_unread">Nenhum mangá com capítulos não lidos.</string>
+    <string name="library_filter_favorites">Favoritos</string>
+    <string name="library_filter_favorites_option">Somente favoritos</string>
+    <string name="library_filter_sheet_reading">Leitura</string>
+    <string name="library_filter_sheet_status">Status</string>
+    <string name="library_filter_sheet_favorites">Favoritos</string>
+    <string name="library_filter_sheet_sort">Ordenação</string>
+    <string name="library_filter_clear">Limpar filtros</string>
     <string name="library_status_filter_all">Todos os status</string>
     <string name="library_status_filter_favorites">Favoritos</string>
     <string name="library_status_filter_accessibility">Filtrar por status: %1$s</string>

@@ -53,6 +53,7 @@ class LibraryViewModel(
             sortOrder = sortOrder,
             readFilter = interaction.readFilter,
             statusFilter = interaction.statusFilter,
+            favoriteOnly = interaction.favoriteOnly,
             searchQuery = interaction.searchQuery,
             isRefreshing = interaction.isRefreshing,
             refreshSummary = interaction.refreshSummary,
@@ -105,6 +106,18 @@ class LibraryViewModel(
 
     fun setStatusFilter(filter: LibraryStatusFilter) {
         interactionState.value = interactionState.value.copy(statusFilter = filter)
+    }
+
+    fun setFavoriteOnly(isEnabled: Boolean) {
+        interactionState.value = interactionState.value.copy(favoriteOnly = isEnabled)
+    }
+
+    fun clearFilters() {
+        interactionState.value = interactionState.value.copy(
+            readFilter = LibraryReadFilter.ALL,
+            statusFilter = LibraryStatusFilter.ALL,
+            favoriteOnly = false,
+        )
     }
 
     fun setSearchQuery(query: String) {
@@ -363,6 +376,7 @@ class LibraryViewModel(
     private data class LibraryInteractionState(
         val readFilter: LibraryReadFilter = LibraryReadFilter.ALL,
         val statusFilter: LibraryStatusFilter = LibraryStatusFilter.ALL,
+        val favoriteOnly: Boolean = false,
         val searchQuery: String = "",
         val isRefreshing: Boolean = false,
         val refreshSummary: LibraryRefreshSummary? = null,

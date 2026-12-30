@@ -22,5 +22,4 @@ internal fun LibraryStatusFilter.labelResource(): Int =
         LibraryStatusFilter.PLAN_TO_READ -> MangaStatus.PLAN_TO_READ.labelResource()
         LibraryStatusFilter.PAUSED -> MangaStatus.PAUSED.labelResource()
         LibraryStatusFilter.COMPLETED -> MangaStatus.COMPLETED.labelResource()
-        LibraryStatusFilter.FAVORITES -> R.string.library_status_filter_favorites
     }

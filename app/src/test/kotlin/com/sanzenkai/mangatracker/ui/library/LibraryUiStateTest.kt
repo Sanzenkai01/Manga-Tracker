@@ -85,6 +85,12 @@ class LibraryUiStateTest {
         val state = LibraryUiState(
             mangas = listOf(
                 manga("paused-unread", unread = 1, status = MangaStatus.PAUSED),
+                manga(
+                    "paused-favorite",
+                    unread = 1,
+                    status = MangaStatus.PAUSED,
+                    isFavorite = true,
+                ),
                 manga("paused-read", unread = 0, status = MangaStatus.PAUSED),
                 manga("reading-unread", unread = 1, status = MangaStatus.READING),
                 manga("favorite", unread = 1, isFavorite = true),
@@ -94,15 +100,20 @@ class LibraryUiStateTest {
         )
 
         assertEquals(
-            listOf("paused-unread"),
+            listOf("paused-favorite", "paused-unread"),
             state.visibleMangas.map(MangaSummary::id),
         )
         assertEquals(
-            listOf("favorite"),
+            listOf("favorite", "paused-favorite"),
             state.copy(
                 readFilter = LibraryReadFilter.ALL,
-                statusFilter = LibraryStatusFilter.FAVORITES,
+                statusFilter = LibraryStatusFilter.ALL,
+                favoriteOnly = true,
             ).visibleMangas.map(MangaSummary::id),
+        )
+        assertEquals(
+            listOf("paused-favorite"),
+            state.copy(favoriteOnly = true).visibleMangas.map(MangaSummary::id),
         )
     }
 

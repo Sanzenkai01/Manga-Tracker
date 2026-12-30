@@ -195,6 +195,13 @@
     <string name="library_filter_unread">Unread</string>
     <string name="library_filter_empty_read">No fully read manga yet.</string>
     <string name="library_filter_empty_unread">No manga with unread chapters.</string>
+    <string name="library_filter_favorites">Favorites</string>
+    <string name="library_filter_favorites_option">Only favorites</string>
+    <string name="library_filter_sheet_reading">Reading</string>
+    <string name="library_filter_sheet_status">Status</string>
+    <string name="library_filter_sheet_favorites">Favorites</string>
+    <string name="library_filter_sheet_sort">Sort</string>
+    <string name="library_filter_clear">Clear filters</string>
     <string name="library_status_filter_all">All statuses</string>
     <string name="library_status_filter_favorites">Favorites</string>
     <string name="library_status_filter_accessibility">Filter by status: %1$s</string>

@@ -21,7 +21,6 @@ enum class LibraryStatusFilter {
     PLAN_TO_READ,
     PAUSED,
     COMPLETED,
-    FAVORITES,
 }
 
 internal fun MangaSummary.readingStatus(): ReadingStatus? =
@@ -38,6 +37,7 @@ data class LibraryUiState(
     val layout: LibraryLayout = LibraryLayout.LIST,
     val readFilter: LibraryReadFilter = LibraryReadFilter.ALL,
     val statusFilter: LibraryStatusFilter = LibraryStatusFilter.ALL,
+    val favoriteOnly: Boolean = false,
     val searchQuery: String = "",
     val sortOrder: LibrarySortOrder = LibrarySortOrder.TITLE,
     val isRefreshing: Boolean = false,
@@ -71,9 +71,8 @@ data class LibraryUiState(
                     LibraryStatusFilter.PLAN_TO_READ -> manga.status == MangaStatus.PLAN_TO_READ
                     LibraryStatusFilter.PAUSED -> manga.status == MangaStatus.PAUSED
                     LibraryStatusFilter.COMPLETED -> manga.status == MangaStatus.COMPLETED
-                    LibraryStatusFilter.FAVORITES -> manga.isFavorite
                 }
-                matchesReadFilter && matchesStatusFilter &&
+                matchesReadFilter && matchesStatusFilter && (!favoriteOnly || manga.isFavorite) &&
                     (normalizedQuery.isEmpty() ||
                         normalizeMangaSearchText(manga.title).contains(normalizedQuery))
             }

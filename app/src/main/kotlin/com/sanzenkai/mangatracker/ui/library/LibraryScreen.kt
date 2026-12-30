@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
@@ -46,6 +45,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Scaffold
@@ -90,6 +91,8 @@ fun LibraryScreen(
     onLayoutChanged: (LibraryLayout) -> Unit,
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
     onStatusFilterChanged: (LibraryStatusFilter) -> Unit = {},
+    onFavoriteFilterChanged: (Boolean) -> Unit = {},
+    onClearFilters: () -> Unit = {},
     onSearchQueryChanged: (String) -> Unit,
     onSortOrderChanged: (LibrarySortOrder) -> Unit,
     onRefreshSummaryDismissed: () -> Unit,
@@ -107,8 +110,7 @@ fun LibraryScreen(
     onMonitoringReactivationSummaryDismissed: () -> Unit = {},
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
-    var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
-    var isStatusMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var isFilterSheetExpanded by rememberSaveable { mutableStateOf(false) }
     var isSelectionStatusMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isSearchExpanded by rememberSaveable {
@@ -116,6 +118,23 @@ fun LibraryScreen(
     }
     val searchFocusRequester = remember { FocusRequester() }
     val snackbarHostState = remember { SnackbarHostState() }
+    val readFilterLabel = stringResource(
+        when (state.readFilter) {
+            LibraryReadFilter.ALL -> R.string.library_filter_all
+            LibraryReadFilter.READ -> R.string.library_filter_read
+            LibraryReadFilter.UNREAD -> R.string.library_filter_unread
+        },
+    )
+    val statusFilterLabel = stringResource(state.statusFilter.labelResource())
+    val favoriteFilterLabel =
+        if (state.favoriteOnly) stringResource(R.string.library_filter_favorites) else null
+    val sortOrderLabel = stringResource(state.sortOrder.labelResource())
+    val filterSummary = listOfNotNull(
+        readFilterLabel,
+        statusFilterLabel,
+        favoriteFilterLabel,
+        sortOrderLabel,
+    ).joinToString(" · ")
     val refreshSummaryMessage = state.refreshSummary?.let { summary ->
         stringResource(
             R.string.library_refresh_summary,
@@ -478,101 +497,22 @@ fun LibraryScreen(
                             singleLine = true,
                         )
                     }
-                    Row(
+                    OutlinedButton(
+                        onClick = { isFilterSheetExpanded = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            LibraryReadFilter.values().forEach { filter ->
-                                FilterChip(
-                                    selected = state.readFilter == filter,
-                                    onClick = { onReadFilterChanged(filter) },
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                    label = {
-                                        Text(
-                                            stringResource(
-                                                when (filter) {
-                                                    LibraryReadFilter.ALL ->
-                                                        R.string.library_filter_all
-                                                    LibraryReadFilter.READ ->
-                                                        R.string.library_filter_read
-                                                    LibraryReadFilter.UNREAD ->
-                                                        R.string.library_filter_unread
-                                                },
-                                            ),
-                                            maxLines = 1,
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                        Box {
-                            IconButton(
-                                onClick = { isStatusMenuExpanded = true },
-                                modifier = Modifier.size(48.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.FilterList,
-                                    contentDescription = stringResource(
-                                        R.string.library_status_filter_accessibility,
-                                        stringResource(state.statusFilter.labelResource()),
-                                    ),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = isStatusMenuExpanded,
-                                onDismissRequest = { isStatusMenuExpanded = false },
-                            ) {
-                                LibraryStatusFilter.values().forEach { filter ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(stringResource(filter.labelResource()))
-                                        },
-                                        onClick = {
-                                            isStatusMenuExpanded = false
-                                            onStatusFilterChanged(filter)
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                        Box {
-                            IconButton(
-                                onClick = { isSortMenuExpanded = true },
-                                modifier = Modifier.size(48.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = stringResource(
-                                        R.string.library_sort_accessibility,
-                                        stringResource(state.sortOrder.labelResource()),
-                                    ),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = isSortMenuExpanded,
-                                onDismissRequest = { isSortMenuExpanded = false },
-                            ) {
-                                LibrarySortOrder.values().forEach { sortOrder ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(stringResource(sortOrder.labelResource()))
-                                        },
-                                        onClick = {
-                                            isSortMenuExpanded = false
-                                            onSortOrderChanged(sortOrder)
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                        Icon(Icons.Filled.FilterList, contentDescription = null)
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = filterSummary,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 state.actionError?.let { message ->
@@ -659,6 +599,105 @@ fun LibraryScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    if (isFilterSheetExpanded) {
+        ModalBottomSheet(
+            onDismissRequest = { isFilterSheetExpanded = false },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.library_filter_sheet_reading),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LibraryReadFilter.values().forEach { filter ->
+                        FilterChip(
+                            selected = state.readFilter == filter,
+                            onClick = { onReadFilterChanged(filter) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (filter) {
+                                            LibraryReadFilter.ALL -> R.string.library_filter_all
+                                            LibraryReadFilter.READ -> R.string.library_filter_read
+                                            LibraryReadFilter.UNREAD -> R.string.library_filter_unread
+                                        },
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.library_filter_sheet_status),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LibraryStatusFilter.values().forEach { filter ->
+                        FilterChip(
+                            selected = state.statusFilter == filter,
+                            onClick = { onStatusFilterChanged(filter) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = { Text(stringResource(filter.labelResource())) },
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.library_filter_sheet_favorites),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                FilterChip(
+                    selected = state.favoriteOnly,
+                    onClick = { onFavoriteFilterChanged(!state.favoriteOnly) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    label = { Text(stringResource(R.string.library_filter_favorites_option)) },
+                )
+                Text(
+                    text = stringResource(R.string.library_filter_sheet_sort),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LibrarySortOrder.values().forEach { sortOrder ->
+                        FilterChip(
+                            selected = state.sortOrder == sortOrder,
+                            onClick = { onSortOrderChanged(sortOrder) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = { Text(stringResource(sortOrder.labelResource())) },
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = {
+                        onClearFilters()
+                        isFilterSheetExpanded = false
+                    },
+                ) {
+                    Text(stringResource(R.string.library_filter_clear))
                 }
             }
         }
