@@ -214,6 +214,8 @@
     </plurals>
     <string name="library_mark_selected_read">Lidos</string>
     <string name="library_mark_selected_unread">Não lidos</string>
+    <string name="library_status_selected">Status</string>
+    <string name="library_favorite_selected">Favoritar</string>
     <string name="library_remove_selected">Remover</string>
     <string name="library_cancel_selection">Cancelar</string>
     <string name="library_remove_confirm_title">Remover mangás?</string>

@@ -1440,6 +1440,61 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun bulkTrackingUpdatesPreserveUnchangedFieldsAndMonitoring() = runBlocking {
+        val secondManga = testManga.copy(
+            id = "manga-two",
+            title = "Manga Two",
+            normalizedDomain = "other.example",
+            seriesUrl = "https://other.example/series",
+            entryChapterUrl = "https://other.example/chapter/1",
+        )
+        repository.saveManga(testManga)
+        repository.saveManga(secondManga)
+        repository.saveMonitoringSettings(
+            MonitoringSettings(
+                mangaId = testManga.id,
+                isEnabled = true,
+                lastAttemptAtEpochMillis = 80L,
+                lastSuccessAtEpochMillis = 70L,
+                lastOutcome = "SUCCESS",
+            ),
+        )
+        repository.saveMonitoringSettings(
+            MonitoringSettings(
+                mangaId = secondManga.id,
+                isEnabled = true,
+                lastAttemptAtEpochMillis = 60L,
+                lastSuccessAtEpochMillis = 50L,
+                lastOutcome = "SUCCESS",
+            ),
+        )
+
+        assertEquals(
+            2,
+            repository.updateMangaTrackingStates(
+                mangaIds = setOf(testManga.id, secondManga.id),
+                status = MangaStatus.PAUSED,
+            ),
+        )
+        assertEquals(
+            2,
+            repository.updateMangaTrackingStates(
+                mangaIds = setOf(testManga.id, secondManga.id),
+                isFavorite = true,
+            ),
+        )
+
+        listOf(testManga.id, secondManga.id).forEach { mangaId ->
+            val manga = repository.observeManga(mangaId).first()
+            val settings = repository.observeMonitoringSettings(mangaId).first()
+            assertEquals(MangaStatus.PAUSED, manga?.status)
+            assertTrue(manga?.isFavorite == true)
+            assertTrue(settings?.isEnabled == true)
+        }
+        assertEquals(0, repository.updateMangaTrackingStates(emptySet(), status = MangaStatus.READING))
+    }
+
+    @Test
     fun chaptersAndMonitoringSettingsRequireAnExistingManga() {
         assertThrows(SQLiteConstraintException::class.java) {
             runBlocking {

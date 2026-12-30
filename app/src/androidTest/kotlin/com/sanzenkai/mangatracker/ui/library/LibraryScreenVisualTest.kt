@@ -18,6 +18,7 @@ import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -133,6 +134,53 @@ class LibraryScreenVisualTest {
         composeRule.mainClock.advanceTimeBy(6_000L)
         composeRule.waitForIdle()
         composeRule.onAllNodesWithText(summary).assertCountEquals(0)
+    }
+
+    @Test
+    fun selectionToolbarOffersStatusAndFavoriteActions() {
+        var selectedStatus: MangaStatus? = null
+        var favoriteActionInvoked = false
+        composeRule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        isLoading = false,
+                        mangas = listOf(monitoredManga()),
+                        selectedMangaIds = setOf("manga-1"),
+                    ),
+                    notificationsAvailable = true,
+                    onDiscoverSites = {},
+                    onOpenSettings = {},
+                    onOpenSiteHealth = {},
+                    onOpenNotificationSettings = {},
+                    onLayoutChanged = {},
+                    onReadFilterChanged = {},
+                    onSearchQueryChanged = {},
+                    onSortOrderChanged = {},
+                    onRefreshSummaryDismissed = {},
+                    onRefreshAll = {},
+                    onMangaClick = {},
+                    onMangaLongPress = {},
+                    onMangaSelectionToggle = {},
+                    onClearSelection = {},
+                    onMarkSelectedAsRead = {},
+                    onMarkSelectedAsUnread = {},
+                    onUpdateSelectedStatus = { selectedStatus = it },
+                    onFavoriteSelected = { favoriteActionInvoked = true },
+                    onRemoveSelected = {},
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.library_status_selected))
+            .performClick()
+        composeRule.onNodeWithText(context.getString(R.string.manga_status_paused))
+            .performClick()
+        assertEquals(MangaStatus.PAUSED, selectedStatus)
+        composeRule.onNodeWithText(context.getString(R.string.library_favorite_selected))
+            .performClick()
+        assertTrue(favoriteActionInvoked)
     }
 
     @Test

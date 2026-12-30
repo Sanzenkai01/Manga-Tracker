@@ -14,6 +14,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
@@ -110,6 +111,43 @@ class LibraryViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.hasMonitoredManga)
+        job.cancel()
+        store.clear()
+    }
+
+    @Test
+    fun selectedMangaStatusAndFavoriteActionsApplyToTheWholeSelection() = runTest {
+        val repository = TestMangaRepository(flowOf(emptyList()))
+        val viewModel = LibraryViewModel(
+            repository,
+            TestLibraryPreferencesRepository,
+            checkMonitoredManga = { error("Not used in this test") },
+        )
+        val store = ViewModelStore().apply { put("library", viewModel) }
+        val job = launch(StandardTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+
+        viewModel.selectManga("manga-1")
+        viewModel.selectManga("manga-2")
+        viewModel.updateSelectedStatus(MangaStatus.PAUSED)
+        advanceUntilIdle()
+
+        assertEquals(setOf("manga-1", "manga-2"), repository.updatedMangaIds)
+        assertEquals(MangaStatus.PAUSED, repository.updatedStatus)
+        assertEquals(null, repository.updatedFavorite)
+        assertTrue(viewModel.uiState.value.selectedMangaIds.isEmpty())
+
+        viewModel.selectManga("manga-1")
+        viewModel.selectManga("manga-2")
+        viewModel.favoriteSelected()
+        advanceUntilIdle()
+
+        assertEquals(setOf("manga-1", "manga-2"), repository.updatedMangaIds)
+        assertEquals(null, repository.updatedStatus)
+        assertEquals(true, repository.updatedFavorite)
+        assertTrue(viewModel.uiState.value.selectedMangaIds.isEmpty())
         job.cancel()
         store.clear()
     }
@@ -272,6 +310,9 @@ class LibraryViewModelTest {
         var lastReadAction: ReadingAction? = null
         var lastReadOrigin: ReadingActionOrigin? = null
         var removedMangaIds: Set<String>? = null
+        var updatedMangaIds: Set<String>? = null
+        var updatedStatus: MangaStatus? = null
+        var updatedFavorite: Boolean? = null
 
         override suspend fun createBackupSnapshot(exportedAtEpochMillis: Long) =
             error("Not used in this test")
@@ -293,6 +334,17 @@ class LibraryViewModelTest {
             isFavorite: Boolean,
             stopMonitoring: Boolean,
         ): Boolean = false
+
+        override suspend fun updateMangaTrackingStates(
+            mangaIds: Set<String>,
+            status: MangaStatus?,
+            isFavorite: Boolean?,
+        ): Int {
+            updatedMangaIds = mangaIds
+            updatedStatus = status
+            updatedFavorite = isFavorite
+            return mangaIds.size
+        }
 
         override suspend fun fillMissingMangaMetadata(
             mangaId: String,

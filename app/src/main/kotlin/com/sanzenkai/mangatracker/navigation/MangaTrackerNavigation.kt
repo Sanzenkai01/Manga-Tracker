@@ -187,6 +187,8 @@ fun MangaTrackerNavigation(
                 onClearSelection = viewModel::clearSelection,
                 onMarkSelectedAsRead = viewModel::markSelectedAsRead,
                 onMarkSelectedAsUnread = viewModel::markSelectedAsUnread,
+                onUpdateSelectedStatus = viewModel::updateSelectedStatus,
+                onFavoriteSelected = viewModel::favoriteSelected,
                 onRemoveSelected = viewModel::removeSelectedMangas,
                 onOpenNovelties = { navController.navigate(NOVELTIES_ROUTE) },
                 onMangaClick = { mangaId ->

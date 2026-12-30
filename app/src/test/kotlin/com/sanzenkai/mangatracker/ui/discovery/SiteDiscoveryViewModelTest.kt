@@ -949,6 +949,12 @@ class SiteDiscoveryViewModelTest {
             stopMonitoring: Boolean,
         ): Boolean = error("Not used in this test")
 
+        override suspend fun updateMangaTrackingStates(
+            mangaIds: Set<String>,
+            status: com.sanzenkai.mangatracker.core.domain.model.MangaStatus?,
+            isFavorite: Boolean?,
+        ): Int = error("Not used in this test")
+
         override suspend fun fillMissingMangaMetadata(
             mangaId: String,
             metadata: MangaMetadataUpdate,

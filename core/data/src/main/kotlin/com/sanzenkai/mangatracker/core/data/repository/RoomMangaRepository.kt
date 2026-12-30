@@ -189,6 +189,22 @@ class RoomMangaRepository(
             true
         }
 
+    override suspend fun updateMangaTrackingStates(
+        mangaIds: Set<String>,
+        status: MangaStatus?,
+        isFavorite: Boolean?,
+    ): Int {
+        if (mangaIds.isEmpty() || (status == null && isFavorite == null)) return 0
+        return database.withTransaction {
+            mangaDao.updateTrackingStates(
+                mangaIds = mangaIds.toList(),
+                status = status?.name,
+                isFavorite = isFavorite,
+                updatedAtEpochMillis = clock(),
+            )
+        }
+    }
+
     override suspend fun replaceMangaSource(
         mangaId: String,
         source: MangaSourceUpdate,

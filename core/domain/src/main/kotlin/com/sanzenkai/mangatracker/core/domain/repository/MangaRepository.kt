@@ -42,6 +42,12 @@ interface MangaRepository {
         stopMonitoring: Boolean,
     ): Boolean
 
+    suspend fun updateMangaTrackingStates(
+        mangaIds: Set<String>,
+        status: MangaStatus? = null,
+        isFavorite: Boolean? = null,
+    ): Int
+
     suspend fun fillMissingMangaMetadata(
         mangaId: String,
         metadata: MangaMetadataUpdate,

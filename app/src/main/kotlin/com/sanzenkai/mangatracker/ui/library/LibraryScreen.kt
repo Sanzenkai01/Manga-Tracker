@@ -26,7 +26,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sort
@@ -70,6 +75,7 @@ import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.ui.labelResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,12 +100,15 @@ fun LibraryScreen(
     onClearSelection: () -> Unit,
     onMarkSelectedAsRead: () -> Unit,
     onMarkSelectedAsUnread: () -> Unit,
+    onUpdateSelectedStatus: (MangaStatus) -> Unit = {},
+    onFavoriteSelected: () -> Unit = {},
     onRemoveSelected: () -> Unit,
     onOpenNovelties: () -> Unit = {},
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isStatusMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var isSelectionStatusMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isSearchExpanded by rememberSaveable {
         mutableStateOf(state.searchQuery.isNotEmpty())
@@ -325,29 +334,92 @@ fun LibraryScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TextButton(
                             onClick = onMarkSelectedAsRead,
                             enabled = !state.isActionInProgress,
-                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
                         ) {
-                            Text(stringResource(R.string.library_mark_selected_read))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(Icons.Filled.DoneAll, contentDescription = null)
+                                Text(stringResource(R.string.library_mark_selected_read))
+                            }
                         }
                         TextButton(
                             onClick = onMarkSelectedAsUnread,
                             enabled = !state.isActionInProgress,
-                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
                         ) {
-                            Text(stringResource(R.string.library_mark_selected_unread))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(Icons.Filled.RemoveDone, contentDescription = null)
+                                Text(stringResource(R.string.library_mark_selected_unread))
+                            }
+                        }
+                        Box {
+                            TextButton(
+                                onClick = { isSelectionStatusMenuExpanded = true },
+                                enabled = !state.isActionInProgress,
+                                contentPadding = PaddingValues(horizontal = 8.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(Icons.Filled.Flag, contentDescription = null)
+                                    Text(stringResource(R.string.library_status_selected))
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = isSelectionStatusMenuExpanded,
+                                onDismissRequest = { isSelectionStatusMenuExpanded = false },
+                            ) {
+                                MangaStatus.values().forEach { status ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(status.labelResource()))
+                                        },
+                                        onClick = {
+                                            isSelectionStatusMenuExpanded = false
+                                            onUpdateSelectedStatus(status)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        TextButton(
+                            onClick = onFavoriteSelected,
+                            enabled = !state.isActionInProgress,
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(Icons.Filled.Favorite, contentDescription = null)
+                                Text(stringResource(R.string.library_favorite_selected))
+                            }
                         }
                         TextButton(
                             onClick = { showRemoveConfirmation = true },
                             enabled = !state.isActionInProgress,
-                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
                         ) {
-                            Text(stringResource(R.string.library_remove_selected))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(Icons.Filled.Delete, contentDescription = null)
+                                Text(stringResource(R.string.library_remove_selected))
+                            }
                         }
                         if (state.isActionInProgress) {
                             CircularProgressIndicator(

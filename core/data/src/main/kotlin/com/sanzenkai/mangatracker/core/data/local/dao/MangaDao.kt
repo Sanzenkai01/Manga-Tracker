@@ -134,6 +134,22 @@ interface MangaDao {
         updatedAtEpochMillis: Long,
     ): Int
 
+    @Query(
+        """
+        UPDATE manga
+        SET status = COALESCE(:status, status),
+            isFavorite = COALESCE(:isFavorite, isFavorite),
+            updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE id IN (:mangaIds)
+        """,
+    )
+    suspend fun updateTrackingStates(
+        mangaIds: List<String>,
+        status: String?,
+        isFavorite: Boolean?,
+        updatedAtEpochMillis: Long,
+    ): Int
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfMissing(manga: MangaEntity): Long
 

@@ -8,6 +8,7 @@ import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
@@ -212,6 +213,14 @@ class LibraryViewModel(
         updateSelectedReadState(ReadingAction.UNREAD)
     }
 
+    fun updateSelectedStatus(status: MangaStatus) {
+        updateSelectedTrackingState(status = status)
+    }
+
+    fun favoriteSelected() {
+        updateSelectedTrackingState(isFavorite = true)
+    }
+
     fun removeSelectedMangas() {
         val selectedIds = interactionState.value.selectedMangaIds
         if (selectedIds.isEmpty() || interactionState.value.isActionInProgress) return
@@ -265,6 +274,40 @@ class LibraryViewModel(
                     actionError = localizedMessage(
                         english = "The reading status could not be updated.",
                         portugueseBrazilian = "Não foi possível atualizar o status de leitura.",
+                    ),
+                )
+            } finally {
+                interactionState.value = interactionState.value.copy(isActionInProgress = false)
+            }
+        }
+    }
+
+    private fun updateSelectedTrackingState(
+        status: MangaStatus? = null,
+        isFavorite: Boolean? = null,
+    ) {
+        val selectedIds = interactionState.value.selectedMangaIds
+        if (selectedIds.isEmpty() || interactionState.value.isActionInProgress) return
+
+        viewModelScope.launch {
+            interactionState.value = interactionState.value.copy(
+                isActionInProgress = true,
+                actionError = null,
+            )
+            try {
+                mangaRepository.updateMangaTrackingStates(
+                    mangaIds = selectedIds,
+                    status = status,
+                    isFavorite = isFavorite,
+                )
+                interactionState.value = interactionState.value.copy(
+                    selectedMangaIds = emptySet(),
+                )
+            } catch (_: SQLiteException) {
+                interactionState.value = interactionState.value.copy(
+                    actionError = localizedMessage(
+                        english = "The selected manga could not be updated.",
+                        portugueseBrazilian = "Não foi possível atualizar os mangás selecionados.",
                     ),
                 )
             } finally {
