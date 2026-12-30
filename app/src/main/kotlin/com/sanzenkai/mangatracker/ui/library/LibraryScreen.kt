@@ -69,10 +69,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
@@ -119,6 +122,8 @@ fun LibraryScreen(
     var isSearchExpanded by rememberSaveable {
         mutableStateOf(state.searchQuery.isNotEmpty())
     }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val searchFocusRequester = remember { FocusRequester() }
     val snackbarHostState = remember { SnackbarHostState() }
     val readFilterLabel = stringResource(
@@ -177,6 +182,17 @@ fun LibraryScreen(
 
     LaunchedEffect(isSearchExpanded) {
         if (isSearchExpanded) searchFocusRequester.requestFocus()
+    }
+
+    fun closeSearch() {
+        isSearchExpanded = false
+        onSearchQueryChanged("")
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
+    BackHandler(enabled = isSearchExpanded) {
+        closeSearch()
     }
 
     Scaffold(
@@ -390,18 +406,19 @@ fun LibraryScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.Top,
                     ) {
                         TextButton(
                             onClick = onMarkSelectedAsRead,
                             enabled = !state.isActionInProgress,
-                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Icon(Icons.Filled.DoneAll, contentDescription = null)
                                 Text(stringResource(R.string.library_mark_selected_read))
@@ -410,25 +427,27 @@ fun LibraryScreen(
                         TextButton(
                             onClick = onMarkSelectedAsUnread,
                             enabled = !state.isActionInProgress,
-                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Icon(Icons.Filled.RemoveDone, contentDescription = null)
                                 Text(stringResource(R.string.library_mark_selected_unread))
                             }
                         }
-                        Box {
+                        Box(modifier = Modifier.weight(1f)) {
                             TextButton(
                                 onClick = { isSelectionStatusMenuExpanded = true },
                                 enabled = !state.isActionInProgress,
-                                contentPadding = PaddingValues(horizontal = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Icon(Icons.Filled.Flag, contentDescription = null)
                                     Text(stringResource(R.string.library_status_selected))
@@ -454,11 +473,12 @@ fun LibraryScreen(
                         TextButton(
                             onClick = onFavoriteSelected,
                             enabled = !state.isActionInProgress,
-                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Icon(Icons.Filled.Favorite, contentDescription = null)
                                 Text(stringResource(R.string.library_favorite_selected))
@@ -467,23 +487,16 @@ fun LibraryScreen(
                         TextButton(
                             onClick = { showRemoveConfirmation = true },
                             enabled = !state.isActionInProgress,
-                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Icon(Icons.Filled.Delete, contentDescription = null)
                                 Text(stringResource(R.string.library_remove_selected))
                             }
-                        }
-                        if (state.isActionInProgress) {
-                            CircularProgressIndicator(
-                                modifier = Modifier
-                                    .padding(start = 4.dp)
-                                    .size(20.dp),
-                                strokeWidth = 2.dp,
-                            )
                         }
                     }
                 } else {
@@ -500,20 +513,21 @@ fun LibraryScreen(
                                 Icon(Icons.Filled.Search, contentDescription = null)
                             },
                             trailingIcon = {
-                                if (state.searchQuery.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = {
+                                IconButton(
+                                    onClick = {
+                                        if (state.searchQuery.isNotEmpty()) {
                                             onSearchQueryChanged("")
-                                            isSearchExpanded = false
-                                        },
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.Close,
-                                            contentDescription = stringResource(
-                                                R.string.library_search_clear,
-                                            ),
-                                        )
-                                    }
+                                        } else {
+                                            closeSearch()
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = stringResource(
+                                            R.string.library_search_close,
+                                        ),
+                                    )
                                 }
                             },
                             singleLine = true,

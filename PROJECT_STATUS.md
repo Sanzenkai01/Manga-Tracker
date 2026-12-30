@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão no código: `0.8.0` (`versionCode` 22); última release publicada: `v0.7.0`.
+- Versão no código: `0.8.1` (`versionCode` 23); última release publicada: `v0.7.0`.
 - A release `v0.7.0` está assinada e verificada pelo workflow do GitHub Actions; os dois assets do atualizador foram conferidos e o SHA-256 publicado corresponde ao APK baixado.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
@@ -22,6 +22,7 @@
 - A biblioteca abre um calendário semanal com o dia atual destacado, mangás previstos no dia correspondente, lançamentos observados e uma seção sem previsão; mangás concluídos são omitidos e os itens abrem os detalhes.
 - Os detalhes permitem nota opcional de 1 a 5 estrelas, removível e acessível; a biblioteca exibe a nota na capa, filtra títulos sem nota e ordena por nota. A nota é persistida em Room pela migração 7→8 e no backup v5, mantendo backups anteriores importáveis.
 - Para a versão local `0.8.0`, passaram a suíte unitária dos módulos, `:app:lintDebug` e `:app:assembleDebug`; a conferência em aparelho/emulador continua pendente.
+- Busca da biblioteca: o campo abre e fecha pela lupa/X/back, sempre com X visível enquanto aberto; o X limpa texto ou fecha o campo vazio e esconde o teclado. As cinco ações de seleção ficam visíveis em largura uniforme com ícone acima do texto. Testes de UI foram adicionados e compilados; não foi possível executá-los sem `adb`/dispositivo.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - Domínios desconhecidos podem sugerir modelos para HTML estático genérico, metadados estruturados, WordPress, feeds RSS/Atom e páginas de série HiveToons hidratadas. O usuário precisa revisar e confirmar um candidato validado antes do salvamento; ausência, empate ou falha não altera dados rastreados.
 - Listas de capítulos com estrutura Madara ou MangaThemesia são reconhecidas pelo HTML e validadas por fixtures offline rehostadas; nenhuma compatibilidade real desses temas foi verificada.

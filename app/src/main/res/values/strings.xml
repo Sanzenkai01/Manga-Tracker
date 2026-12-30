@@ -248,6 +248,7 @@
     <string name="library_status_filter_accessibility">Filter by status: %1$s</string>
     <string name="library_search_label">Search titles</string>
     <string name="library_search_clear">Clear search</string>
+    <string name="library_search_close">Close search</string>
     <string name="library_search_no_results">No manga match this search.</string>
     <string name="library_sort_by">Sort by: %1$s</string>
     <string name="library_sort_recent">Most recently updated</string>

@@ -2,7 +2,15 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.8.0 — em desenvolvimento, não publicada
+## 0.8.1 — em desenvolvimento, não publicada
+
+### Busca e seleção da biblioteca
+
+- A lupa abre e fecha o campo de busca; o X limpa texto ou fecha quando vazio, e o botão voltar limpa o filtro e fecha o campo.
+- As cinco ações da barra de seleção ficam visíveis em largura uniforme, com ícone acima do texto curto.
+- A busca da biblioteca recebeu testes instrumentados de abertura, limpeza e fechamento.
+
+## 0.8.0 — não publicada
 
 ### Previsão de lançamento
 

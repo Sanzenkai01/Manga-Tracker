@@ -1,6 +1,10 @@
 package com.sanzenkai.mangatracker.ui.library
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
@@ -30,6 +35,61 @@ import kotlin.math.abs
 class LibraryScreenVisualTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun searchOpensAndCloseActionClearsTextBeforeClosing() {
+        composeRule.setContent {
+            var searchText by remember { mutableStateOf("") }
+            MaterialTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        isLoading = false,
+                        mangas = listOf(monitoredManga()),
+                        searchQuery = searchText,
+                    ),
+                    notificationsAvailable = true,
+                    onDiscoverSites = {},
+                    onOpenSettings = {},
+                    onOpenSiteHealth = {},
+                    onOpenNotificationSettings = {},
+                    onLayoutChanged = {},
+                    onReadFilterChanged = {},
+                    onSearchQueryChanged = {
+                        searchText = it
+                    },
+                    onSortOrderChanged = {},
+                    onRefreshSummaryDismissed = {},
+                    onRefreshAll = {},
+                    onMangaClick = {},
+                    onMangaLongPress = {},
+                    onMangaSelectionToggle = {},
+                    onClearSelection = {},
+                    onMarkSelectedAsRead = {},
+                    onMarkSelectedAsUnread = {},
+                    onRemoveSelected = {},
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_search_action),
+        ).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.library_search_label))
+            .assertIsFocused()
+            .performTextInput("Manga")
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_search_close),
+        ).performClick()
+        composeRule.onAllNodesWithText("Manga").assertCountEquals(0)
+        composeRule.onNodeWithText(context.getString(R.string.library_search_label))
+            .assertIsFocused()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_search_close),
+        ).performClick()
+        composeRule.onAllNodesWithText(context.getString(R.string.library_search_label))
+            .assertCountEquals(0)
+    }
 
     @Test
     fun filtersAreSelectableAndLayoutActionOffersTheOtherView() {
