@@ -2,6 +2,19 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.7.0 — 2026-12-30 (preparada para publicação)
+
+### Biblioteca e Novidades
+
+- A seleção múltipla agora permite alterar status e Favorito; a barra de seleção usa ações com ícone e texto.
+- O selo da capa mostra “para ler”, com limite visual 99+, mantendo a contagem real na descrição acessível.
+- Status Pausado/Concluído não altera buscas; apenas o controle de monitoramento decide se há atualização automática. Itens antigos desligados foram reativados uma única vez.
+- Filtros de leitura, status, favoritos e ordenação estão reunidos em um painel inferior.
+- A tela Novidades agrupa descobertas recentes por dia e mangá, ordena capítulos numericamente, permite abrir e marcar individualmente ou em lote com desfazer; capítulos do cadastro/importação e correções não aparecem como novidades.
+- Rótulos de capítulos são normalizados ao salvar e importar. Migração Room 5→6 limpa os rótulos existentes e corrige capítulos legados do Demonic Evolution pela URL, preservando leitura e histórico.
+- Passou localmente: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível no ambiente. A publicação ainda depende da verificação do workflow de release assinado.
+
 ## 0.6.0 — 2026-12-29
 
 ### Widget de capítulos não lidos

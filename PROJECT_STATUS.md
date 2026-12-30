@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão no código: `0.6.0` (`versionCode` 20); última release publicada: `v0.6.0`.
+- Versão no código: `0.7.0` (`versionCode` 21); última release publicada: `v0.6.0` (a publicação de `v0.7.0` aguarda a verificação do workflow).
 - A release `v0.6.0` está assinada e verificada pelo workflow do GitHub Actions; os assets do atualizador foram conferidos e o checksum corresponde ao APK baixado.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
@@ -12,8 +12,11 @@
 - As buscas automáticas podem exigir rede não tarifada. Horários silenciosos adiam notificações de capítulos e alertas de site, entregues por trabalho persistente após o período sem exigir outra busca.
 - Cadastro e acompanhamento de mangás, histórico de leitura, backup JSON manual e automático semanal em pasta escolhida, notificações de capítulos e atualização do app estão implementados. O backup automático mantém os três arquivos mais recentes e mostra a data do último sucesso ou o aviso de falha.
 - A tela Saúde dos sites lista mangás com problemas de monitoramento, a última busca bem-sucedida e uma causa compreensível; oferece nova tentativa e configuração do site.
-- Capítulos antigos do Demonic Evolution são corrigidos pela URL ao atualizar ou importar backup, sem perder estado de leitura/histórico nem notificar capítulos reparados.
-- Validação da versão `0.3.6`: passaram testes unitários dos módulos, `:app:lintDebug`, `:app:assembleDebug` e o workflow de release com build/assinatura verificados; o checksum publicado corresponde ao APK.
+- Status e Favorito podem ser alterados em lote; o resumo de leitura/status/favoritos/ordenação abre um único painel de filtros.
+- Status Pausado/Concluído não desativa buscas. O interruptor de monitoramento é a única opção que controla buscas; títulos antigos incompatíveis foram reativados uma única vez.
+- A tela Novidades agrupa capítulos de buscas bem-sucedidas por dia e mangá; cadastro, importação e correções não entram no feed. Permite abrir, marcar individualmente ou em lote e desfazer.
+- Rótulos de capítulos são limpos na descoberta e importação; Room migra de 5 para 6 sem apagar dados, preserva leitura/histórico e corrige números legados do Demonic Evolution pela URL.
+- Validação local da versão `0.7.0`: passaram os testes unitários dos módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`; o workflow de release ainda precisa verificar build e assinatura.
 - A biblioteca, os detalhes e as Configurações receberam refinamentos visuais em Compose, incluindo indicadores de leitura, menu de capa, lista agrupada, paleta do ícone e rótulos localizados, mantendo os fluxos existentes.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - Domínios desconhecidos podem sugerir modelos para HTML estático genérico, metadados estruturados, WordPress, feeds RSS/Atom e páginas de série HiveToons hidratadas. O usuário precisa revisar e confirmar um candidato validado antes do salvamento; ausência, empate ou falha não altera dados rastreados.
@@ -24,7 +27,7 @@
 - Em falhas de descoberta, “Copiar diagnóstico” copia a origem do site e o motivo, omitindo caminho, query, fragmento, credenciais e dados identificáveis comuns.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
-- A biblioteca pode filtrar por status (Lendo, Planejo ler, Pausado e Concluído) ou Favoritos. Os detalhes permitem alterar status/favorito e perguntam se devem parar as buscas ao pausar ou concluir um mangá monitorado.
+- A biblioteca pode filtrar por status (Lendo, Planejo ler, Pausado e Concluído) ou Favoritos. Alterar status/favorito não muda as buscas; apenas o controle de monitoramento as liga ou desliga.
 - Status e favoritos são persistidos em Room por migração não destrutiva 4→5 e incluídos no backup JSON v3; backups v1/v2 recebem valores padrão ao importar.
 - Capítulos abertos nos detalhes e em Novidades usam Custom Tabs; a ação de capítulo nos detalhes permite escolher um navegador externo pelo seletor do Android. Ao voltar da abertura nos detalhes, o app oferece marcar como lido sem alterar a leitura automaticamente.
 - Ao cadastrar um título parecido com um já salvo, a tela pede escolha entre trocar a fonte existente, adicionar separadamente ou cancelar; o app não altera a biblioteca antes da confirmação.
