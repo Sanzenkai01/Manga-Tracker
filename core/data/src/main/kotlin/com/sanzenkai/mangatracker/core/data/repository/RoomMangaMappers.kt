@@ -12,6 +12,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.SiteConfiguration
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
+import com.sanzenkai.mangatracker.core.domain.model.normalizeChapterLabel
 
 internal fun Manga.toEntity() =
     MangaEntity(
@@ -51,7 +52,7 @@ internal fun DiscoveredChapter.toEntity(
     id = id,
     mangaId = mangaId,
     sourceChapterKey = sourceChapterKey,
-    label = label,
+    label = normalizeChapterLabel(label, normalizedNumber),
     chapterKind = chapterKind,
     normalizedNumber = normalizedNumber,
     url = url,
@@ -65,7 +66,7 @@ internal fun ChapterEntity.toDomain(isRead: Boolean) =
         id = id,
         mangaId = mangaId,
         sourceChapterKey = sourceChapterKey,
-        label = label,
+        label = normalizeChapterLabel(label, normalizedNumber),
         chapterKind = chapterKind,
         normalizedNumber = normalizedNumber,
         url = url,

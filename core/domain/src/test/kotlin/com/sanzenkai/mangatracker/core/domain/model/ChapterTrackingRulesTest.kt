@@ -25,6 +25,19 @@ class ChapterTrackingRulesTest {
     }
 
     @Test
+    fun normalizesChapterLabelsToTheChapterMarkerAndNumber() {
+        assertEquals(
+            "Chapter 152",
+            normalizeChapterLabel("Series title — Chapter 152🔥 - Read online", "152"),
+        )
+        assertEquals(
+            "Capítulo 3.5",
+            normalizeChapterLabel("Capítulo 3,5 🆕", "3.5"),
+        )
+        assertEquals("Special", normalizeChapterLabel("Special 🔥"))
+    }
+
+    @Test
     fun usesTheSavedChapterKeyAsTheBaselineInAShiftedWindow() {
         val observed = listOf(
             discovered("chapter-428", "Chapter 428", "428"),

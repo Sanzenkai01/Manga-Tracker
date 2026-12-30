@@ -31,6 +31,7 @@ import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
 import com.sanzenkai.mangatracker.core.domain.model.SiteConfiguration
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
+import com.sanzenkai.mangatracker.core.domain.model.normalizeChapterLabel
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -287,7 +288,7 @@ class RoomMangaRepository(
                     chapterDao.updateSourceMetadata(
                         chapterId = matched.id,
                         sourceChapterKey = discovered.sourceChapterKey,
-                        label = discovered.label,
+                        label = normalizeChapterLabel(discovered.label, discovered.normalizedNumber),
                         chapterKind = discovered.chapterKind,
                         normalizedNumber = discovered.normalizedNumber,
                         url = discovered.url,
@@ -298,7 +299,7 @@ class RoomMangaRepository(
                         id = idGenerator(),
                         mangaId = mangaId,
                         sourceChapterKey = discovered.sourceChapterKey,
-                        label = discovered.label,
+                        label = normalizeChapterLabel(discovered.label, discovered.normalizedNumber),
                         chapterKind = discovered.chapterKind,
                         normalizedNumber = discovered.normalizedNumber,
                         url = discovered.url,
@@ -623,7 +624,7 @@ class RoomMangaRepository(
             if (existing != null) {
                 chapterDao.updateMetadata(
                     chapterId = existing.id,
-                    label = discovered.label,
+                    label = normalizeChapterLabel(discovered.label, discovered.normalizedNumber),
                     chapterKind = discovered.chapterKind,
                     normalizedNumber = discovered.normalizedNumber,
                     url = discovered.url,

@@ -3,7 +3,7 @@ package com.sanzenkai.mangatracker.core.domain.model
 import java.math.BigDecimal
 
 private val chapterMarkerNumberPattern = Regex(
-    """(?iu)\b(?:chapters?\b|cap[ií]tulos?\b|cap\.|episodes?\b|epis[oó]dios?\b|ep\.)\s*[:#-]?\s*([0-9]+(?:[.,][0-9]+)?)""",
+    """(?iu)\b(chapters?|cap[ií]tulos?|cap\.|episodes?|epis[oó]dios?|ep\.)\s*[:#-]?\s*([0-9]+(?:[.,][0-9]+)?)""",
 )
 private val isolatedNumberPattern = Regex(
     """(?<![\p{L}\p{N}])([0-9]+(?:[.,][0-9]+)?)(?![\p{L}\p{N}])""",
@@ -12,7 +12,7 @@ private val isolatedNumberPattern = Regex(
 fun normalizeChapterNumber(label: String): String? {
     val markedNumber = chapterMarkerNumberPattern.findAll(label).lastOrNull()
         ?.groupValues
-        ?.getOrNull(1)
+        ?.getOrNull(2)
     val number = markedNumber ?: isolatedNumberPattern.findAll(label)
         .lastOrNull()
         ?.groupValues
@@ -20,6 +20,41 @@ fun normalizeChapterNumber(label: String): String? {
         ?: return null
     return number.replace(',', '.')
 }
+
+fun normalizeChapterLabel(label: String, normalizedNumber: String? = null): String {
+    val marker = chapterMarkerNumberPattern.findAll(label).lastOrNull()
+    if (marker != null) {
+        val number = normalizedNumber
+            ?.toBigDecimalOrNull()
+            ?.stripTrailingZeros()
+            ?.toPlainString()
+            ?: marker.groupValues[2].replace(',', '.')
+        return "${marker.groupValues[1]} $number"
+    }
+
+    return buildString {
+        var index = 0
+        while (index < label.length) {
+            val codePoint = label.codePointAt(index)
+            if (!codePoint.isDecorativeEmojiCodePoint()) {
+                appendCodePoint(codePoint)
+            }
+            index += Character.charCount(codePoint)
+        }
+    }
+        .replace(Regex("""\s+"""), " ")
+        .trim()
+        .trimEnd('-', '|', ':', '·', '—', '•')
+        .trim()
+}
+
+private fun Int.isDecorativeEmojiCodePoint(): Boolean =
+    this in 0x1F000..0x1FAFF ||
+        this in 0x2600..0x27BF ||
+        this in 0xFE00..0xFE0F ||
+        this in 0xE0100..0xE01EF ||
+        this == 0x200D ||
+        this == 0x20E3
 
 fun orderDiscoveredChaptersNewestFirst(
     chapters: List<DiscoveredChapter>,

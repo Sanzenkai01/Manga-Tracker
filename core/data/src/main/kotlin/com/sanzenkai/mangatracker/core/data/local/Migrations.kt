@@ -2,6 +2,17 @@ package com.sanzenkai.mangatracker.core.data.local
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.sanzenkai.mangatracker.core.domain.model.DemonicEvolutionChapterNumber
+import com.sanzenkai.mangatracker.core.domain.model.normalizeChapterLabel
+import com.sanzenkai.mangatracker.core.localization.localizedMessage
+
+private data class ChapterLabelMigrationRow(
+    val id: String,
+    val label: String,
+    val normalizedNumber: String?,
+    val url: String,
+    val normalizedDomain: String,
+)
 
 val MIGRATION_1_2 =
     object : Migration(1, 2) {
@@ -50,5 +61,61 @@ val MIGRATION_4_5 =
             db.execSQL(
                 "ALTER TABLE `manga` ADD COLUMN `isFavorite` INTEGER NOT NULL DEFAULT 0",
             )
+        }
+    }
+
+val MIGRATION_5_6 =
+    object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            val chapters = mutableListOf<ChapterLabelMigrationRow>()
+            db.query(
+                """
+                SELECT chapter.id, chapter.label, chapter.normalizedNumber, chapter.url,
+                       manga.normalizedDomain
+                FROM chapter
+                INNER JOIN manga ON manga.id = chapter.mangaId
+                """.trimIndent(),
+            ).use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow("id")
+                val labelIndex = cursor.getColumnIndexOrThrow("label")
+                val numberIndex = cursor.getColumnIndexOrThrow("normalizedNumber")
+                val urlIndex = cursor.getColumnIndexOrThrow("url")
+                val domainIndex = cursor.getColumnIndexOrThrow("normalizedDomain")
+                while (cursor.moveToNext()) {
+                    chapters += ChapterLabelMigrationRow(
+                        id = cursor.getString(idIndex),
+                        label = cursor.getString(labelIndex),
+                        normalizedNumber = if (cursor.isNull(numberIndex)) {
+                            null
+                        } else {
+                            cursor.getString(numberIndex)
+                        },
+                        url = cursor.getString(urlIndex),
+                        normalizedDomain = cursor.getString(domainIndex),
+                    )
+                }
+            }
+            chapters.forEach { chapter ->
+                val demonicNumber = if (
+                    DemonicEvolutionChapterNumber.isSupportedHost(chapter.normalizedDomain)
+                ) {
+                    DemonicEvolutionChapterNumber.fromUrl(chapter.url)
+                } else {
+                    null
+                }
+                val normalizedNumber = demonicNumber ?: chapter.normalizedNumber
+                val normalizedLabel = demonicNumber?.let { number ->
+                    localizedMessage("Chapter $number", "Capítulo $number")
+                } ?: normalizeChapterLabel(chapter.label, normalizedNumber)
+                if (
+                    normalizedLabel != chapter.label ||
+                    normalizedNumber != chapter.normalizedNumber
+                ) {
+                    db.execSQL(
+                        "UPDATE `chapter` SET `label` = ?, `normalizedNumber` = ? WHERE `id` = ?",
+                        arrayOf(normalizedLabel, normalizedNumber, chapter.id),
+                    )
+                }
+            }
         }
     }

@@ -15,6 +15,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
+import com.sanzenkai.mangatracker.core.domain.model.normalizeChapterLabel
 import com.sanzenkai.mangatracker.core.localization.localizedMessage
 
 internal class RoomMangaBackupStore(
@@ -84,7 +85,16 @@ internal class RoomMangaBackupStore(
             snapshot.mangas.forEach { entry ->
                 val targetMangaId = checkNotNull(targetMangaIds[entry.manga.id])
                 entry.chapters.forEach { backupChapter ->
-                    val repairedChapter = backupChapter.correctDemonicEvolutionMetadata(entry.manga)
+                    val repairedChapter = backupChapter
+                        .correctDemonicEvolutionMetadata(entry.manga)
+                        .let { chapter ->
+                            chapter.copy(
+                                label = normalizeChapterLabel(
+                                    chapter.label,
+                                    chapter.normalizedNumber,
+                                ),
+                            )
+                        }
                     val existing = chapterDao.getBySourceKey(
                         mangaId = targetMangaId,
                         sourceChapterKey = repairedChapter.sourceChapterKey,
@@ -94,7 +104,10 @@ internal class RoomMangaBackupStore(
                     val persistedChapter = if (existing != null) {
                         chapterDao.updateMetadata(
                             chapterId = existing.id,
-                            label = repairedChapter.label,
+                            label = normalizeChapterLabel(
+                                repairedChapter.label,
+                                repairedChapter.normalizedNumber,
+                            ),
                             chapterKind = repairedChapter.chapterKind,
                             normalizedNumber = repairedChapter.normalizedNumber,
                             url = repairedChapter.url,

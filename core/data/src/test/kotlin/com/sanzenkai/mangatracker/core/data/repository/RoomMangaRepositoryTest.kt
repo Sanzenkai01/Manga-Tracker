@@ -10,6 +10,7 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_1_2
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_2_3
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_5_6
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
@@ -339,6 +340,70 @@ class RoomMangaRepositoryTest {
             occurredAtEpochMillis = 30L,
         )
         assertTrue(repository.observeRecentlyFoundChapters(15L).first().single().isRead)
+    }
+
+    @Test
+    fun discoveredChapterLabelsDropDecorationsAndTrailingSiteText() = runBlocking {
+        repository.registerManga(
+            manga = testManga,
+            initialChapters = listOf(
+                numberedChapter(
+                    sourceKey = "decorated-chapter",
+                    number = "152",
+                    url = "https://example.test/152",
+                ).copy(label = "Chapter 152🔥 - Read online"),
+            ),
+            detectedAtEpochMillis = 10L,
+            monitoringEnabled = false,
+        )
+
+        assertEquals(
+            "Chapter 152",
+            repository.observeChapters(testManga.id).first().single().label,
+        )
+    }
+
+    @Test
+    fun restoringLegacyBackupCleansChapterLabelWithoutChangingReadState() = runBlocking {
+        val manga = testManga.copy(
+            id = "backup-label-manga",
+            seriesUrl = "https://backup-label.example/series",
+            entryChapterUrl = "https://backup-label.example/chapter/152",
+            normalizedDomain = "backup-label.example",
+        )
+        repository.restoreBackup(
+            MangaBackupSnapshot(
+                exportedAtEpochMillis = 100L,
+                mangas = listOf(
+                    MangaBackupEntry(
+                        manga = manga,
+                        chapters = listOf(
+                            TrackedChapter(
+                                id = "backup-label-chapter",
+                                mangaId = manga.id,
+                                sourceChapterKey = "chapter-152",
+                                label = "Capítulo 152🔥",
+                                chapterKind = "NUMBERED",
+                                normalizedNumber = "152",
+                                url = manga.entryChapterUrl,
+                                publishedAtEpochMillis = null,
+                                firstDetectedAtEpochMillis = 10L,
+                                notificationPostedAtEpochMillis = null,
+                                isRead = true,
+                            ),
+                        ),
+                        readingHistory = emptyList(),
+                        monitoringSettings = null,
+                        checkAttempts = emptyList(),
+                    ),
+                ),
+                siteConfigurations = emptyList(),
+            ),
+        )
+
+        val imported = repository.observeChapters(manga.id).first().single()
+        assertEquals("Capítulo 152", imported.label)
+        assertTrue(imported.isRead)
     }
 
     @Test
@@ -973,7 +1038,7 @@ class RoomMangaRepositoryTest {
 
         assertEquals(1, refresh.newChapterIds.size)
         assertFalse(refresh.newChapterIds.contains(originalId))
-        assertEquals("Chapter 1 revised", refreshedOldChapter.label)
+        assertEquals("Chapter 1", refreshedOldChapter.label)
         assertEquals("https://example.test/1-new", refreshedOldChapter.url)
         assertEquals(5L, refreshedOldChapter.publishedAtEpochMillis)
         assertTrue(refreshedOldChapter.isRead)
@@ -1379,6 +1444,85 @@ class RoomMangaRepositoryTest {
         )
         assertNull(database.siteConfigurationDao().getByHost("missing.test"))
         assertNotNull(database.monitoringSettingsDao().getByMangaId("legacy-manga"))
+    }
+
+    @Test
+    fun chapterLabelMigrationPreservesReadStateAndHistory() = runBlocking {
+        repository.registerManga(
+            manga = testManga,
+            initialChapters = listOf(
+                numberedChapter("legacy-decorated", "152", "https://example.test/152"),
+            ),
+            detectedAtEpochMillis = 10L,
+            monitoringEnabled = false,
+        )
+        val chapter = repository.observeChapters(testManga.id).first().single()
+        repository.setChapterReadState(
+            chapterId = chapter.id,
+            action = ReadingAction.READ,
+            origin = ReadingActionOrigin.DETAIL_SCREEN,
+            occurredAtEpochMillis = 20L,
+        )
+        database.chapterDao().updateMetadata(
+            chapterId = chapter.id,
+            label = "Chapter 152🔥 - Read online",
+            chapterKind = "NUMBERED",
+            normalizedNumber = "152",
+            url = chapter.url,
+            publishedAtEpochMillis = null,
+        )
+        val historyBeforeMigration = repository.observeReadingHistory(chapter.id).first()
+
+        MIGRATION_5_6.migrate(database.openHelper.writableDatabase)
+
+        val migratedChapter = repository.observeChapters(testManga.id).first().single()
+        assertEquals("Chapter 152", migratedChapter.label)
+        assertTrue(migratedChapter.isRead)
+        assertEquals(historyBeforeMigration, repository.observeReadingHistory(chapter.id).first())
+    }
+
+    @Test
+    fun chapterLabelMigrationRepairsLegacyDemonicEvolutionNumberFromUrl() = runBlocking {
+        val manga = testManga.copy(
+            id = "demonic-evolution",
+            seriesUrl = "https://demonicrevolution.com/",
+            entryChapterUrl =
+                "https://demonicrevolution.com/manga/demonic-evolution-chapter-146/",
+            normalizedDomain = "demonicrevolution.com",
+        )
+        repository.registerManga(
+            manga = manga,
+            initialChapters = listOf(
+                DiscoveredChapter(
+                    sourceChapterKey = "demonicrevolution.com:146",
+                    label = "Chapter 14610 months ago",
+                    chapterKind = "NUMBERED",
+                    normalizedNumber = "14610",
+                    url = manga.entryChapterUrl,
+                    publishedAtEpochMillis = null,
+                ),
+            ),
+            detectedAtEpochMillis = 10L,
+            monitoringEnabled = false,
+        )
+        val chapter = repository.observeChapters(manga.id).first().single()
+        repository.setChapterReadState(
+            chapterId = chapter.id,
+            action = ReadingAction.READ,
+            origin = ReadingActionOrigin.DETAIL_SCREEN,
+            occurredAtEpochMillis = 20L,
+        )
+
+        MIGRATION_5_6.migrate(database.openHelper.writableDatabase)
+
+        val repaired = repository.observeChapters(manga.id).first().single()
+        assertEquals("146", repaired.normalizedNumber)
+        assertEquals(localizedMessage("Chapter 146", "Capítulo 146"), repaired.label)
+        assertTrue(repaired.isRead)
+        assertEquals(
+            listOf(ReadingAction.READ),
+            repository.observeReadingHistory(chapter.id).first().map { it.action },
+        )
     }
 
     @Test
@@ -1796,7 +1940,13 @@ class RoomMangaRepositoryTest {
             context,
             MangaTrackerDatabase::class.java,
             databaseName,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        ).addMigrations(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+        )
             .allowMainThreadQueries()
             .build()
 
