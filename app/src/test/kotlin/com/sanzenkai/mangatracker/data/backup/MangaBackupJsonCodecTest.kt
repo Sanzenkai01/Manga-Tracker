@@ -6,6 +6,7 @@ import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
@@ -40,6 +41,8 @@ class MangaBackupJsonCodecTest {
                         normalizedDomain = "example.test",
                         createdAtEpochMillis = 1L,
                         updatedAtEpochMillis = 2L,
+                        status = MangaStatus.PAUSED,
+                        isFavorite = true,
                     ),
                     chapters = listOf(
                         TrackedChapter(
@@ -184,6 +187,46 @@ class MangaBackupJsonCodecTest {
 
         assertEquals(LibraryLayout.LIST, snapshot.libraryLayout)
         assertEquals(MangaBackupSnapshot.CURRENT_FORMAT_VERSION, snapshot.formatVersion)
+    }
+
+    @Test
+    fun decodeVersionTwoDefaultsTrackingFieldsForExistingBackups() {
+        val backup = MangaBackupSnapshot(
+            exportedAtEpochMillis = 100L,
+            mangas = listOf(
+                MangaBackupEntry(
+                    manga = Manga(
+                        id = "manga-1",
+                        title = "A manga",
+                        originalCoverUrl = null,
+                        seriesUrl = "https://example.test/series",
+                        entryChapterUrl = "https://example.test/chapter/1",
+                        normalizedDomain = "example.test",
+                        createdAtEpochMillis = 1L,
+                        updatedAtEpochMillis = 2L,
+                    ),
+                    chapters = emptyList(),
+                    readingHistory = emptyList(),
+                    monitoringSettings = null,
+                    checkAttempts = emptyList(),
+                ),
+            ),
+            siteConfigurations = emptyList(),
+        )
+        val legacyJson = JSONObject(MangaBackupJsonCodec.encode(backup))
+            .put("formatVersion", 2)
+        legacyJson.getJSONArray("mangas")
+            .getJSONObject(0)
+            .getJSONObject("manga")
+            .apply {
+                remove("status")
+                remove("isFavorite")
+            }
+
+        val restored = MangaBackupJsonCodec.decode(legacyJson.toString()).mangas.single().manga
+
+        assertEquals(MangaStatus.READING, restored.status)
+        assertEquals(false, restored.isFavorite)
     }
 
     @Test

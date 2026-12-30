@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
@@ -69,6 +70,7 @@ import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.ui.labelResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +83,7 @@ fun LibraryScreen(
     onOpenNotificationSettings: () -> Unit,
     onLayoutChanged: (LibraryLayout) -> Unit,
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
+    onStatusFilterChanged: (LibraryStatusFilter) -> Unit = {},
     onSearchQueryChanged: (String) -> Unit,
     onSortOrderChanged: (LibrarySortOrder) -> Unit,
     onRefreshSummaryDismissed: () -> Unit,
@@ -96,6 +99,7 @@ fun LibraryScreen(
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var isStatusMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var isSearchExpanded by rememberSaveable {
         mutableStateOf(state.searchQuery.isNotEmpty())
@@ -420,6 +424,36 @@ fun LibraryScreen(
                                         )
                                     },
                                 )
+                            }
+                        }
+                        Box {
+                            IconButton(
+                                onClick = { isStatusMenuExpanded = true },
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.FilterList,
+                                    contentDescription = stringResource(
+                                        R.string.library_status_filter_accessibility,
+                                        stringResource(state.statusFilter.labelResource()),
+                                    ),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = isStatusMenuExpanded,
+                                onDismissRequest = { isStatusMenuExpanded = false },
+                            ) {
+                                LibraryStatusFilter.values().forEach { filter ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(filter.labelResource()))
+                                        },
+                                        onClick = {
+                                            isStatusMenuExpanded = false
+                                            onStatusFilterChanged(filter)
+                                        },
+                                    )
+                                }
                             }
                         }
                         Box {

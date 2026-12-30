@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.monitoring.MangaCheckCoordinator
 import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
@@ -205,6 +206,57 @@ class MangaDetailViewModel(
                     error = localizedMessage(
                         english = "The setting was saved, but automatic checks could not be updated.",
                         portugueseBrazilian = "A configuração foi salva, mas não foi possível atualizar as buscas automáticas.",
+                    ),
+                )
+            }
+        }
+    }
+
+    fun updateTrackingState(
+        status: MangaStatus,
+        isFavorite: Boolean,
+        stopMonitoring: Boolean,
+    ) {
+        viewModelScope.launch {
+            try {
+                val updated = mangaRepository.updateMangaTrackingState(
+                    mangaId = mangaId,
+                    status = status,
+                    isFavorite = isFavorite,
+                    stopMonitoring = stopMonitoring,
+                )
+                if (!updated) {
+                    operations.value = DetailOperationState(
+                        error = localizedMessage(
+                            english = "The manga could not be updated.",
+                            portugueseBrazilian = "Não foi possível atualizar o mangá.",
+                        ),
+                    )
+                    return@launch
+                }
+                if (stopMonitoring) {
+                    monitoringScheduler.cancelAutomaticMangaCheck(mangaId)
+                }
+                operations.value = DetailOperationState()
+            } catch (error: SQLiteException) {
+                operations.value = DetailOperationState(
+                    error = localizedMessage(
+                        english = "The manga status could not be saved.",
+                        portugueseBrazilian = "Não foi possível salvar o status do mangá.",
+                    ),
+                )
+            } catch (error: IllegalStateException) {
+                operations.value = DetailOperationState(
+                    error = localizedMessage(
+                        english = "The status was saved, but automatic checks could not be updated.",
+                        portugueseBrazilian = "O status foi salvo, mas não foi possível atualizar as buscas automáticas.",
+                    ),
+                )
+            } catch (error: IOException) {
+                operations.value = DetailOperationState(
+                    error = localizedMessage(
+                        english = "The status was saved, but automatic checks could not be updated.",
+                        portugueseBrazilian = "O status foi salvo, mas não foi possível atualizar as buscas automáticas.",
                     ),
                 )
             }

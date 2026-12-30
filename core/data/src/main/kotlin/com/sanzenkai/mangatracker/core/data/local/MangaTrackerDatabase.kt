@@ -30,7 +30,7 @@ import com.sanzenkai.mangatracker.core.data.local.entity.SiteConfigurationEntity
         CheckAttemptEntity::class,
         PendingChapterNotificationEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class MangaTrackerDatabase : RoomDatabase() {

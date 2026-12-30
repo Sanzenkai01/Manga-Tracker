@@ -20,6 +20,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.RecentlyFoundChapter
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
@@ -82,6 +83,8 @@ class RoomMangaRepository(
                         signalsByMangaId[row.id]?.isProblem(nowEpochMillis) == true,
                     latestSiteFailureErrorCode =
                         signalsByMangaId[row.id]?.latestSiteFailureErrorCode,
+                    status = MangaStatus.valueOf(row.status),
+                    isFavorite = row.isFavorite,
                 )
             }
         }
@@ -146,6 +149,7 @@ class RoomMangaRepository(
                     lastOutcome = null,
                 ),
             )
+
             val syncResult =
                 saveDiscoveredChaptersInternal(manga.id, initialChapters, detectedAtEpochMillis)
             MangaRegistrationResult.Added(
@@ -154,6 +158,36 @@ class RoomMangaRepository(
             )
         }
     }
+
+    override suspend fun updateMangaTrackingState(
+        mangaId: String,
+        status: MangaStatus,
+        isFavorite: Boolean,
+        stopMonitoring: Boolean,
+    ): Boolean =
+        database.withTransaction {
+            val updated = mangaDao.updateTrackingState(
+                mangaId = mangaId,
+                status = status.name,
+                isFavorite = isFavorite,
+                updatedAtEpochMillis = clock(),
+            ) > 0
+            if (!updated) return@withTransaction false
+            if (stopMonitoring) {
+                val current = monitoringSettingsDao.getByMangaId(mangaId)
+                monitoringSettingsDao.upsert(
+                    current?.copy(isEnabled = false)
+                        ?: MonitoringSettingsEntity(
+                            mangaId = mangaId,
+                            isEnabled = false,
+                            lastAttemptAtEpochMillis = null,
+                            lastSuccessAtEpochMillis = null,
+                            lastOutcome = null,
+                        ),
+                )
+            }
+            true
+        }
 
     override suspend fun replaceMangaSource(
         mangaId: String,

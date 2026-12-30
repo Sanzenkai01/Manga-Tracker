@@ -2,6 +2,7 @@ package com.sanzenkai.mangatracker.ui.library
 
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.ui.ReadingStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -80,6 +81,32 @@ class LibraryUiStateTest {
     }
 
     @Test
+    fun statusAndFavoriteFiltersCombineWithExistingReadFilter() {
+        val state = LibraryUiState(
+            mangas = listOf(
+                manga("paused-unread", unread = 1, status = MangaStatus.PAUSED),
+                manga("paused-read", unread = 0, status = MangaStatus.PAUSED),
+                manga("reading-unread", unread = 1, status = MangaStatus.READING),
+                manga("favorite", unread = 1, isFavorite = true),
+            ),
+            readFilter = LibraryReadFilter.UNREAD,
+            statusFilter = LibraryStatusFilter.PAUSED,
+        )
+
+        assertEquals(
+            listOf("paused-unread"),
+            state.visibleMangas.map(MangaSummary::id),
+        )
+        assertEquals(
+            listOf("favorite"),
+            state.copy(
+                readFilter = LibraryReadFilter.ALL,
+                statusFilter = LibraryStatusFilter.FAVORITES,
+            ).visibleMangas.map(MangaSummary::id),
+        )
+    }
+
+    @Test
     fun sortingSupportsRecentUpdatesUnreadCountsAndName() {
         val mangas = listOf(
             manga("zeta", unread = 3, title = "Zeta", latestAt = 10L),
@@ -132,6 +159,8 @@ class LibraryUiStateTest {
         latestChapter: String? = "Chapter 1",
         title: String = id,
         latestAt: Long? = null,
+        status: MangaStatus = MangaStatus.READING,
+        isFavorite: Boolean = false,
     ) = MangaSummary(
         id = id,
         title = title,
@@ -140,5 +169,7 @@ class LibraryUiStateTest {
         latestChapterAtEpochMillis = latestAt,
         unreadChapterCount = unread,
         newUnreadChapterCount = newUnread,
+        status = status,
+        isFavorite = isFavorite,
     )
 }

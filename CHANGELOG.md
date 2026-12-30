@@ -2,6 +2,17 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.5.0 — local, não publicada
+
+### Status e favoritos
+
+- Adicionados os status Lendo, Planejo ler, Pausado e Concluído, além do estado Favorito. A biblioteca filtra por status/favoritos e combina o filtro com busca, ordenação e filtros de leitura.
+- Nos detalhes, ao pausar ou concluir um mangá monitorado, o app pergunta se as buscas automáticas também devem parar.
+- Room migra de 4 para 5 sem apagar dados; registros existentes recebem status Lendo e favorito desativado.
+- Backup JSON v3 exporta status e favorito; backups v1/v2 importam com os mesmos valores padrão.
+- Passou: `.\gradlew.bat --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`.
+- Não publicado; controles visuais ainda precisam de conferência em dispositivo.
+
 ## 0.4.0 — 2026-12-29
 
 ### Modelos de parsing por domínio

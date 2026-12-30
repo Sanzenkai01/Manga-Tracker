@@ -3,6 +3,7 @@ package com.sanzenkai.mangatracker.ui.library
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.ui.ReadingStatus
 import java.text.Collator
 import java.text.Normalizer
@@ -12,6 +13,15 @@ enum class LibraryReadFilter {
     ALL,
     READ,
     UNREAD,
+}
+
+enum class LibraryStatusFilter {
+    ALL,
+    READING,
+    PLAN_TO_READ,
+    PAUSED,
+    COMPLETED,
+    FAVORITES,
 }
 
 internal fun MangaSummary.readingStatus(): ReadingStatus? =
@@ -27,6 +37,7 @@ data class LibraryUiState(
     val mangas: List<MangaSummary> = emptyList(),
     val layout: LibraryLayout = LibraryLayout.LIST,
     val readFilter: LibraryReadFilter = LibraryReadFilter.ALL,
+    val statusFilter: LibraryStatusFilter = LibraryStatusFilter.ALL,
     val searchQuery: String = "",
     val sortOrder: LibrarySortOrder = LibrarySortOrder.TITLE,
     val isRefreshing: Boolean = false,
@@ -53,7 +64,15 @@ data class LibraryUiState(
                         manga.latestChapterLabel != null && manga.unreadChapterCount == 0
                     LibraryReadFilter.UNREAD -> manga.unreadChapterCount > 0
                 }
-                matchesReadFilter &&
+                val matchesStatusFilter = when (statusFilter) {
+                    LibraryStatusFilter.ALL -> true
+                    LibraryStatusFilter.READING -> manga.status == MangaStatus.READING
+                    LibraryStatusFilter.PLAN_TO_READ -> manga.status == MangaStatus.PLAN_TO_READ
+                    LibraryStatusFilter.PAUSED -> manga.status == MangaStatus.PAUSED
+                    LibraryStatusFilter.COMPLETED -> manga.status == MangaStatus.COMPLETED
+                    LibraryStatusFilter.FAVORITES -> manga.isFavorite
+                }
+                matchesReadFilter && matchesStatusFilter &&
                     (normalizedQuery.isEmpty() ||
                         normalizeMangaSearchText(manga.title).contains(normalizedQuery))
             }

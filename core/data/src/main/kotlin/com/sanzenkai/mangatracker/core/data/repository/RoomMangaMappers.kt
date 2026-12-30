@@ -8,6 +8,7 @@ import com.sanzenkai.mangatracker.core.data.local.entity.SiteConfigurationEntity
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
 import com.sanzenkai.mangatracker.core.domain.model.Manga
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.SiteConfiguration
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
@@ -23,6 +24,8 @@ internal fun Manga.toEntity() =
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
         customCoverUri = customCoverUri,
+        status = status.name,
+        isFavorite = isFavorite,
     )
 
 internal fun MangaEntity.toDomain() =
@@ -36,6 +39,8 @@ internal fun MangaEntity.toDomain() =
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
         customCoverUri = customCoverUri,
+        status = MangaStatus.valueOf(status),
+        isFavorite = isFavorite,
     )
 
 internal fun DiscoveredChapter.toEntity(

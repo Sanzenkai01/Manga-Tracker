@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.core.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -18,4 +19,8 @@ data class MangaEntity(
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
     val customCoverUri: String? = null,
+    @ColumnInfo(defaultValue = "'READING'")
+    val status: String = "READING",
+    @ColumnInfo(defaultValue = "0")
+    val isFavorite: Boolean = false,
 )

@@ -103,6 +103,17 @@
     <string name="manga_details_unavailable">Os detalhes do mangá não estão disponíveis.</string>
     <string name="manga_change_cover">Alterar capa</string>
     <string name="manga_change_site">Trocar site</string>
+    <string name="manga_status_reading">Lendo</string>
+    <string name="manga_status_plan_to_read">Planejo ler</string>
+    <string name="manga_status_paused">Pausado</string>
+    <string name="manga_status_completed">Concluído</string>
+    <string name="manga_status_title">Status de leitura</string>
+    <string name="manga_favorite_add">Adicionar aos favoritos</string>
+    <string name="manga_favorite_remove">Remover dos favoritos</string>
+    <string name="manga_stop_checks_confirmation_title">Parar as buscas automáticas?</string>
+    <string name="manga_stop_checks_confirmation_message">O status deste mangá será %1$s. Também deseja parar as buscas automáticas?</string>
+    <string name="manga_stop_checks_action">Parar buscas</string>
+    <string name="manga_keep_checks_action">Manter buscas</string>
     <string name="novelties_title">Novidades</string>
     <string name="novelties_today">Hoje</string>
     <string name="novelties_yesterday">Ontem</string>
@@ -181,6 +192,9 @@
     <string name="library_filter_unread">Não lidos</string>
     <string name="library_filter_empty_read">Nenhum mangá lido ainda.</string>
     <string name="library_filter_empty_unread">Nenhum mangá com capítulos não lidos.</string>
+    <string name="library_status_filter_all">Todos os status</string>
+    <string name="library_status_filter_favorites">Favoritos</string>
+    <string name="library_status_filter_accessibility">Filtrar por status: %1$s</string>
     <string name="library_search_label">Buscar por título</string>
     <string name="library_search_clear">Limpar busca</string>
     <string name="library_search_no_results">Nenhum mangá corresponde à busca.</string>

@@ -8,6 +8,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
@@ -33,6 +34,13 @@ interface MangaRepository {
     suspend fun saveManga(manga: Manga)
 
     suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean
+
+    suspend fun updateMangaTrackingState(
+        mangaId: String,
+        status: MangaStatus,
+        isFavorite: Boolean,
+        stopMonitoring: Boolean,
+    ): Boolean
 
     suspend fun fillMissingMangaMetadata(
         mangaId: String,

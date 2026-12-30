@@ -287,6 +287,13 @@ class LibraryViewModelTest {
 
         override suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean = true
 
+        override suspend fun updateMangaTrackingState(
+            mangaId: String,
+            status: com.sanzenkai.mangatracker.core.domain.model.MangaStatus,
+            isFavorite: Boolean,
+            stopMonitoring: Boolean,
+        ): Boolean = false
+
         override suspend fun fillMissingMangaMetadata(
             mangaId: String,
             metadata: MangaMetadataUpdate,

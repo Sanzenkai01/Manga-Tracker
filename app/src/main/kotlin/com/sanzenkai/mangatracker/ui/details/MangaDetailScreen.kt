@@ -24,7 +24,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +46,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,10 +68,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.Manga
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_OUTCOME_INCOMPLETE_LIST
 import com.sanzenkai.mangatracker.ui.components.MangaCoverImage
+import com.sanzenkai.mangatracker.ui.labelResource
 import com.sanzenkai.mangatracker.ui.readingStatusAt
 import java.time.Instant
 import java.time.ZoneId
@@ -94,9 +101,11 @@ fun MangaDetailScreen(
     onOpenChapter: (String) -> Unit,
     onChangeCover: () -> Unit,
     onChangeSite: (String) -> Unit = {},
+    onTrackingStateChanged: (MangaStatus, Boolean, Boolean) -> Unit = { _, _, _ -> },
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var isActionsMenuExpanded by remember { mutableStateOf(false) }
+    var pendingStatusConfirmation by remember { mutableStateOf<MangaStatus?>(null) }
     val readThroughCount = state.undoReadChapterIds.size
     val readThroughMessage = pluralStringResource(
         R.plurals.chapters_marked_read_through,
@@ -116,6 +125,43 @@ fun MangaDetailScreen(
             onUndoReadThrough()
         } else {
             onDismissReadThroughUndo()
+        }
+    }
+    val currentManga = state.manga
+    pendingStatusConfirmation?.let { status ->
+        currentManga?.let { manga ->
+            AlertDialog(
+                onDismissRequest = { pendingStatusConfirmation = null },
+                title = { Text(stringResource(R.string.manga_stop_checks_confirmation_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.manga_stop_checks_confirmation_message,
+                            stringResource(status.labelResource()),
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingStatusConfirmation = null
+                            onTrackingStateChanged(status, manga.isFavorite, true)
+                        },
+                    ) {
+                        Text(stringResource(R.string.manga_stop_checks_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            pendingStatusConfirmation = null
+                            onTrackingStateChanged(status, manga.isFavorite, false)
+                        },
+                    ) {
+                        Text(stringResource(R.string.manga_keep_checks_action))
+                    }
+                },
+            )
         }
     }
     Scaffold(
@@ -203,6 +249,24 @@ fun MangaDetailScreen(
                 onChapterReadChanged = onChapterReadChanged,
                 onMarkReadThrough = onMarkReadThrough,
                 onOpenChapter = onOpenChapter,
+                onStatusChanged = { status ->
+                    currentManga?.let { manga ->
+                        if (
+                            status != manga.status &&
+                            status in setOf(MangaStatus.PAUSED, MangaStatus.COMPLETED) &&
+                            state.monitoringSettings?.isEnabled == true
+                        ) {
+                            pendingStatusConfirmation = status
+                        } else {
+                            onTrackingStateChanged(status, manga.isFavorite, false)
+                        }
+                    }
+                },
+                onFavoriteChanged = { isFavorite ->
+                    state.manga?.let { manga ->
+                        onTrackingStateChanged(manga.status, isFavorite, false)
+                    }
+                },
             )
         }
     }
@@ -219,6 +283,8 @@ private fun MangaDetailsContent(
     onChapterReadChanged: (String, Boolean) -> Unit,
     onMarkReadThrough: (String) -> Unit,
     onOpenChapter: (String) -> Unit,
+    onStatusChanged: (MangaStatus) -> Unit,
+    onFavoriteChanged: (Boolean) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -229,6 +295,13 @@ private fun MangaDetailsContent(
     ) {
         item {
             MangaDetailsHeader(manga, chapters, monitoringSettings)
+        }
+        item {
+            TrackingStatusControls(
+                manga = manga,
+                onStatusChanged = onStatusChanged,
+                onFavoriteChanged = onFavoriteChanged,
+            )
         }
         oldestUnreadChapter(chapters)?.let { chapter ->
             item {
@@ -327,6 +400,74 @@ private fun MangaDetailsContent(
                     onOpen = { onOpenChapter(chapter.url) },
                     onReadChanged = { onChapterReadChanged(chapter.id, it) },
                     onMarkReadThrough = { onMarkReadThrough(chapter.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackingStatusControls(
+    manga: Manga,
+    onStatusChanged: (MangaStatus) -> Unit,
+    onFavoriteChanged: (Boolean) -> Unit,
+) {
+    var isStatusMenuExpanded by remember(manga.id) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.manga_status_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                FilterChip(
+                    selected = true,
+                    onClick = { isStatusMenuExpanded = true },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    label = { Text(stringResource(manga.status.labelResource())) },
+                )
+                DropdownMenu(
+                    expanded = isStatusMenuExpanded,
+                    onDismissRequest = { isStatusMenuExpanded = false },
+                ) {
+                    MangaStatus.values().forEach { status ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(status.labelResource())) },
+                            onClick = {
+                                isStatusMenuExpanded = false
+                                onStatusChanged(status)
+                            },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = { onFavoriteChanged(!manga.isFavorite) },
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    imageVector = if (manga.isFavorite) {
+                        Icons.Filled.Star
+                    } else {
+                        Icons.Outlined.StarBorder
+                    },
+                    contentDescription = stringResource(
+                        if (manga.isFavorite) {
+                            R.string.manga_favorite_remove
+                        } else {
+                            R.string.manga_favorite_add
+                        },
+                    ),
+                    tint = if (manga.isFavorite) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
         }

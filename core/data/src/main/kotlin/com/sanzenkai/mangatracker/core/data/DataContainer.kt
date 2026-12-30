@@ -6,6 +6,7 @@ import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_1_2
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_2_3
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
 import com.sanzenkai.mangatracker.core.data.network.SafeHtmlFetcher
 import com.sanzenkai.mangatracker.core.data.network.SafeJsonFetcher
 import com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepository
@@ -28,7 +29,7 @@ class DataContainer(context: Context) {
         context.applicationContext,
         MangaTrackerDatabase::class.java,
         DATABASE_NAME,
-    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
         .build()
 
     val mangaRepository: MangaRepository = RoomMangaRepository(database)

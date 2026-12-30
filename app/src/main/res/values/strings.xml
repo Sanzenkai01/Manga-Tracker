@@ -103,6 +103,17 @@
     <string name="manga_details_unavailable">Manga details are unavailable.</string>
     <string name="manga_change_cover">Change cover</string>
     <string name="manga_change_site">Change site</string>
+    <string name="manga_status_reading">Reading</string>
+    <string name="manga_status_plan_to_read">Plan to read</string>
+    <string name="manga_status_paused">Paused</string>
+    <string name="manga_status_completed">Completed</string>
+    <string name="manga_status_title">Tracking status</string>
+    <string name="manga_favorite_add">Add to favorites</string>
+    <string name="manga_favorite_remove">Remove from favorites</string>
+    <string name="manga_stop_checks_confirmation_title">Stop automatic checks?</string>
+    <string name="manga_stop_checks_confirmation_message">You are changing this manga to %1$s. Should automatic checks stop too?</string>
+    <string name="manga_stop_checks_action">Stop checks</string>
+    <string name="manga_keep_checks_action">Keep checks</string>
     <string name="novelties_title">Novelties</string>
     <string name="novelties_today">Today</string>
     <string name="novelties_yesterday">Yesterday</string>
@@ -178,6 +189,9 @@
     <string name="library_filter_unread">Unread</string>
     <string name="library_filter_empty_read">No fully read manga yet.</string>
     <string name="library_filter_empty_unread">No manga with unread chapters.</string>
+    <string name="library_status_filter_all">All statuses</string>
+    <string name="library_status_filter_favorites">Favorites</string>
+    <string name="library_status_filter_accessibility">Filter by status: %1$s</string>
     <string name="library_search_label">Search titles</string>
     <string name="library_search_clear">Clear search</string>
     <string name="library_search_no_results">No manga match this search.</string>

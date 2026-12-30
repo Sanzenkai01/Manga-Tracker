@@ -9,6 +9,7 @@ import androidx.room.Room
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_1_2
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_2_3
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
@@ -21,6 +22,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
@@ -1351,8 +1353,11 @@ class RoomMangaRepositoryTest {
         val migratedChapter =
             repositoryAfterMigration().observeChapters("legacy-manga").first().single()
 
-        assertEquals("Legacy manga", database.mangaDao().getById("legacy-manga")?.title)
-        assertNull(database.mangaDao().getById("legacy-manga")?.customCoverUri)
+        val migratedManga = database.mangaDao().getById("legacy-manga")
+        assertEquals("Legacy manga", migratedManga?.title)
+        assertNull(migratedManga?.customCoverUri)
+        assertEquals("READING", migratedManga?.status)
+        assertEquals(false, migratedManga?.isFavorite)
         assertEquals("""{"chapter":"a.chapter"}""", migratedConfiguration?.configJson)
         assertTrue(migratedSettings?.isEnabled == true)
         assertTrue(migratedReadState?.isRead == true)
@@ -1391,6 +1396,47 @@ class RoomMangaRepositoryTest {
         assertEquals("content://images/custom-cover", summary.customCoverUri)
         assertEquals("content://images/custom-cover", summary.coverImageUri)
         assertFalse(repository.setCustomCoverUri("missing-manga", "content://images/other"))
+    }
+
+    @Test
+    fun updatingMangaStatusAndFavoriteCanStopMonitoringWithoutDroppingItsHistory() = runBlocking {
+        repository.saveManga(testManga)
+        repository.saveMonitoringSettings(
+            MonitoringSettings(
+                mangaId = testManga.id,
+                isEnabled = true,
+                lastAttemptAtEpochMillis = 80L,
+                lastSuccessAtEpochMillis = 70L,
+                lastOutcome = "SUCCESS",
+            ),
+        )
+
+        assertTrue(
+            repository.updateMangaTrackingState(
+                mangaId = testManga.id,
+                status = MangaStatus.PAUSED,
+                isFavorite = true,
+                stopMonitoring = false,
+            ),
+        )
+        assertTrue(repository.observeMonitoringSettings(testManga.id).first()?.isEnabled == true)
+
+        assertTrue(
+            repository.updateMangaTrackingState(
+                mangaId = testManga.id,
+                status = MangaStatus.COMPLETED,
+                isFavorite = true,
+                stopMonitoring = true,
+            ),
+        )
+
+        val manga = repository.observeManga(testManga.id).first()
+        val settings = repository.observeMonitoringSettings(testManga.id).first()
+        assertEquals(MangaStatus.COMPLETED, manga?.status)
+        assertTrue(manga?.isFavorite == true)
+        assertFalse(settings?.isEnabled == true)
+        assertEquals(80L, settings?.lastAttemptAtEpochMillis)
+        assertEquals(70L, settings?.lastSuccessAtEpochMillis)
     }
 
     @Test
@@ -1600,7 +1646,7 @@ class RoomMangaRepositoryTest {
             context,
             MangaTrackerDatabase::class.java,
             databaseName,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
 

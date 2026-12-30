@@ -14,4 +14,6 @@ data class MangaLibraryRow(
     val lastSuccessAtEpochMillis: Long?,
     val lastOutcome: String?,
     val customCoverUri: String?,
+    val status: String,
+    val isFavorite: Boolean,
 )

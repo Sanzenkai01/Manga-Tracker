@@ -4,6 +4,7 @@ import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttemptRetention
 import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.Manga
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupEntry
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
@@ -115,6 +116,16 @@ object MangaBackupJsonCodec {
             },
             createdAtEpochMillis = requiredLong("createdAtEpochMillis"),
             updatedAtEpochMillis = requiredLong("updatedAtEpochMillis"),
+            status = if (has("status") && !isNull("status")) {
+                MangaStatus.valueOf(requiredString("status"))
+            } else {
+                MangaStatus.READING
+            },
+            isFavorite = if (has("isFavorite") && !isNull("isFavorite")) {
+                requiredBoolean("isFavorite")
+            } else {
+                false
+            },
         )
 
     private fun JSONObject.toChapter() =
@@ -274,7 +285,9 @@ object MangaBackupJsonCodec {
                     .put("entryChapterUrl", manga.entryChapterUrl)
                     .put("normalizedDomain", manga.normalizedDomain)
                     .put("createdAtEpochMillis", manga.createdAtEpochMillis)
-                    .put("updatedAtEpochMillis", manga.updatedAtEpochMillis),
+                    .put("updatedAtEpochMillis", manga.updatedAtEpochMillis)
+                    .put("status", manga.status.name)
+                    .put("isFavorite", manga.isFavorite),
             )
             .put(
                 "chapters",

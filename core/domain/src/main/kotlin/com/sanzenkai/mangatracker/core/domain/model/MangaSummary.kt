@@ -16,6 +16,8 @@ data class MangaSummary(
     val customCoverUri: String? = null,
     val siteConfigurationUrl: String? = null,
     val latestSiteFailureErrorCode: String? = null,
+    val status: MangaStatus = MangaStatus.READING,
+    val isFavorite: Boolean = false,
 ) {
     val coverImageUri: String? get() = customCoverUri ?: originalCoverUrl
 }

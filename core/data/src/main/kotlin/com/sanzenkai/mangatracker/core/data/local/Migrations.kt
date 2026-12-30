@@ -40,3 +40,15 @@ val MIGRATION_3_4 =
             db.execSQL("ALTER TABLE `manga` ADD COLUMN `customCoverUri` TEXT")
         }
     }
+
+val MIGRATION_4_5 =
+    object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `manga` ADD COLUMN `status` TEXT NOT NULL DEFAULT 'READING'",
+            )
+            db.execSQL(
+                "ALTER TABLE `manga` ADD COLUMN `isFavorite` INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }

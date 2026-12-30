@@ -165,6 +165,7 @@ fun MangaTrackerNavigation(
                 onOpenNotificationSettings = ::openNotificationSettings,
                 onLayoutChanged = viewModel::setLayout,
                 onReadFilterChanged = viewModel::setReadFilter,
+                onStatusFilterChanged = viewModel::setStatusFilter,
                 onSearchQueryChanged = viewModel::setSearchQuery,
                 onSortOrderChanged = viewModel::setSortOrder,
                 onRefreshSummaryDismissed = viewModel::dismissRefreshSummary,
@@ -309,6 +310,7 @@ fun MangaTrackerNavigation(
                         viewModel.reportOpenFailure()
                     }
                 },
+                onTrackingStateChanged = viewModel::updateTrackingState,
             )
         }
         composable(SITE_DISCOVERY_ROUTE) {

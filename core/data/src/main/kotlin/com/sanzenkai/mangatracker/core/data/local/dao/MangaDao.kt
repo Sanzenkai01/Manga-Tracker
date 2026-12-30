@@ -19,6 +19,8 @@ interface MangaDao {
             manga.originalCoverUrl AS originalCoverUrl,
             COALESCE(manga.seriesUrl, manga.entryChapterUrl) AS siteConfigurationUrl,
             manga.customCoverUri AS customCoverUri,
+            manga.status AS status,
+            manga.isFavorite AS isFavorite,
             (
                 SELECT chapter.label
                 FROM chapter
@@ -113,6 +115,22 @@ interface MangaDao {
         normalizedDomain: String,
         seriesUrl: String,
         entryChapterUrl: String,
+        updatedAtEpochMillis: Long,
+    ): Int
+
+    @Query(
+        """
+        UPDATE manga
+        SET status = :status,
+            isFavorite = :isFavorite,
+            updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE id = :mangaId
+        """,
+    )
+    suspend fun updateTrackingState(
+        mangaId: String,
+        status: String,
+        isFavorite: Boolean,
         updatedAtEpochMillis: Long,
     ): Int
 

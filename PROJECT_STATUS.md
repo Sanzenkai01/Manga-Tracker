@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão no código: `0.4.0` (`versionCode` 18), publicada como `v0.4.0`.
+- Versão local no código: `0.5.0` (`versionCode` 19); a última versão publicada continua sendo `v0.4.0`.
 - Última release publicada: `v0.4.0`, assinada e verificada pelo workflow do GitHub Actions.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
@@ -24,6 +24,8 @@
 - Em falhas de descoberta, “Copiar diagnóstico” copia a origem do site e o motivo, omitindo caminho, query, fragmento, credenciais e dados identificáveis comuns.
 - As buscas automáticas respeitam o intervalo salvo, limites de repetição e decisões do Android; WorkManager não garante execução em horário exato. Falhas de rede e parsing não limpam capítulos.
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
+- A biblioteca pode filtrar por status (Lendo, Planejo ler, Pausado e Concluído) ou Favoritos. Os detalhes permitem alterar status/favorito e perguntam se devem parar as buscas ao pausar ou concluir um mangá monitorado.
+- Status e favoritos são persistidos em Room por migração não destrutiva 4→5 e incluídos no backup JSON v3; backups v1/v2 recebem valores padrão ao importar.
 
 ## Validação desta sequência
 
@@ -49,4 +51,5 @@
 - Wi-Fi não tarifado e horário silencioso: passaram `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`, incluindo testes de adiamento e entrega de notificações de capítulos e alertas de site.
 - Backup automático: passaram os testes direcionados de persistência DataStore, retenção de três arquivos, agendamento semanal e estado de Configurações.
 - Conferência manual em dispositivo/emulador ainda pendente, inclusive as ações de configurar site e tentar novamente.
+- Para status/favoritos: passaram `.\gradlew.bat --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`; a migração legada, filtros combinados e compatibilidade de backup v2 foram exercitados. O fluxo visual ainda precisa ser conferido no celular.
 - Histórico de versões, alterações e releases: [CHANGELOG.md](./CHANGELOG.md).

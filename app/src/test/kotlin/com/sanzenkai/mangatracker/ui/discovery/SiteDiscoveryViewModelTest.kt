@@ -868,6 +868,13 @@ class SiteDiscoveryViewModelTest {
         override suspend fun setCustomCoverUri(mangaId: String, uri: String?): Boolean =
             error("Not used in this test")
 
+        override suspend fun updateMangaTrackingState(
+            mangaId: String,
+            status: com.sanzenkai.mangatracker.core.domain.model.MangaStatus,
+            isFavorite: Boolean,
+            stopMonitoring: Boolean,
+        ): Boolean = error("Not used in this test")
+
         override suspend fun fillMissingMangaMetadata(
             mangaId: String,
             metadata: MangaMetadataUpdate,
