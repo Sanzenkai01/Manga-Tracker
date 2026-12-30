@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.Manga
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import org.junit.Assert.assertEquals
@@ -108,6 +109,36 @@ class MangaDetailScreenVisualTest {
                 localizeChapterLabel(readChapter.label),
             ),
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun choosingPausedStatusDoesNotAskToStopAutomaticChecks() {
+        var changedStatus: MangaStatus? = null
+        composeRule.setContent {
+            MaterialTheme {
+                MangaDetailScreen(
+                    state = detailState(chapters = emptyList()),
+                    onBack = {},
+                    onRefresh = {},
+                    onMonitoringChanged = {},
+                    onChapterReadChanged = { _, _ -> },
+                    onMarkReadThrough = {},
+                    onUndoReadThrough = {},
+                    onDismissReadThroughUndo = {},
+                    onOpenChapter = {},
+                    onChangeCover = {},
+                    onTrackingStateChanged = { status, _ -> changedStatus = status },
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.manga_status_reading))
+            .performClick()
+        composeRule.onNodeWithText(context.getString(R.string.manga_status_paused))
+            .performClick()
+
+        assertEquals(MangaStatus.PAUSED, changedStatus)
     }
 
     @Test
@@ -286,6 +317,7 @@ class MangaDetailScreenVisualTest {
             normalizedDomain = "example.test",
             createdAtEpochMillis = 0L,
             updatedAtEpochMillis = 0L,
+            status = MangaStatus.READING,
         ),
         chapters = chapters,
         monitoringSettings = MonitoringSettings(

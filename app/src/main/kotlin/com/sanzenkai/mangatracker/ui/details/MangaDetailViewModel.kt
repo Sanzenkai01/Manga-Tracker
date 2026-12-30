@@ -215,7 +215,6 @@ class MangaDetailViewModel(
     fun updateTrackingState(
         status: MangaStatus,
         isFavorite: Boolean,
-        stopMonitoring: Boolean,
     ) {
         viewModelScope.launch {
             try {
@@ -223,7 +222,6 @@ class MangaDetailViewModel(
                     mangaId = mangaId,
                     status = status,
                     isFavorite = isFavorite,
-                    stopMonitoring = stopMonitoring,
                 )
                 if (!updated) {
                     operations.value = DetailOperationState(
@@ -233,9 +231,6 @@ class MangaDetailViewModel(
                         ),
                     )
                     return@launch
-                }
-                if (stopMonitoring) {
-                    monitoringScheduler.cancelAutomaticMangaCheck(mangaId)
                 }
                 operations.value = DetailOperationState()
             } catch (error: SQLiteException) {

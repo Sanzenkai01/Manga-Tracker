@@ -110,11 +110,10 @@ fun MangaDetailScreen(
         true
     },
     onOpenChapterExternally: (String) -> Boolean = onOpenChapterSucceeded,
-    onTrackingStateChanged: (MangaStatus, Boolean, Boolean) -> Unit = { _, _, _ -> },
+    onTrackingStateChanged: (MangaStatus, Boolean) -> Unit = { _, _ -> },
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var isActionsMenuExpanded by remember { mutableStateOf(false) }
-    var pendingStatusConfirmation by remember { mutableStateOf<MangaStatus?>(null) }
     val pendingReadChapterIdState = remember { mutableStateOf<String?>(null) }
     var isReadConfirmationVisible by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -199,42 +198,6 @@ fun MangaDetailScreen(
                 }
             },
         )
-    }
-    pendingStatusConfirmation?.let { status ->
-        currentManga?.let { manga ->
-            AlertDialog(
-                onDismissRequest = { pendingStatusConfirmation = null },
-                title = { Text(stringResource(R.string.manga_stop_checks_confirmation_title)) },
-                text = {
-                    Text(
-                        stringResource(
-                            R.string.manga_stop_checks_confirmation_message,
-                            stringResource(status.labelResource()),
-                        ),
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            pendingStatusConfirmation = null
-                            onTrackingStateChanged(status, manga.isFavorite, true)
-                        },
-                    ) {
-                        Text(stringResource(R.string.manga_stop_checks_action))
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            pendingStatusConfirmation = null
-                            onTrackingStateChanged(status, manga.isFavorite, false)
-                        },
-                    ) {
-                        Text(stringResource(R.string.manga_keep_checks_action))
-                    }
-                },
-            )
-        }
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -333,20 +296,12 @@ fun MangaDetailScreen(
                 },
                 onStatusChanged = { status ->
                     currentManga?.let { manga ->
-                        if (
-                            status != manga.status &&
-                            status in setOf(MangaStatus.PAUSED, MangaStatus.COMPLETED) &&
-                            state.monitoringSettings?.isEnabled == true
-                        ) {
-                            pendingStatusConfirmation = status
-                        } else {
-                            onTrackingStateChanged(status, manga.isFavorite, false)
-                        }
+                        onTrackingStateChanged(status, manga.isFavorite)
                     }
                 },
                 onFavoriteChanged = { isFavorite ->
                     state.manga?.let { manga ->
-                        onTrackingStateChanged(manga.status, isFavorite, false)
+                        onTrackingStateChanged(manga.status, isFavorite)
                     }
                 },
             )

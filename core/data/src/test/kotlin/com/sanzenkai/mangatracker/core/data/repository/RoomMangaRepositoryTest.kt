@@ -1399,7 +1399,7 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
-    fun updatingMangaStatusAndFavoriteCanStopMonitoringWithoutDroppingItsHistory() = runBlocking {
+    fun updatingMangaStatusAndFavoriteLeavesMonitoringAndItsHistoryUntouched() = runBlocking {
         repository.saveManga(testManga)
         repository.saveMonitoringSettings(
             MonitoringSettings(
@@ -1416,7 +1416,6 @@ class RoomMangaRepositoryTest {
                 mangaId = testManga.id,
                 status = MangaStatus.PAUSED,
                 isFavorite = true,
-                stopMonitoring = false,
             ),
         )
         assertTrue(repository.observeMonitoringSettings(testManga.id).first()?.isEnabled == true)
@@ -1426,7 +1425,6 @@ class RoomMangaRepositoryTest {
                 mangaId = testManga.id,
                 status = MangaStatus.COMPLETED,
                 isFavorite = true,
-                stopMonitoring = true,
             ),
         )
 
@@ -1434,9 +1432,65 @@ class RoomMangaRepositoryTest {
         val settings = repository.observeMonitoringSettings(testManga.id).first()
         assertEquals(MangaStatus.COMPLETED, manga?.status)
         assertTrue(manga?.isFavorite == true)
-        assertFalse(settings?.isEnabled == true)
+        assertTrue(settings?.isEnabled == true)
         assertEquals(80L, settings?.lastAttemptAtEpochMillis)
         assertEquals(70L, settings?.lastSuccessAtEpochMillis)
+    }
+
+    @Test
+    fun pausedAndCompletedMonitoringReactivationPreservesHistoryAndIsIdempotent() = runBlocking {
+        val completedManga = testManga.copy(
+            id = "manga-completed",
+            title = "Completed Manga",
+            normalizedDomain = "completed.example",
+            seriesUrl = "https://completed.example/series",
+            entryChapterUrl = "https://completed.example/chapter/1",
+        )
+        val readingManga = testManga.copy(
+            id = "manga-reading",
+            title = "Reading Manga",
+            normalizedDomain = "reading.example",
+            seriesUrl = "https://reading.example/series",
+            entryChapterUrl = "https://reading.example/chapter/1",
+        )
+        repository.saveManga(testManga)
+        repository.saveManga(completedManga)
+        repository.saveManga(readingManga)
+        repository.updateMangaTrackingState(testManga.id, MangaStatus.PAUSED, false)
+        repository.updateMangaTrackingState(completedManga.id, MangaStatus.COMPLETED, false)
+        repository.saveMonitoringSettings(
+            MonitoringSettings(
+                mangaId = testManga.id,
+                isEnabled = false,
+                lastAttemptAtEpochMillis = 80L,
+                lastSuccessAtEpochMillis = 70L,
+                lastOutcome = "FAILURE",
+            ),
+        )
+        repository.saveMonitoringSettings(
+            MonitoringSettings(
+                mangaId = readingManga.id,
+                isEnabled = false,
+                lastAttemptAtEpochMillis = 60L,
+                lastSuccessAtEpochMillis = 50L,
+                lastOutcome = "SUCCESS",
+            ),
+        )
+
+        val result = repository.reactivateMonitoringForPausedOrCompleted()
+        val secondResult = repository.reactivateMonitoringForPausedOrCompleted()
+
+        assertEquals(setOf(testManga.id, completedManga.id), result.mangaIdsToSchedule)
+        assertEquals(2, result.reactivatedCount)
+        assertEquals(0, secondResult.reactivatedCount)
+        assertTrue(repository.observeMonitoringSettings(testManga.id).first()?.isEnabled == true)
+        assertEquals(
+            80L,
+            repository.observeMonitoringSettings(testManga.id).first()
+                ?.lastAttemptAtEpochMillis,
+        )
+        assertTrue(repository.observeMonitoringSettings(completedManga.id).first()?.isEnabled == true)
+        assertFalse(repository.observeMonitoringSettings(readingManga.id).first()?.isEnabled == true)
     }
 
     @Test

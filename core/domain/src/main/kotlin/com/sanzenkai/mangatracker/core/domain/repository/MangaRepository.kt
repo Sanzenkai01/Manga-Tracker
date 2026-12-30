@@ -11,6 +11,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
+import com.sanzenkai.mangatracker.core.domain.model.MonitoringStatusReactivationResult
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
@@ -39,7 +40,6 @@ interface MangaRepository {
         mangaId: String,
         status: MangaStatus,
         isFavorite: Boolean,
-        stopMonitoring: Boolean,
     ): Boolean
 
     suspend fun updateMangaTrackingStates(
@@ -47,6 +47,9 @@ interface MangaRepository {
         status: MangaStatus? = null,
         isFavorite: Boolean? = null,
     ): Int
+
+    suspend fun reactivateMonitoringForPausedOrCompleted():
+        MonitoringStatusReactivationResult
 
     suspend fun fillMissingMangaMetadata(
         mangaId: String,

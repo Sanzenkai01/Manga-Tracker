@@ -119,6 +119,15 @@ class DataStoreLibraryPreferencesRepository(
         }
     }
 
+    override suspend fun hasCompletedPausedOrCompletedMonitoringReactivation(): Boolean =
+        dataStore.data.first()[PAUSED_COMPLETED_MONITORING_REACTIVATION_KEY] ?: false
+
+    override suspend fun markPausedOrCompletedMonitoringReactivationComplete() {
+        dataStore.edit { preferences ->
+            preferences[PAUSED_COMPLETED_MONITORING_REACTIVATION_KEY] = true
+        }
+    }
+
     override fun observeAutomaticBackupStatus(): Flow<AutomaticBackupStatus> =
         dataStore.data.map { preferences ->
             AutomaticBackupStatus(
@@ -157,6 +166,8 @@ class DataStoreLibraryPreferencesRepository(
         val QUIET_HOURS_ENABLED_KEY = booleanPreferencesKey("quiet_hours_enabled")
         val QUIET_HOURS_START_MINUTE_KEY = intPreferencesKey("quiet_hours_start_minute")
         val QUIET_HOURS_END_MINUTE_KEY = intPreferencesKey("quiet_hours_end_minute")
+        val PAUSED_COMPLETED_MONITORING_REACTIVATION_KEY =
+            booleanPreferencesKey("paused_completed_monitoring_reactivation_complete")
         val AUTOMATIC_BACKUP_FOLDER_URI_KEY = stringPreferencesKey("automatic_backup_folder_uri")
         val AUTOMATIC_BACKUP_LAST_SUCCESS_EPOCH_MILLIS_KEY =
             androidx.datastore.preferences.core.longPreferencesKey(

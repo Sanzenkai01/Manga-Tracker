@@ -9,6 +9,10 @@
     <string name="library_empty_body">Manga you add will appear here.</string>
     <string name="library_refresh_all">Update all monitored manga</string>
     <string name="library_refresh_summary">%1$d updated, %2$d failed</string>
+    <plurals name="library_monitoring_reactivated">
+        <item quantity="one">Automatic checks re-enabled for %1$d paused or completed manga</item>
+        <item quantity="other">Automatic checks re-enabled for %1$d paused or completed manga</item>
+    </plurals>
     <string name="library_more_actions">More library actions</string>
     <string name="library_sort_accessibility">Sort by %1$s</string>
     <string name="library_search_action">Search library</string>
@@ -110,10 +114,6 @@
     <string name="manga_status_title">Tracking status</string>
     <string name="manga_favorite_add">Add to favorites</string>
     <string name="manga_favorite_remove">Remove from favorites</string>
-    <string name="manga_stop_checks_confirmation_title">Stop automatic checks?</string>
-    <string name="manga_stop_checks_confirmation_message">You are changing this manga to %1$s. Should automatic checks stop too?</string>
-    <string name="manga_stop_checks_action">Stop checks</string>
-    <string name="manga_keep_checks_action">Keep checks</string>
     <string name="chapter_mark_read_after_open_title">Mark as read?</string>
     <string name="chapter_mark_read_after_open_message">You opened %1$s. Would you like to mark it as read?</string>
     <string name="chapter_keep_unread_action">Keep unread</string>

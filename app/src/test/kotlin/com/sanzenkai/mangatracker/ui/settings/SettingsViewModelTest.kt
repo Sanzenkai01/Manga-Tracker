@@ -447,6 +447,10 @@ class SettingsViewModelTest {
         override suspend fun setQuietHours(quietHours: QuietHours) {
             this.quietHours.value = quietHours
         }
+
+        override suspend fun hasCompletedPausedOrCompletedMonitoringReactivation(): Boolean = true
+
+        override suspend fun markPausedOrCompletedMonitoringReactivationComplete() = Unit
     }
 
     private class RecordingMonitoringScheduler : MonitoringScheduler {

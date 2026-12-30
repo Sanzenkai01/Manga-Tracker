@@ -19,6 +19,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
+import com.sanzenkai.mangatracker.core.domain.model.MonitoringStatusReactivationResult
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
@@ -150,6 +151,54 @@ class LibraryViewModelTest {
         assertTrue(viewModel.uiState.value.selectedMangaIds.isEmpty())
         job.cancel()
         store.clear()
+    }
+
+    @Test
+    fun pausedAndCompletedMonitoringIsReactivatedAndReportedOnlyOnce() = runTest {
+        TestLibraryPreferencesRepository.monitoringReactivationComplete = false
+        val repository = TestMangaRepository(flowOf(emptyList())).apply {
+            monitoringReactivationResult = MonitoringStatusReactivationResult(
+                mangaIdsToSchedule = setOf("paused-manga", "completed-manga"),
+                reactivatedCount = 2,
+            )
+        }
+        val scheduler = RecordingMonitoringScheduler()
+        val viewModel = LibraryViewModel(
+            mangaRepository = repository,
+            preferencesRepository = TestLibraryPreferencesRepository,
+            monitoringScheduler = scheduler,
+            checkMonitoredManga = { error("Not used in this test") },
+        )
+        val store = ViewModelStore().apply { put("library", viewModel) }
+        val job = launch(StandardTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+
+        assertEquals(1, repository.monitoringReactivationCalls)
+        assertEquals(setOf("paused-manga", "completed-manga"), scheduler.rescheduledMangaIds)
+        assertEquals(2, viewModel.uiState.value.monitoringReactivatedCount)
+        assertTrue(TestLibraryPreferencesRepository.monitoringReactivationComplete)
+
+        val secondRepository = TestMangaRepository(flowOf(emptyList()))
+        val secondViewModel = LibraryViewModel(
+            mangaRepository = secondRepository,
+            preferencesRepository = TestLibraryPreferencesRepository,
+            monitoringScheduler = RecordingMonitoringScheduler(),
+            checkMonitoredManga = { error("Not used in this test") },
+        )
+        val secondStore = ViewModelStore().apply { put("library-second", secondViewModel) }
+        val secondJob = launch(StandardTestDispatcher(testScheduler)) {
+            secondViewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+        assertEquals(0, secondRepository.monitoringReactivationCalls)
+
+        secondJob.cancel()
+        secondStore.clear()
+        job.cancel()
+        store.clear()
+        TestLibraryPreferencesRepository.monitoringReactivationComplete = true
     }
 
     @Test
@@ -313,6 +362,8 @@ class LibraryViewModelTest {
         var updatedMangaIds: Set<String>? = null
         var updatedStatus: MangaStatus? = null
         var updatedFavorite: Boolean? = null
+        var monitoringReactivationCalls = 0
+        var monitoringReactivationResult = MonitoringStatusReactivationResult(emptySet(), 0)
 
         override suspend fun createBackupSnapshot(exportedAtEpochMillis: Long) =
             error("Not used in this test")
@@ -332,7 +383,6 @@ class LibraryViewModelTest {
             mangaId: String,
             status: com.sanzenkai.mangatracker.core.domain.model.MangaStatus,
             isFavorite: Boolean,
-            stopMonitoring: Boolean,
         ): Boolean = false
 
         override suspend fun updateMangaTrackingStates(
@@ -344,6 +394,12 @@ class LibraryViewModelTest {
             updatedStatus = status
             updatedFavorite = isFavorite
             return mangaIds.size
+        }
+
+        override suspend fun reactivateMonitoringForPausedOrCompleted():
+            MonitoringStatusReactivationResult {
+            monitoringReactivationCalls++
+            return monitoringReactivationResult
         }
 
         override suspend fun fillMissingMangaMetadata(
@@ -455,6 +511,8 @@ class LibraryViewModelTest {
     }
 
     private object TestLibraryPreferencesRepository : LibraryPreferencesRepository {
+        var monitoringReactivationComplete = true
+
         override fun observeLayout(): Flow<LibraryLayout> = flowOf(LibraryLayout.LIST)
 
         override suspend fun setLayout(layout: LibraryLayout) = Unit
@@ -480,14 +538,26 @@ class LibraryViewModelTest {
         override fun observeQuietHours(): Flow<QuietHours> = flowOf(QuietHours.DISABLED)
 
         override suspend fun setQuietHours(quietHours: QuietHours) = Unit
+
+        override suspend fun hasCompletedPausedOrCompletedMonitoringReactivation() =
+            monitoringReactivationComplete
+
+        override suspend fun markPausedOrCompletedMonitoringReactivationComplete() {
+            monitoringReactivationComplete = true
+        }
     }
 
     private class RecordingMonitoringScheduler : MonitoringScheduler {
         val cancelledMangaIds = mutableListOf<String>()
+        var rescheduledMangaIds: Set<String> = emptySet()
 
         override fun ensurePeriodicMonitoring() = Unit
 
         override suspend fun enqueueAutomaticMangaCheck(mangaId: String) = Unit
+
+        override suspend fun rescheduleAutomaticMangaChecks(mangaIds: Set<String>) {
+            rescheduledMangaIds = mangaIds
+        }
 
         override fun cancelAutomaticMangaCheck(mangaId: String) {
             cancelledMangaIds += mangaId

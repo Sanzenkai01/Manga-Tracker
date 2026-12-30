@@ -24,6 +24,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.RecentlyFoundChapter
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
+import com.sanzenkai.mangatracker.core.domain.model.MonitoringStatusReactivationResult
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
@@ -163,31 +164,12 @@ class RoomMangaRepository(
         mangaId: String,
         status: MangaStatus,
         isFavorite: Boolean,
-        stopMonitoring: Boolean,
-    ): Boolean =
-        database.withTransaction {
-            val updated = mangaDao.updateTrackingState(
-                mangaId = mangaId,
-                status = status.name,
-                isFavorite = isFavorite,
-                updatedAtEpochMillis = clock(),
-            ) > 0
-            if (!updated) return@withTransaction false
-            if (stopMonitoring) {
-                val current = monitoringSettingsDao.getByMangaId(mangaId)
-                monitoringSettingsDao.upsert(
-                    current?.copy(isEnabled = false)
-                        ?: MonitoringSettingsEntity(
-                            mangaId = mangaId,
-                            isEnabled = false,
-                            lastAttemptAtEpochMillis = null,
-                            lastSuccessAtEpochMillis = null,
-                            lastOutcome = null,
-                        ),
-                )
-            }
-            true
-        }
+    ): Boolean = mangaDao.updateTrackingState(
+        mangaId = mangaId,
+        status = status.name,
+        isFavorite = isFavorite,
+        updatedAtEpochMillis = clock(),
+    ) > 0
 
     override suspend fun updateMangaTrackingStates(
         mangaIds: Set<String>,
@@ -204,6 +186,34 @@ class RoomMangaRepository(
             )
         }
     }
+
+    override suspend fun reactivateMonitoringForPausedOrCompleted():
+        MonitoringStatusReactivationResult = database.withTransaction {
+            val mangaIds = mangaDao.getIdsByStatuses(
+                listOf(MangaStatus.PAUSED.name, MangaStatus.COMPLETED.name),
+            )
+            var reactivatedCount = 0
+            mangaIds.forEach { mangaId ->
+                val settings = monitoringSettingsDao.getByMangaId(mangaId)
+                if (settings?.isEnabled != true) {
+                    monitoringSettingsDao.upsert(
+                        settings?.copy(isEnabled = true)
+                            ?: MonitoringSettingsEntity(
+                                mangaId = mangaId,
+                                isEnabled = true,
+                                lastAttemptAtEpochMillis = null,
+                                lastSuccessAtEpochMillis = null,
+                                lastOutcome = null,
+                            ),
+                    )
+                    reactivatedCount++
+                }
+            }
+            MonitoringStatusReactivationResult(
+                mangaIdsToSchedule = mangaIds.toSet(),
+                reactivatedCount = reactivatedCount,
+            )
+        }
 
     override suspend fun replaceMangaSource(
         mangaId: String,

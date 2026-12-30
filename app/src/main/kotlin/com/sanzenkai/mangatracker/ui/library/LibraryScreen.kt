@@ -104,6 +104,7 @@ fun LibraryScreen(
     onFavoriteSelected: () -> Unit = {},
     onRemoveSelected: () -> Unit,
     onOpenNovelties: () -> Unit = {},
+    onMonitoringReactivationSummaryDismissed: () -> Unit = {},
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -130,6 +131,20 @@ fun LibraryScreen(
             duration = SnackbarDuration.Short,
         )
         onRefreshSummaryDismissed()
+    }
+
+    val monitoringReactivatedCount = state.monitoringReactivatedCount
+    val monitoringReactivationMessage = monitoringReactivatedCount?.let { count ->
+        pluralStringResource(
+            R.plurals.library_monitoring_reactivated,
+            count,
+            count,
+        )
+    }
+    LaunchedEffect(monitoringReactivationMessage) {
+        val message = monitoringReactivationMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
+        onMonitoringReactivationSummaryDismissed()
     }
 
     LaunchedEffect(isSearchExpanded) {

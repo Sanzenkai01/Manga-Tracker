@@ -9,6 +9,7 @@ import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
+import com.sanzenkai.mangatracker.core.domain.model.MonitoringStatusReactivationResult
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
@@ -55,6 +56,7 @@ class LibraryViewModel(
             searchQuery = interaction.searchQuery,
             isRefreshing = interaction.isRefreshing,
             refreshSummary = interaction.refreshSummary,
+            monitoringReactivatedCount = interaction.monitoringReactivatedCount,
             refreshError = interaction.refreshError,
             selectedMangaIds = interaction.selectedMangaIds,
             isActionInProgress = interaction.isActionInProgress,
@@ -78,6 +80,10 @@ class LibraryViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = LibraryUiState(),
         )
+
+    init {
+        reactivatePausedOrCompletedMonitoringOnce()
+    }
 
     fun setLayout(layout: LibraryLayout) {
         viewModelScope.launch {
@@ -175,6 +181,10 @@ class LibraryViewModel(
 
     fun dismissRefreshSummary() {
         interactionState.value = interactionState.value.copy(refreshSummary = null)
+    }
+
+    fun dismissMonitoringReactivationSummary() {
+        interactionState.value = interactionState.value.copy(monitoringReactivatedCount = null)
     }
 
     fun selectManga(mangaId: String) {
@@ -316,12 +326,47 @@ class LibraryViewModel(
         }
     }
 
+    private fun reactivatePausedOrCompletedMonitoringOnce() {
+        viewModelScope.launch {
+            try {
+                if (preferencesRepository.hasCompletedPausedOrCompletedMonitoringReactivation()) {
+                    return@launch
+                }
+                val result = mangaRepository.reactivateMonitoringForPausedOrCompleted()
+                monitoringScheduler.rescheduleAutomaticMangaChecks(result.mangaIdsToSchedule)
+                preferencesRepository.markPausedOrCompletedMonitoringReactivationComplete()
+                interactionState.value = interactionState.value.copy(
+                    monitoringReactivatedCount = result.reactivatedCount.takeIf { it > 0 },
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: SQLiteException) {
+                reportMonitoringReactivationFailure(error)
+            } catch (error: IllegalStateException) {
+                reportMonitoringReactivationFailure(error)
+            } catch (error: IOException) {
+                reportMonitoringReactivationFailure(error)
+            }
+        }
+    }
+
+    private fun reportMonitoringReactivationFailure(error: Exception) {
+        Log.e(TAG, "Could not reactivate monitoring for paused or completed manga.", error)
+        interactionState.value = interactionState.value.copy(
+            actionError = localizedMessage(
+                english = "Automatic checks could not be re-enabled for paused or completed manga.",
+                portugueseBrazilian = "Não foi possível reativar as buscas de mangás pausados ou concluídos.",
+            ),
+        )
+    }
+
     private data class LibraryInteractionState(
         val readFilter: LibraryReadFilter = LibraryReadFilter.ALL,
         val statusFilter: LibraryStatusFilter = LibraryStatusFilter.ALL,
         val searchQuery: String = "",
         val isRefreshing: Boolean = false,
         val refreshSummary: LibraryRefreshSummary? = null,
+        val monitoringReactivatedCount: Int? = null,
         val refreshError: String? = null,
         val selectedMangaIds: Set<String> = emptySet(),
         val isActionInProgress: Boolean = false,

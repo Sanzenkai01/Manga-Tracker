@@ -9,6 +9,11 @@
     <string name="library_empty_body">Os mangás adicionados aparecerão aqui.</string>
     <string name="library_refresh_all">Atualizar todos os mangás monitorados</string>
     <string name="library_refresh_summary">%1$d atualizados, %2$d com falha</string>
+    <plurals name="library_monitoring_reactivated">
+        <item quantity="one">Busca automática reativada para %1$d mangá pausado ou concluído</item>
+        <item quantity="other">Busca automática reativada para %1$d mangás pausados ou concluídos</item>
+        <item quantity="many">Busca automática reativada para %1$d mangás pausados ou concluídos</item>
+    </plurals>
     <string name="library_more_actions">Mais ações da biblioteca</string>
     <string name="library_sort_accessibility">Ordenar por %1$s</string>
     <string name="library_search_action">Buscar na biblioteca</string>
@@ -110,10 +115,6 @@
     <string name="manga_status_title">Status de leitura</string>
     <string name="manga_favorite_add">Adicionar aos favoritos</string>
     <string name="manga_favorite_remove">Remover dos favoritos</string>
-    <string name="manga_stop_checks_confirmation_title">Parar as buscas automáticas?</string>
-    <string name="manga_stop_checks_confirmation_message">O status deste mangá será %1$s. Também deseja parar as buscas automáticas?</string>
-    <string name="manga_stop_checks_action">Parar buscas</string>
-    <string name="manga_keep_checks_action">Manter buscas</string>
     <string name="chapter_mark_read_after_open_title">Marcar como lido?</string>
     <string name="chapter_mark_read_after_open_message">Você abriu %1$s. Deseja marcá-lo como lido?</string>
     <string name="chapter_keep_unread_action">Manter não lido</string>

@@ -91,6 +91,25 @@ class DataStoreLibraryPreferencesRepositoryTest {
     }
 
     @Test
+    fun pausedOrCompletedMonitoringReactivationMarkerPersists() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val repository = DataStoreLibraryPreferencesRepository(context)
+
+        repository.markPausedOrCompletedMonitoringReactivationComplete()
+
+        assertEquals(
+            true,
+            DataStoreLibraryPreferencesRepository(context)
+                .hasCompletedPausedOrCompletedMonitoringReactivation(),
+        )
+        repository.markPausedOrCompletedMonitoringReactivationComplete()
+        assertEquals(
+            true,
+            repository.hasCompletedPausedOrCompletedMonitoringReactivation(),
+        )
+    }
+
+    @Test
     fun automaticBackupFolderAndStatusPersistAndSuccessClearsFailure() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val repository = DataStoreLibraryPreferencesRepository(context)

@@ -31,4 +31,8 @@ interface LibraryPreferencesRepository {
     fun observeQuietHours(): Flow<QuietHours>
 
     suspend fun setQuietHours(quietHours: QuietHours)
+
+    suspend fun hasCompletedPausedOrCompletedMonitoringReactivation(): Boolean
+
+    suspend fun markPausedOrCompletedMonitoringReactivationComplete()
 }

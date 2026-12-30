@@ -79,6 +79,9 @@ interface MangaDao {
     @Query("SELECT * FROM manga WHERE id = :mangaId")
     suspend fun getById(mangaId: String): MangaEntity?
 
+    @Query("SELECT id FROM manga WHERE status IN (:statuses) ORDER BY id ASC")
+    suspend fun getIdsByStatuses(statuses: List<String>): List<String>
+
     @Query("SELECT * FROM manga WHERE id = :mangaId")
     fun observeById(mangaId: String): Flow<MangaEntity?>
 

@@ -42,6 +42,7 @@ data class LibraryUiState(
     val sortOrder: LibrarySortOrder = LibrarySortOrder.TITLE,
     val isRefreshing: Boolean = false,
     val refreshSummary: LibraryRefreshSummary? = null,
+    val monitoringReactivatedCount: Int? = null,
     val refreshError: String? = null,
     val selectedMangaIds: Set<String> = emptySet(),
     val isActionInProgress: Boolean = false,
