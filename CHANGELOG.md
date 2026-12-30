@@ -2,12 +2,13 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.8.2 — em desenvolvimento, não publicada
+## 0.8.2 — 2026-12-30
 
 ### Detalhes do mangá
 
 - O controle “Status de leitura” foi alinhado à direita no topo da área de detalhes.
 - O título “Nota” e as estrelas ficaram centralizados, mantendo a ação de remover a nota.
+- Release `v0.8.2` publicada com APK assinado `manga-tracker.apk` e checksum `manga-tracker.apk.sha256`; o checksum baixado corresponde ao APK publicado.
 
 ## 0.8.1 — 2026-12-30
 
