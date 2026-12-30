@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.6.0 — local, não publicada
+## 0.6.0 — 2026-12-29
 
 ### Widget de capítulos não lidos
 
@@ -11,6 +11,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Textos e descrições acessíveis em inglês e pt-BR, com alvos de toque de 48dp e alto contraste.
 - Nenhum dado é mantido separadamente: o widget lê o mesmo fluxo local da biblioteca.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- A release `v0.6.0` foi publicada; o workflow verificou assinatura, versão e assets. O SHA-256 do APK baixado corresponde ao arquivo `.sha256`.
 - Os testes instrumentados compilaram, mas não foram executados: `adb devices -l` não listou dispositivo conectado.
 
 ### Detecção de títulos duplicados
@@ -19,7 +20,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - A troca reutiliza a prévia validada e não cadastra um segundo registro; adicionar separadamente ignora somente o aviso daquela tentativa.
 - A similaridade normaliza acentos, maiúsculas e pontuação, comparando também tokens e sequências de caracteres.
 - Passou: `.\gradlew.bat --no-daemon :core:domain:test :app:testDebugUnitTest`.
-- Não publicado; o diálogo precisa ser conferido em dispositivo.
+- O diálogo ainda precisa ser conferido em dispositivo.
 
 ### Status e favoritos
 
@@ -28,7 +29,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Room migra de 4 para 5 sem apagar dados; registros existentes recebem status Lendo e favorito desativado.
 - Backup JSON v3 exporta status e favorito; backups v1/v2 importam com os mesmos valores padrão.
 - Passou: `.\gradlew.bat --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`.
-- Não publicado; controles visuais ainda precisam de conferência em dispositivo.
+- Os controles visuais ainda precisam de conferência em dispositivo.
 
 ### Leitura em Custom Tabs
 

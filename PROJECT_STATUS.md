@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-- Versão local no código: `0.6.0` (`versionCode` 20); a última versão publicada continua sendo `v0.4.0`.
-- Última release publicada: `v0.4.0`, assinada e verificada pelo workflow do GitHub Actions.
+- Versão no código: `0.6.0` (`versionCode` 20); última release publicada: `v0.6.0`.
+- A release `v0.6.0` está assinada e verificada pelo workflow do GitHub Actions; os assets do atualizador foram conferidos e o checksum corresponde ao APK baixado.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
 - A biblioteca oferece busca por título sem diferenciar acentos/maiúsculas, preserva filtros, e permite ordenar por atualização, quantidade não lida ou nome; a ordenação fica no DataStore.
@@ -56,5 +56,5 @@
 - Conferência manual em dispositivo/emulador ainda pendente, inclusive as ações de configurar site e tentar novamente.
 - Para status/favoritos: passaram `.\gradlew.bat --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`; a migração legada, filtros combinados e compatibilidade de backup v2 foram exercitados. O fluxo visual ainda precisa ser conferido no celular.
 - Para Custom Tabs e retorno à leitura: passaram `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug`. O teste instrumentado de retorno foi compilado, não executado.
-- Para a versão local `0.6.0`, passou: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`. `adb devices -l` não listou dispositivo conectado; o widget e a navegação de toque ainda precisam de conferência no celular.
+- Para a versão `0.6.0`, passaram o CI e o workflow `Android Release`, incluindo testes, lint, `:app:assembleRelease`, verificação da assinatura/versão e publicação dos assets. O APK baixado corresponde ao SHA-256 publicado. Também passou localmente: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`. `adb devices -l` não listou dispositivo conectado; o widget e a navegação de toque ainda precisam de conferência no celular.
 - Histórico de versões, alterações e releases: [CHANGELOG.md](./CHANGELOG.md).
