@@ -261,7 +261,9 @@ class LibraryScreenVisualTest {
             13,
         )
         composeRule.onNodeWithContentDescription(unreadDescription).assertIsDisplayed()
-        composeRule.onNodeWithText("13").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(R.string.library_tile_unread_badge, "13"),
+        ).assertIsDisplayed()
         composeRule.onNodeWithText(
             context.getString(R.string.library_tile_chapter, "79"),
         ).assertIsDisplayed()
@@ -271,6 +273,56 @@ class LibraryScreenVisualTest {
         composeRule.onAllNodesWithContentDescription(
             context.getString(R.string.monitoring_problem_badge),
         ).assertCountEquals(1)
+    }
+
+    @Test
+    fun unreadBadgeCapsVisibleCountButKeepsFullAccessibleCount() {
+        composeRule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        isLoading = false,
+                        mangas = listOf(
+                            monitoredManga().copy(
+                                unreadChapterCount = 100,
+                                newUnreadChapterCount = 0,
+                            ),
+                        ),
+                        layout = LibraryLayout.GRID,
+                    ),
+                    notificationsAvailable = true,
+                    onDiscoverSites = {},
+                    onOpenSettings = {},
+                    onOpenSiteHealth = {},
+                    onOpenNotificationSettings = {},
+                    onLayoutChanged = {},
+                    onReadFilterChanged = {},
+                    onSearchQueryChanged = {},
+                    onSortOrderChanged = {},
+                    onRefreshSummaryDismissed = {},
+                    onRefreshAll = {},
+                    onMangaClick = {},
+                    onMangaLongPress = {},
+                    onMangaSelectionToggle = {},
+                    onClearSelection = {},
+                    onMarkSelectedAsRead = {},
+                    onMarkSelectedAsUnread = {},
+                    onRemoveSelected = {},
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(
+            context.getString(R.string.library_tile_unread_badge, "99+"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            context.resources.getQuantityString(
+                R.plurals.library_tile_unread_count,
+                100,
+                100,
+            ),
+        ).assertIsDisplayed()
     }
 
     private fun monitoredManga() = MangaSummary(

@@ -185,6 +185,7 @@
         <item quantity="one">%1$d unread chapter</item>
         <item quantity="other">%1$d unread chapters</item>
     </plurals>
+    <string name="library_tile_unread_badge">%1$s to read</string>
     <plurals name="library_card_unread_count">
         <item quantity="one">%1$d unread</item>
         <item quantity="other">%1$d unread</item>

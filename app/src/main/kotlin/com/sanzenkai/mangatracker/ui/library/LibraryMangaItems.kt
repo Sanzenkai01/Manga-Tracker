@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.WarningAmber
@@ -144,6 +143,7 @@ internal fun MangaTile(
                         unreadCount,
                         unreadCount,
                     )
+                    val badgeCount = if (unreadCount > 99) "99+" else unreadCount.toString()
                     Surface(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -151,13 +151,13 @@ internal fun MangaTile(
                             .clearAndSetSemantics {
                                 contentDescription = unreadText
                             },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Text(
-                            text = unreadCount.toString(),
+                            text = stringResource(R.string.library_tile_unread_badge, badgeCount),
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -191,7 +191,7 @@ internal fun MangaTile(
                     Checkbox(
                         checked = isSelected,
                         onCheckedChange = { onSelectionToggle() },
-                        modifier = Modifier.align(Alignment.BottomEnd),
+                        modifier = Modifier.align(Alignment.TopEnd),
                     )
                 }
             }
