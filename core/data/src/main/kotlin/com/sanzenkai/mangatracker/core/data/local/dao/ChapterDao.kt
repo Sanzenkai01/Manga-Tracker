@@ -159,6 +159,9 @@ interface ChapterDao {
         publishedAtEpochMillis: Long?,
     )
 
+    @Query("UPDATE chapter SET isForecastEligible = 1 WHERE id = :chapterId")
+    suspend fun markForecastEligible(chapterId: String)
+
     @Query(
         """
         UPDATE chapter

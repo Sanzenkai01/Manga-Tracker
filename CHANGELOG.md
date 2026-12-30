@@ -2,6 +2,15 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.8.0 — em desenvolvimento, não publicada
+
+### Previsão de lançamento
+
+- Os detalhes estimam o dia habitual somente com ao menos quatro dias distintos de lançamento e um padrão semanal consistente.
+- A estimativa usa a data publicada pelo site ou, na ausência dela, a data da busca que encontrou o capítulo; cadastro, importação antiga e correções ficam de fora.
+- A elegibilidade é persistida sem alterar o estado de leitura, exportada no backup v4 e preservada ao importar backups anteriores.
+- Passaram os testes completos de domínio, dados e app: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest --rerun-tasks`.
+
 ## 0.7.0 — 2026-12-30
 
 ### Biblioteca e Novidades

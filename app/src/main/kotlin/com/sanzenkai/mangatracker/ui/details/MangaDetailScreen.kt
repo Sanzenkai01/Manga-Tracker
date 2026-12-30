@@ -73,6 +73,8 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
+import com.sanzenkai.mangatracker.core.domain.model.ReleaseScheduleEstimator
+import java.time.DayOfWeek
 import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_OUTCOME_INCOMPLETE_LIST
 import com.sanzenkai.mangatracker.ui.components.MangaCoverImage
 import com.sanzenkai.mangatracker.ui.labelResource
@@ -541,6 +543,9 @@ private fun MangaDetailsHeader(
     chapters: List<TrackedChapter>,
     monitoringSettings: MonitoringSettings?,
 ) {
+    val forecast = remember(chapters) {
+        ReleaseScheduleEstimator.estimate(chapters)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -577,9 +582,33 @@ private fun MangaDetailsHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val forecastText = forecast?.let {
+                stringResource(
+                    R.string.release_forecast_estimate,
+                    stringResource(it.dayOfWeek.releasePhraseResource()),
+                )
+            } ?: stringResource(R.string.release_forecast_missing)
+            Text(
+                text = forecastText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
+
+private fun DayOfWeek.releasePhraseResource(): Int =
+    when (this) {
+        DayOfWeek.MONDAY -> R.string.release_day_monday
+        DayOfWeek.TUESDAY -> R.string.release_day_tuesday
+        DayOfWeek.WEDNESDAY -> R.string.release_day_wednesday
+        DayOfWeek.THURSDAY -> R.string.release_day_thursday
+        DayOfWeek.FRIDAY -> R.string.release_day_friday
+        DayOfWeek.SATURDAY -> R.string.release_day_saturday
+        DayOfWeek.SUNDAY -> R.string.release_day_sunday
+    }
 
 @Composable
 private fun ChapterRow(

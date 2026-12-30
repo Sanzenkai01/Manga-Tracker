@@ -141,6 +141,9 @@ object MangaBackupJsonCodec {
             firstDetectedAtEpochMillis = requiredLong("firstDetectedAtEpochMillis"),
             notificationPostedAtEpochMillis = nullableLong("notificationPostedAtEpochMillis"),
             isRead = requiredBoolean("isRead"),
+            isForecastEligible = has("isForecastEligible") &&
+                !isNull("isForecastEligible") &&
+                requiredBoolean("isForecastEligible"),
         )
 
     private fun JSONObject.toReadingHistoryEntry() =
@@ -308,7 +311,8 @@ object MangaBackupJsonCodec {
                                     "notificationPostedAtEpochMillis",
                                     chapter.notificationPostedAtEpochMillis,
                                 )
-                                .put("isRead", chapter.isRead),
+                                .put("isRead", chapter.isRead)
+                                .put("isForecastEligible", chapter.isForecastEligible),
                         )
                     }
                 },

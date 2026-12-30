@@ -6,11 +6,15 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_1_2
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_2_3
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_5_6
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_6_7
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
@@ -1155,6 +1159,9 @@ class RoomMangaRepositoryTest {
                 .single { it.sourceChapterKey == "chapter-2" }
                 .isRead,
         )
+        val savedChapters = repository.observeChapters(testManga.id).first()
+        assertFalse(savedChapters.single { it.sourceChapterKey == "chapter-1" }.isForecastEligible)
+        assertTrue(savedChapters.single { it.sourceChapterKey == "chapter-2" }.isForecastEligible)
         assertEquals(40L, repository.observeMonitoringSettings(testManga.id).first()?.lastSuccessAtEpochMillis)
         val libraryManga = repository.observeLibrary().first().single()
         assertEquals(1, libraryManga.unreadChapterCount)
@@ -1523,6 +1530,46 @@ class RoomMangaRepositoryTest {
             listOf(ReadingAction.READ),
             repository.observeReadingHistory(chapter.id).first().map { it.action },
         )
+    }
+
+    @Test
+    fun releaseForecastMigrationPreservesRowsAndDefaultsLegacyChaptersToIneligible() {
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(
+                    object : SupportSQLiteOpenHelper.Callback(6) {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            db.execSQL(
+                                "CREATE TABLE `chapter` (`id` TEXT NOT NULL PRIMARY KEY)",
+                            )
+                            db.execSQL("INSERT INTO `chapter` (`id`) VALUES ('legacy-chapter')")
+                        }
+
+                        override fun onUpgrade(
+                            db: SupportSQLiteDatabase,
+                            oldVersion: Int,
+                            newVersion: Int,
+                        ) = Unit
+                    },
+                )
+                .build(),
+        )
+        try {
+            val migrationDatabase = helper.writableDatabase
+
+            MIGRATION_6_7.migrate(migrationDatabase)
+
+            migrationDatabase.query(
+                "SELECT `id`, `isForecastEligible` FROM `chapter` WHERE `id` = 'legacy-chapter'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("legacy-chapter", cursor.getString(0))
+                assertEquals(0, cursor.getInt(1))
+            }
+        } finally {
+            helper.close()
+        }
     }
 
     @Test
@@ -1946,6 +1993,7 @@ class RoomMangaRepositoryTest {
             MIGRATION_3_4,
             MIGRATION_4_5,
             MIGRATION_5_6,
+            MIGRATION_6_7,
         )
             .allowMainThreadQueries()
             .build()

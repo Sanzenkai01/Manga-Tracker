@@ -57,6 +57,7 @@ class MangaBackupJsonCodecTest {
                             firstDetectedAtEpochMillis = 10L,
                             notificationPostedAtEpochMillis = null,
                             isRead = true,
+                            isForecastEligible = true,
                         ),
                     ),
                     readingHistory = listOf(
@@ -113,6 +114,7 @@ class MangaBackupJsonCodecTest {
         assertEquals("GRID", json.getString("libraryLayout"))
         assertTrue(mangaEntry.getJSONObject("manga").isNull("originalCoverUrl"))
         assertTrue(chapter.getBoolean("isRead"))
+        assertTrue(chapter.getBoolean("isForecastEligible"))
         assertEquals("READ", mangaEntry.getJSONArray("readingHistory").getJSONObject(0).getString("action"))
         assertTrue(mangaEntry.getJSONObject("monitoringSettings").getBoolean("isEnabled"))
         assertEquals("manual-css", configuration.getString("parserId"))
@@ -230,6 +232,23 @@ class MangaBackupJsonCodecTest {
     }
 
     @Test
+    fun decodeLegacyVersionThreeDefaultsChapterForecastEligibilityToFalse() {
+        val legacyJson = JSONObject(
+            MangaBackupJsonCodec.encode(backupWithForecastChapter()),
+        ).put("formatVersion", 3)
+        legacyJson.getJSONArray("mangas")
+            .getJSONObject(0)
+            .getJSONArray("chapters")
+            .getJSONObject(0)
+            .remove("isForecastEligible")
+
+        val chapter = MangaBackupJsonCodec.decode(legacyJson.toString())
+            .mangas.single().chapters.single()
+
+        assertEquals(false, chapter.isForecastEligible)
+    }
+
+    @Test
     fun decodeRejectsUnsupportedBackupVersions() {
         val json = JSONObject()
             .put("format", "com.sanzenkai.mangatracker.backup")
@@ -286,6 +305,43 @@ class MangaBackupJsonCodecTest {
                 readingHistory = emptyList(),
                 monitoringSettings = null,
                 checkAttempts = attempts,
+            ),
+        ),
+        siteConfigurations = emptyList(),
+    )
+
+    private fun backupWithForecastChapter() = MangaBackupSnapshot(
+        exportedAtEpochMillis = 100L,
+        mangas = listOf(
+            MangaBackupEntry(
+                manga = Manga(
+                    id = "manga-1",
+                    title = "A manga",
+                    originalCoverUrl = null,
+                    seriesUrl = "https://example.test/series",
+                    entryChapterUrl = "https://example.test/chapter/1",
+                    normalizedDomain = "example.test",
+                    createdAtEpochMillis = 1L,
+                    updatedAtEpochMillis = 2L,
+                ),
+                chapters = listOf(
+                    TrackedChapter(
+                        id = "chapter-1",
+                        mangaId = "manga-1",
+                        sourceChapterKey = "chapter-1",
+                        label = "Chapter 1",
+                        chapterKind = "NUMBERED",
+                        normalizedNumber = "1",
+                        url = "https://example.test/chapter/1",
+                        publishedAtEpochMillis = null,
+                        firstDetectedAtEpochMillis = 10L,
+                        notificationPostedAtEpochMillis = null,
+                        isRead = false,
+                    ),
+                ),
+                readingHistory = emptyList(),
+                monitoringSettings = null,
+                checkAttempts = emptyList(),
             ),
         ),
         siteConfigurations = emptyList(),

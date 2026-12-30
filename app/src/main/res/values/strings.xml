@@ -146,6 +146,15 @@
     <string name="detail_last_checked_relative">Checked %1$s</string>
     <string name="detail_checked_just_now">Just now</string>
     <string name="detail_last_checked_never">Not checked yet</string>
+    <string name="release_forecast_estimate">Estimate: usually released %1$s</string>
+    <string name="release_forecast_missing">No forecast yet</string>
+    <string name="release_day_monday">on Mondays</string>
+    <string name="release_day_tuesday">on Tuesdays</string>
+    <string name="release_day_wednesday">on Wednesdays</string>
+    <string name="release_day_thursday">on Thursdays</string>
+    <string name="release_day_friday">on Fridays</string>
+    <string name="release_day_saturday">on Saturdays</string>
+    <string name="release_day_sunday">on Sundays</string>
     <string name="last_check_succeeded">Last check completed successfully</string>
     <string name="last_check_failed">The last check failed</string>
     <string name="last_check_incomplete">The recent chapters could not be verified</string>

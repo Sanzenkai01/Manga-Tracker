@@ -48,6 +48,7 @@ internal fun DiscoveredChapter.toEntity(
     id: String,
     mangaId: String,
     firstDetectedAtEpochMillis: Long,
+    isForecastEligible: Boolean = false,
 ) = ChapterEntity(
     id = id,
     mangaId = mangaId,
@@ -59,6 +60,7 @@ internal fun DiscoveredChapter.toEntity(
     publishedAtEpochMillis = publishedAtEpochMillis,
     firstDetectedAtEpochMillis = firstDetectedAtEpochMillis,
     notificationPostedAtEpochMillis = null,
+    isForecastEligible = isForecastEligible,
 )
 
 internal fun ChapterEntity.toDomain(isRead: Boolean) =
@@ -74,6 +76,7 @@ internal fun ChapterEntity.toDomain(isRead: Boolean) =
         firstDetectedAtEpochMillis = firstDetectedAtEpochMillis,
         notificationPostedAtEpochMillis = notificationPostedAtEpochMillis,
         isRead = isRead,
+        isForecastEligible = isForecastEligible,
     )
 
 internal fun TrackedChapter.toEntity() =
@@ -88,6 +91,7 @@ internal fun TrackedChapter.toEntity() =
         publishedAtEpochMillis = publishedAtEpochMillis,
         firstDetectedAtEpochMillis = firstDetectedAtEpochMillis,
         notificationPostedAtEpochMillis = notificationPostedAtEpochMillis,
+        isForecastEligible = isForecastEligible,
     )
 
 internal fun SiteConfiguration.toEntity() =

@@ -113,6 +113,9 @@ internal class RoomMangaBackupStore(
                             url = repairedChapter.url,
                             publishedAtEpochMillis = repairedChapter.publishedAtEpochMillis,
                         )
+                        if (repairedChapter.isForecastEligible) {
+                            chapterDao.markForecastEligible(existing.id)
+                        }
                         existing
                     } else {
                         val chapterId = if (chapterDao.getById(repairedChapter.id) == null) {

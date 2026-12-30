@@ -149,6 +149,15 @@
     <string name="detail_last_checked_relative">Verificado %1$s</string>
     <string name="detail_checked_just_now">agora há pouco</string>
     <string name="detail_last_checked_never">Ainda não verificado</string>
+    <string name="release_forecast_estimate">Estimativa: costuma sair %1$s</string>
+    <string name="release_forecast_missing">Sem previsão ainda</string>
+    <string name="release_day_monday">às segundas-feiras</string>
+    <string name="release_day_tuesday">às terças-feiras</string>
+    <string name="release_day_wednesday">às quartas-feiras</string>
+    <string name="release_day_thursday">às quintas-feiras</string>
+    <string name="release_day_friday">às sextas-feiras</string>
+    <string name="release_day_saturday">aos sábados</string>
+    <string name="release_day_sunday">aos domingos</string>
     <string name="last_check_succeeded">Última verificação concluída com sucesso</string>
     <string name="last_check_failed">A última verificação falhou</string>
     <string name="last_check_incomplete">Não foi possível validar os capítulos recentes</string>

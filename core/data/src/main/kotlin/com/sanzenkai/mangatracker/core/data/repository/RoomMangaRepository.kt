@@ -380,6 +380,7 @@ class RoomMangaRepository(
                 chapters = snapshot.chapters,
                 detectedAtEpochMillis = detectedAt,
                 queueNotifications = true,
+                forecastEligible = true,
                 notificationChapterKeys = notificationChapterKeys,
             )
             recordCheckAttemptInternal(attempt)
@@ -609,6 +610,7 @@ class RoomMangaRepository(
         chapters: List<DiscoveredChapter>,
         detectedAtEpochMillis: Long,
         queueNotifications: Boolean = false,
+        forecastEligible: Boolean = false,
         notificationChapterKeys: Set<String>? = null,
     ): ChapterSyncResult {
         check(mangaDao.getById(mangaId) != null) {
@@ -635,6 +637,7 @@ class RoomMangaRepository(
                     id = idGenerator(),
                     mangaId = mangaId,
                     firstDetectedAtEpochMillis = detectedAtEpochMillis,
+                    isForecastEligible = forecastEligible,
                 )
                 val insertedRowId = chapterDao.insertIfMissing(newChapter)
                 val persisted =
