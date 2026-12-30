@@ -15,6 +15,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
+import com.sanzenkai.mangatracker.core.domain.model.RecentlyFoundChapter
 import com.sanzenkai.mangatracker.core.domain.model.SiteConfiguration
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
@@ -54,6 +55,8 @@ interface MangaRepository {
     ): MangaSourceReplacementResult
 
     fun observeChapters(mangaId: String): Flow<List<TrackedChapter>>
+
+    fun observeRecentlyFoundChapters(sinceEpochMillis: Long): Flow<List<RecentlyFoundChapter>>
 
     fun observeUnreadCount(mangaId: String): Flow<Int>
 

@@ -40,6 +40,8 @@ import com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryScreen
 import com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryViewModel
 import com.sanzenkai.mangatracker.ui.library.LibraryScreen
 import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
+import com.sanzenkai.mangatracker.ui.novelties.NoveltiesScreen
+import com.sanzenkai.mangatracker.ui.novelties.NoveltiesViewModel
 import com.sanzenkai.mangatracker.ui.settings.SettingsScreen
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthScreen
@@ -51,6 +53,7 @@ private const val LIBRARY_ROUTE = "library"
 private const val SITE_DISCOVERY_ROUTE = "site-discovery"
 private const val SETTINGS_ROUTE = "settings"
 private const val SITE_HEALTH_ROUTE = "site-health"
+private const val NOVELTIES_ROUTE = "novelties"
 private const val DETAIL_ROUTE = "manga/{mangaId}"
 
 @Composable
@@ -172,8 +175,27 @@ fun MangaTrackerNavigation(
                 onMarkSelectedAsRead = viewModel::markSelectedAsRead,
                 onMarkSelectedAsUnread = viewModel::markSelectedAsUnread,
                 onRemoveSelected = viewModel::removeSelectedMangas,
+                onOpenNovelties = { navController.navigate(NOVELTIES_ROUTE) },
                 onMangaClick = { mangaId ->
                     navController.navigate("manga/${Uri.encode(mangaId)}")
+                },
+            )
+        }
+        composable(NOVELTIES_ROUTE) {
+            val viewModel: NoveltiesViewModel = viewModel(
+                factory = container.noveltiesViewModelFactory,
+            )
+            val state = viewModel.uiState.collectAsStateWithLifecycle()
+            NoveltiesScreen(
+                state = state.value,
+                onBack = { navController.popBackStack() },
+                onMarkAsRead = viewModel::markAsRead,
+                onOpenChapter = { url ->
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                    } catch (_: ActivityNotFoundException) {
+                        viewModel.reportOpenFailure()
+                    }
                 },
             )
         }

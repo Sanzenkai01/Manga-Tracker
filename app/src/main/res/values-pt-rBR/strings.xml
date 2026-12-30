@@ -103,6 +103,12 @@
     <string name="manga_details_unavailable">Os detalhes do mangá não estão disponíveis.</string>
     <string name="manga_change_cover">Alterar capa</string>
     <string name="manga_change_site">Trocar site</string>
+    <string name="novelties_title">Novidades</string>
+    <string name="novelties_today">Hoje</string>
+    <string name="novelties_yesterday">Ontem</string>
+    <string name="novelties_empty">Nenhum capítulo novo foi encontrado nos últimos 30 dias.</string>
+    <string name="novelties_open">Abrir</string>
+    <string name="novelties_mark_read">Marcar como lido</string>
     <string name="manga_details_more_actions">Mais ações do mangá</string>
     <string name="manga_cover_update_error">Não foi possível atualizar a capa. Escolha outra imagem e tente novamente.</string>
     <string name="mangadex_source_credit">Informações dos capítulos fornecidas pelo MangaDex.</string>

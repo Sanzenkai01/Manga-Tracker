@@ -20,6 +20,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.RecentlyFoundChapter
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringProblemSignals
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
@@ -265,6 +266,23 @@ class RoomMangaRepository(
         chapterDao.observeForManga(mangaId).map { chapters ->
             chapters.map { row ->
                 row.chapter.toDomain(isRead = row.isRead)
+            }
+        }
+
+    override fun observeRecentlyFoundChapters(
+        sinceEpochMillis: Long,
+    ): Flow<List<RecentlyFoundChapter>> =
+        chapterDao.observeRecentlyFoundChapters(sinceEpochMillis).map { rows ->
+            rows.map { row ->
+                RecentlyFoundChapter(
+                    chapterId = row.chapterId,
+                    mangaId = row.mangaId,
+                    mangaTitle = row.mangaTitle,
+                    chapterLabel = row.chapterLabel,
+                    chapterUrl = row.chapterUrl,
+                    firstDetectedAtEpochMillis = row.firstDetectedAtEpochMillis,
+                    isRead = row.isRead,
+                )
             }
         }
 

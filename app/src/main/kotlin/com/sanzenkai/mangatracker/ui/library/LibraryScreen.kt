@@ -92,6 +92,7 @@ fun LibraryScreen(
     onMarkSelectedAsRead: () -> Unit,
     onMarkSelectedAsUnread: () -> Unit,
     onRemoveSelected: () -> Unit,
+    onOpenNovelties: () -> Unit = {},
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isSortMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -191,6 +192,13 @@ fun LibraryScreen(
                                 expanded = isOverflowMenuExpanded,
                                 onDismissRequest = { isOverflowMenuExpanded = false },
                             ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.novelties_title)) },
+                                    onClick = {
+                                        isOverflowMenuExpanded = false
+                                        onOpenNovelties()
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.site_health_title)) },
                                     leadingIcon = {

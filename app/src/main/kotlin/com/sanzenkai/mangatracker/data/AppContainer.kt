@@ -23,6 +23,7 @@ import com.sanzenkai.mangatracker.parsers.site.MangaSiteParsers
 import com.sanzenkai.mangatracker.ui.details.MangaDetailViewModel
 import com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryViewModel
 import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
+import com.sanzenkai.mangatracker.ui.novelties.NoveltiesViewModel
 import com.sanzenkai.mangatracker.monitoring.MangaCheckCoordinator
 import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
@@ -122,6 +123,8 @@ class AppContainer(context: Context) {
                 notificationPublisher = chapterNotificationPublisher,
                 mangaCheckCoordinator = mangaCheckCoordinator,
             )
+    val noveltiesViewModelFactory: ViewModelProvider.Factory =
+        NoveltiesViewModelFactory(mangaRepository)
     val settingsViewModelFactory: ViewModelProvider.Factory =
         SettingsViewModelFactory(
             libraryPreferencesRepository,
@@ -248,6 +251,18 @@ private class SettingsViewModelFactory(
                 activeMonitoredMangaIds,
                 automaticBackupManager,
             ) as T
+        }
+        throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")
+    }
+}
+
+private class NoveltiesViewModelFactory(
+    private val mangaRepository: MangaRepository,
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(NoveltiesViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return NoveltiesViewModel(mangaRepository) as T
         }
         throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")
     }

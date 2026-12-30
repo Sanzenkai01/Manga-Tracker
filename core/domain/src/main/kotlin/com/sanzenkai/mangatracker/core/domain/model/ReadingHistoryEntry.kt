@@ -7,6 +7,7 @@ enum class ReadingAction {
 
 enum class ReadingActionOrigin {
     DETAIL_SCREEN,
+    NOVELTIES_SCREEN,
     LIBRARY_BULK_ACTION,
     NOTIFICATION_ACTION,
 }

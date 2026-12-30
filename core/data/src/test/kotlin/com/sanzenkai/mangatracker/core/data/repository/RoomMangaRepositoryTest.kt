@@ -299,6 +299,40 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun recentChapterFeedExcludesRegistrationBaselineAndReflectsReadState() = runBlocking {
+        val manga = testManga.copy(createdAtEpochMillis = 10L)
+        repository.registerManga(
+            manga = manga,
+            initialChapters = listOf(
+                numberedChapter("baseline-10", "10", "https://example.test/10"),
+            ),
+            detectedAtEpochMillis = 10L,
+        )
+        repository.saveFoundChapters(
+            mangaId = manga.id,
+            snapshot = completeSnapshot(
+                numberedChapter("new-11", "11", "https://example.test/11"),
+            ),
+            detectedAtEpochMillis = 20L,
+        )
+
+        val recent = repository.observeRecentlyFoundChapters(15L).first()
+        assertEquals(1, recent.size)
+        assertEquals("Chapter 11", recent.single().chapterLabel)
+        assertEquals("https://example.test/11", recent.single().chapterUrl)
+        assertEquals("Test manga", recent.single().mangaTitle)
+        assertFalse(recent.single().isRead)
+
+        repository.setChapterReadState(
+            chapterId = recent.single().chapterId,
+            action = ReadingAction.READ,
+            origin = ReadingActionOrigin.NOVELTIES_SCREEN,
+            occurredAtEpochMillis = 30L,
+        )
+        assertTrue(repository.observeRecentlyFoundChapters(15L).first().single().isRead)
+    }
+
+    @Test
     fun recordingCheckAttemptsRetainsOnlyTheLatestHundredPerManga() = runBlocking {
         repository.saveManga(testManga)
 

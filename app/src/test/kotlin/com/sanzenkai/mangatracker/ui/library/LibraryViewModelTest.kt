@@ -21,6 +21,7 @@ import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.model.ReadingHistoryEntry
+import com.sanzenkai.mangatracker.core.domain.model.RecentlyFoundChapter
 import com.sanzenkai.mangatracker.core.domain.model.SiteConfiguration
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
@@ -307,6 +308,10 @@ class LibraryViewModelTest {
         ): MangaSourceReplacementResult = error("Not used in this test")
 
         override fun observeChapters(mangaId: String): Flow<List<TrackedChapter>> = emptyFlow()
+
+        override fun observeRecentlyFoundChapters(
+            sinceEpochMillis: Long,
+        ): Flow<List<RecentlyFoundChapter>> = emptyFlow()
 
         override fun observeUnreadCount(mangaId: String): Flow<Int> = emptyFlow()
 

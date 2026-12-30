@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterWithReadingState
+import com.sanzenkai.mangatracker.core.data.local.entity.RecentlyFoundChapterRow
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -35,6 +36,29 @@ interface ChapterDao {
         """,
     )
     fun observeForManga(mangaId: String): Flow<List<ChapterWithReadingState>>
+
+    @Query(
+        """
+        SELECT chapter.id AS chapterId,
+               chapter.mangaId AS mangaId,
+               manga.title AS mangaTitle,
+               chapter.label AS chapterLabel,
+               chapter.url AS chapterUrl,
+               chapter.firstDetectedAtEpochMillis AS firstDetectedAtEpochMillis,
+               COALESCE(reading_state.isRead, 0) AS isRead
+        FROM chapter
+        INNER JOIN manga ON manga.id = chapter.mangaId
+        LEFT JOIN reading_state ON reading_state.chapterId = chapter.id
+        WHERE chapter.firstDetectedAtEpochMillis >= :sinceEpochMillis
+          AND chapter.firstDetectedAtEpochMillis > manga.createdAtEpochMillis
+        ORDER BY chapter.firstDetectedAtEpochMillis DESC,
+                 manga.title COLLATE NOCASE ASC,
+                 chapter.id ASC
+        """,
+    )
+    fun observeRecentlyFoundChapters(
+        sinceEpochMillis: Long,
+    ): Flow<List<RecentlyFoundChapterRow>>
 
     @Query(
         """
