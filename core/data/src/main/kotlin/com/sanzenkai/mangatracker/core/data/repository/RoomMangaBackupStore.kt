@@ -93,6 +93,8 @@ internal class RoomMangaBackupStore(
                                     chapter.label,
                                     chapter.normalizedNumber,
                                 ),
+                                isForecastEligible = chapter.isForecastEligible ||
+                                    entry.wasFoundInSuccessfulCheck(chapter),
                             )
                         }
                     val existing = chapterDao.getBySourceKey(
@@ -305,6 +307,14 @@ internal class RoomMangaBackupStore(
         }
     }
 }
+
+private fun MangaBackupEntry.wasFoundInSuccessfulCheck(chapter: TrackedChapter): Boolean =
+    chapter.firstDetectedAtEpochMillis > manga.createdAtEpochMillis &&
+        checkAttempts.any { attempt ->
+            attempt.outcome == "SUCCESS" &&
+                (attempt.finishedAtEpochMillis ?: attempt.startedAtEpochMillis) ==
+                chapter.firstDetectedAtEpochMillis
+        }
 
 private fun MangaEntity.matchesBackupIdentity(manga: Manga): Boolean =
     normalizedDomain == manga.normalizedDomain &&

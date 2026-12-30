@@ -195,6 +195,52 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun restoringLegacyBackupUsesSuccessfulCheckHistoryButNotRegistrationOrCorrections() =
+        runBlocking {
+            val manga = testManga.copy(createdAtEpochMillis = 10L)
+            val snapshot = MangaBackupSnapshot(
+                exportedAtEpochMillis = 100L,
+                mangas = listOf(
+                    MangaBackupEntry(
+                        manga = manga,
+                        chapters = listOf(
+                            backupChapter("found-by-check", 50L),
+                            backupChapter("manual-correction", 60L),
+                            backupChapter("registered", 10L),
+                        ),
+                        readingHistory = emptyList(),
+                        monitoringSettings = null,
+                        checkAttempts = listOf(
+                            CheckAttempt(
+                                id = "successful-check",
+                                mangaId = manga.id,
+                                trigger = "AUTOMATIC",
+                                startedAtEpochMillis = 40L,
+                                finishedAtEpochMillis = 50L,
+                                outcome = "SUCCESS",
+                                errorCode = null,
+                            ),
+                        ),
+                    ),
+                ),
+                siteConfigurations = emptyList(),
+            )
+
+            repository.restoreBackup(snapshot)
+
+            val eligibilityByKey = repository.observeChapters(manga.id).first()
+                .associate { it.sourceChapterKey to it.isForecastEligible }
+            assertEquals(
+                mapOf(
+                    "found-by-check" to true,
+                    "manual-correction" to false,
+                    "registered" to false,
+                ),
+                eligibilityByKey,
+            )
+        }
+
+    @Test
     fun replacingSourceKeepsReadHistoryAndDoesNotQueueExistingChapters() = runBlocking {
         val manga = testManga.copy(
             normalizedDomain = "old.example",
@@ -1541,9 +1587,45 @@ class RoomMangaRepositoryTest {
                     object : SupportSQLiteOpenHelper.Callback(6) {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             db.execSQL(
-                                "CREATE TABLE `chapter` (`id` TEXT NOT NULL PRIMARY KEY)",
+                                """
+                                CREATE TABLE `manga` (
+                                    `id` TEXT NOT NULL PRIMARY KEY,
+                                    `createdAtEpochMillis` INTEGER NOT NULL
+                                )
+                                """.trimIndent(),
                             )
-                            db.execSQL("INSERT INTO `chapter` (`id`) VALUES ('legacy-chapter')")
+                            db.execSQL(
+                                """
+                                CREATE TABLE `chapter` (
+                                    `id` TEXT NOT NULL PRIMARY KEY,
+                                    `mangaId` TEXT NOT NULL,
+                                    `firstDetectedAtEpochMillis` INTEGER NOT NULL
+                                )
+                                """.trimIndent(),
+                            )
+                            db.execSQL(
+                                """
+                                CREATE TABLE `check_attempt` (
+                                    `mangaId` TEXT NOT NULL,
+                                    `startedAtEpochMillis` INTEGER NOT NULL,
+                                    `finishedAtEpochMillis` INTEGER,
+                                    `outcome` TEXT NOT NULL
+                                )
+                                """.trimIndent(),
+                            )
+                            db.execSQL(
+                                "INSERT INTO `manga` VALUES ('legacy-manga', 10)",
+                            )
+                            db.execSQL(
+                                "INSERT INTO `chapter` VALUES " +
+                                    "('found-by-check', 'legacy-manga', 50), " +
+                                    "('registered', 'legacy-manga', 10), " +
+                                    "('manual-correction', 'legacy-manga', 60)",
+                            )
+                            db.execSQL(
+                                "INSERT INTO `check_attempt` VALUES " +
+                                    "('legacy-manga', 40, 50, 'SUCCESS')",
+                            )
                         }
 
                         override fun onUpgrade(
@@ -1561,11 +1643,26 @@ class RoomMangaRepositoryTest {
             MIGRATION_6_7.migrate(migrationDatabase)
 
             migrationDatabase.query(
-                "SELECT `id`, `isForecastEligible` FROM `chapter` WHERE `id` = 'legacy-chapter'",
+                """
+                SELECT `id`, `isForecastEligible`
+                FROM `chapter`
+                ORDER BY `id` ASC
+                """.trimIndent(),
             ).use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals("legacy-chapter", cursor.getString(0))
-                assertEquals(0, cursor.getInt(1))
+                val eligibilityById = buildMap {
+                    do {
+                        put(cursor.getString(0), cursor.getInt(1) == 1)
+                    } while (cursor.moveToNext())
+                }
+                assertEquals(
+                    mapOf(
+                        "found-by-check" to true,
+                        "manual-correction" to false,
+                        "registered" to false,
+                    ),
+                    eligibilityById,
+                )
             }
         } finally {
             helper.close()
@@ -2212,6 +2309,21 @@ class RoomMangaRepositoryTest {
         ValidatedChapterSnapshot.fromParserSuccess(
             chapters = chapters.toList(),
             isComplete = true,
+        )
+
+    private fun backupChapter(id: String, detectedAtEpochMillis: Long) =
+        TrackedChapter(
+            id = id,
+            mangaId = testManga.id,
+            sourceChapterKey = id,
+            label = "Chapter $id",
+            chapterKind = "NUMBERED",
+            normalizedNumber = id,
+            url = "https://example.test/$id",
+            publishedAtEpochMillis = null,
+            firstDetectedAtEpochMillis = detectedAtEpochMillis,
+            notificationPostedAtEpochMillis = null,
+            isRead = false,
         )
 
     private val testManga =

@@ -126,5 +126,26 @@ val MIGRATION_6_7 =
             db.execSQL(
                 "ALTER TABLE `chapter` ADD COLUMN `isForecastEligible` INTEGER NOT NULL DEFAULT 0",
             )
+            db.execSQL(
+                """
+                UPDATE `chapter`
+                SET `isForecastEligible` = 1
+                WHERE `firstDetectedAtEpochMillis` > (
+                    SELECT `createdAtEpochMillis`
+                    FROM `manga`
+                    WHERE `manga`.`id` = `chapter`.`mangaId`
+                )
+                AND EXISTS (
+                    SELECT 1
+                    FROM `check_attempt`
+                    WHERE `check_attempt`.`mangaId` = `chapter`.`mangaId`
+                      AND `check_attempt`.`outcome` = 'SUCCESS'
+                      AND COALESCE(
+                          `check_attempt`.`finishedAtEpochMillis`,
+                          `check_attempt`.`startedAtEpochMillis`
+                      ) = `chapter`.`firstDetectedAtEpochMillis`
+                )
+                """.trimIndent(),
+            )
         }
     }

@@ -21,6 +21,7 @@ import com.sanzenkai.mangatracker.core.parser.engine.ParserRegistry
 import com.sanzenkai.mangatracker.core.parser.engine.SiteDiscoveryEngine
 import com.sanzenkai.mangatracker.parsers.site.MangaSiteParsers
 import com.sanzenkai.mangatracker.ui.details.MangaDetailViewModel
+import com.sanzenkai.mangatracker.ui.calendar.ReleaseCalendarViewModelFactory
 import com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryViewModel
 import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
 import com.sanzenkai.mangatracker.ui.novelties.NoveltiesViewModel
@@ -128,6 +129,8 @@ class AppContainer(context: Context) {
             )
     val noveltiesViewModelFactory: ViewModelProvider.Factory =
         NoveltiesViewModelFactory(mangaRepository)
+    val releaseCalendarViewModelFactory: ViewModelProvider.Factory =
+        ReleaseCalendarViewModelFactory(mangaRepository)
     val settingsViewModelFactory: ViewModelProvider.Factory =
         SettingsViewModelFactory(
             libraryPreferencesRepository,

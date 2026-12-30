@@ -37,6 +37,8 @@ import com.sanzenkai.mangatracker.notifications.NotificationPermissionPromptStor
 import com.sanzenkai.mangatracker.notifications.openAppNotificationSettings
 import com.sanzenkai.mangatracker.ui.details.MangaDetailScreen
 import com.sanzenkai.mangatracker.ui.details.MangaDetailViewModel
+import com.sanzenkai.mangatracker.ui.calendar.ReleaseCalendarScreen
+import com.sanzenkai.mangatracker.ui.calendar.ReleaseCalendarViewModel
 import com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryScreen
 import com.sanzenkai.mangatracker.ui.discovery.SiteDiscoveryViewModel
 import com.sanzenkai.mangatracker.ui.library.LibraryScreen
@@ -55,6 +57,7 @@ private const val SITE_DISCOVERY_ROUTE = "site-discovery"
 private const val SETTINGS_ROUTE = "settings"
 private const val SITE_HEALTH_ROUTE = "site-health"
 private const val NOVELTIES_ROUTE = "novelties"
+private const val RELEASE_CALENDAR_ROUTE = "release-calendar"
 private const val DETAIL_ROUTE = "manga/{mangaId}"
 
 @Composable
@@ -195,6 +198,7 @@ fun MangaTrackerNavigation(
                 onFavoriteSelected = viewModel::favoriteSelected,
                 onRemoveSelected = viewModel::removeSelectedMangas,
                 onOpenNovelties = { navController.navigate(NOVELTIES_ROUTE) },
+                onOpenCalendar = { navController.navigate(RELEASE_CALENDAR_ROUTE) },
                 onMangaClick = { mangaId ->
                     navController.navigate("manga/${Uri.encode(mangaId)}")
                 },
@@ -219,6 +223,21 @@ fun MangaTrackerNavigation(
                             .launchUrl(context, url.toUri())
                     } catch (_: ActivityNotFoundException) {
                         viewModel.reportOpenFailure()
+                    }
+                },
+            )
+        }
+        composable(RELEASE_CALENDAR_ROUTE) {
+            val viewModel: ReleaseCalendarViewModel = viewModel(
+                factory = container.releaseCalendarViewModelFactory,
+            )
+            val state = viewModel.uiState.collectAsStateWithLifecycle()
+            ReleaseCalendarScreen(
+                state = state.value,
+                onBack = { navController.popBackStack() },
+                onMangaClick = { mangaId ->
+                    navController.navigate("manga/${Uri.encode(mangaId)}") {
+                        launchSingleTop = true
                     }
                 },
             )

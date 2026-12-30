@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -107,6 +108,7 @@ fun LibraryScreen(
     onFavoriteSelected: () -> Unit = {},
     onRemoveSelected: () -> Unit,
     onOpenNovelties: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
     onMonitoringReactivationSummaryDismissed: () -> Unit = {},
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
@@ -239,6 +241,19 @@ fun LibraryScreen(
                                 expanded = isOverflowMenuExpanded,
                                 onDismissRequest = { isOverflowMenuExpanded = false },
                             ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.release_calendar_title)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Filled.CalendarMonth,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        isOverflowMenuExpanded = false
+                                        onOpenCalendar()
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.novelties_title)) },
                                     onClick = {

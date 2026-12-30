@@ -39,6 +39,7 @@ class LibraryScreenVisualTest {
         var selectedLayout: LibraryLayout? = null
         var selectedSortOrder: LibrarySortOrder? = null
         var filtersCleared = false
+        var calendarOpened = false
         composeRule.setContent {
             MaterialTheme {
                 LibraryScreen(
@@ -64,6 +65,7 @@ class LibraryScreenVisualTest {
                     onMarkSelectedAsRead = {},
                     onMarkSelectedAsUnread = {},
                     onRemoveSelected = {},
+                    onOpenCalendar = { calendarOpened = true },
                 )
             }
         }
@@ -77,6 +79,13 @@ class LibraryScreenVisualTest {
         ).performClick()
         composeRule.onNodeWithText(context.getString(R.string.library_search_label))
             .assertIsFocused()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_more_actions),
+        ).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.release_calendar_title))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(calendarOpened)
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.library_more_actions),
         ).performClick()
