@@ -9,6 +9,7 @@ import android.os.Build
 import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -193,7 +194,9 @@ fun MangaTrackerNavigation(
                 onMarkAsRead = viewModel::markAsRead,
                 onOpenChapter = { url ->
                     try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                        CustomTabsIntent.Builder()
+                            .build()
+                            .launchUrl(context, url.toUri())
                     } catch (_: ActivityNotFoundException) {
                         viewModel.reportOpenFailure()
                     }
@@ -303,11 +306,32 @@ fun MangaTrackerNavigation(
                     pendingSourceReplacementMangaId = id
                     navController.navigate(SITE_DISCOVERY_ROUTE)
                 },
-                onOpenChapter = { url ->
+                onOpenChapter = {},
+                onOpenChapterSucceeded = { url ->
                     try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                        CustomTabsIntent.Builder()
+                            .build()
+                            .launchUrl(context, url.toUri())
+                        true
                     } catch (_: ActivityNotFoundException) {
                         viewModel.reportOpenFailure()
+                        false
+                    }
+                },
+                onOpenChapterExternally = { url ->
+                    try {
+                        val browserIntent = Intent(Intent.ACTION_VIEW, url.toUri())
+                            .addCategory(Intent.CATEGORY_BROWSABLE)
+                        context.startActivity(
+                            Intent.createChooser(
+                                browserIntent,
+                                context.getString(R.string.chapter_choose_browser),
+                            ),
+                        )
+                        true
+                    } catch (_: ActivityNotFoundException) {
+                        viewModel.reportOpenFailure()
+                        false
                     }
                 },
                 onTrackingStateChanged = viewModel::updateTrackingState,

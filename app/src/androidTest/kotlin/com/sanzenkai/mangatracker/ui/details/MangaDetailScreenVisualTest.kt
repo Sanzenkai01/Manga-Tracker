@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.ui.details
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,6 +10,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
@@ -41,7 +46,7 @@ class MangaDetailScreenVisualTest {
                     onMarkReadThrough = {},
                     onUndoReadThrough = {},
                     onDismissReadThroughUndo = {},
-                    onOpenChapter = openedUrls::add,
+                    onOpenChapter = { url -> openedUrls.add(url) },
                     onChangeCover = {},
                 )
             }
@@ -109,6 +114,7 @@ class MangaDetailScreenVisualTest {
     fun refreshIsInToolbarAndReadThroughRemainsInRowActions() {
         var refreshCount = 0
         var readThroughChapterId: String? = null
+        var externallyOpenedUrl: String? = null
         val chapter = trackedChapter("chapter-9", "Chapter 9")
         composeRule.setContent {
             MaterialTheme {
@@ -122,6 +128,10 @@ class MangaDetailScreenVisualTest {
                     onUndoReadThrough = {},
                     onDismissReadThroughUndo = {},
                     onOpenChapter = {},
+                    onOpenChapterExternally = { url ->
+                        externallyOpenedUrl = url
+                        true
+                    },
                     onChangeCover = {},
                 )
             }
@@ -140,6 +150,14 @@ class MangaDetailScreenVisualTest {
         composeRule.onNodeWithText(context.getString(R.string.chapter_read_through_action))
             .performClick()
         assertEquals(chapter.id, readThroughChapterId)
+        composeRule.onNodeWithContentDescription(
+            context.getString(
+                R.string.chapter_more_actions_accessibility,
+                localizeChapterLabel(chapter.label),
+            ),
+        ).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.chapter_open_external)).performClick()
+        assertEquals(chapter.url, externallyOpenedUrl)
     }
 
     @Test
@@ -206,6 +224,53 @@ class MangaDetailScreenVisualTest {
         ).assertIsDisplayed()
     }
 
+    @Test
+    fun returningFromChapterOffersReadActionWithoutMarkingItAutomatically() {
+        val chapter = trackedChapter("chapter-11", "Chapter 11")
+        val owner = TestLifecycleOwner()
+        val readChanges = mutableListOf<Pair<String, Boolean>>()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                MaterialTheme {
+                    MangaDetailScreen(
+                        state = detailState(chapters = listOf(chapter)),
+                        onBack = {},
+                        onRefresh = {},
+                        onMonitoringChanged = {},
+                        onChapterReadChanged = { id, isRead -> readChanges += id to isRead },
+                        onMarkReadThrough = {},
+                        onUndoReadThrough = {},
+                        onDismissReadThroughUndo = {},
+                        onOpenChapter = {},
+                        onOpenChapterSucceeded = { true },
+                        onChangeCover = {},
+                    )
+                }
+            }
+        }
+        composeRule.runOnIdle {
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        composeRule.onNodeWithText(localizeChapterLabel(chapter.label)).performClick()
+        assertEquals(emptyList<Pair<String, Boolean>>(), readChanges)
+        composeRule.runOnIdle {
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.chapter_mark_read_after_open_title))
+            .assertIsDisplayed()
+        assertEquals(emptyList<Pair<String, Boolean>>(), readChanges)
+        composeRule.onNodeWithText(context.getString(R.string.novelties_mark_read)).performClick()
+        assertEquals(listOf(chapter.id to true), readChanges)
+    }
+
     private fun detailState(
         chapters: List<TrackedChapter>,
         outcome: String? = null,
@@ -250,4 +315,8 @@ class MangaDetailScreenVisualTest {
         notificationPostedAtEpochMillis = null,
         isRead = isRead,
     )
+
+    private class TestLifecycleOwner : LifecycleOwner {
+        override val lifecycle: LifecycleRegistry = LifecycleRegistry(this)
+    }
 }

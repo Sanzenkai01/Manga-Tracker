@@ -114,6 +114,11 @@
     <string name="manga_stop_checks_confirmation_message">You are changing this manga to %1$s. Should automatic checks stop too?</string>
     <string name="manga_stop_checks_action">Stop checks</string>
     <string name="manga_keep_checks_action">Keep checks</string>
+    <string name="chapter_mark_read_after_open_title">Mark as read?</string>
+    <string name="chapter_mark_read_after_open_message">You opened %1$s. Would you like to mark it as read?</string>
+    <string name="chapter_keep_unread_action">Keep unread</string>
+    <string name="chapter_open_external">Choose external browser</string>
+    <string name="chapter_choose_browser">Open chapter with</string>
     <string name="novelties_title">Novelties</string>
     <string name="novelties_today">Today</string>
     <string name="novelties_yesterday">Yesterday</string>

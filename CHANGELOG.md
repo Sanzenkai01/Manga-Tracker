@@ -13,6 +13,13 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Passou: `.\gradlew.bat --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`.
 - Não publicado; controles visuais ainda precisam de conferência em dispositivo.
 
+### Leitura em Custom Tabs
+
+- Capítulos abertos nos detalhes e em Novidades usam Custom Tabs. A ação da linha também permite abrir pelo seletor do Android para escolher um navegador externo.
+- Ao voltar de um capítulo aberto nos detalhes, o app oferece marcar como lido; abrir não muda o estado automaticamente.
+- Passou: `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug`.
+- O teste de retorno foi compilado como teste instrumentado, mas não executado em dispositivo.
+
 ## 0.4.0 — 2026-12-29
 
 ### Modelos de parsing por domínio

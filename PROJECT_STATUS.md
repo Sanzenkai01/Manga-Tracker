@@ -26,6 +26,7 @@
 - O CI e o workflow de release executam também `:core:domain:test`, que cobre as regras de acompanhamento.
 - A biblioteca pode filtrar por status (Lendo, Planejo ler, Pausado e Concluído) ou Favoritos. Os detalhes permitem alterar status/favorito e perguntam se devem parar as buscas ao pausar ou concluir um mangá monitorado.
 - Status e favoritos são persistidos em Room por migração não destrutiva 4→5 e incluídos no backup JSON v3; backups v1/v2 recebem valores padrão ao importar.
+- Capítulos abertos nos detalhes e em Novidades usam Custom Tabs; a ação de capítulo nos detalhes permite escolher um navegador externo pelo seletor do Android. Ao voltar da abertura nos detalhes, o app oferece marcar como lido sem alterar a leitura automaticamente.
 
 ## Validação desta sequência
 
@@ -52,4 +53,5 @@
 - Backup automático: passaram os testes direcionados de persistência DataStore, retenção de três arquivos, agendamento semanal e estado de Configurações.
 - Conferência manual em dispositivo/emulador ainda pendente, inclusive as ações de configurar site e tentar novamente.
 - Para status/favoritos: passaram `.\gradlew.bat --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest`; a migração legada, filtros combinados e compatibilidade de backup v2 foram exercitados. O fluxo visual ainda precisa ser conferido no celular.
+- Para Custom Tabs e retorno à leitura: passaram `.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug`. O teste instrumentado de retorno foi compilado, não executado.
 - Histórico de versões, alterações e releases: [CHANGELOG.md](./CHANGELOG.md).

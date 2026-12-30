@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +77,8 @@ import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_OUTCOME_INCOMPLETE_LIST
 import com.sanzenkai.mangatracker.ui.components.MangaCoverImage
 import com.sanzenkai.mangatracker.ui.labelResource
 import com.sanzenkai.mangatracker.ui.readingStatusAt
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -101,11 +105,38 @@ fun MangaDetailScreen(
     onOpenChapter: (String) -> Unit,
     onChangeCover: () -> Unit,
     onChangeSite: (String) -> Unit = {},
+    onOpenChapterSucceeded: (String) -> Boolean = { url ->
+        onOpenChapter(url)
+        true
+    },
+    onOpenChapterExternally: (String) -> Boolean = onOpenChapterSucceeded,
     onTrackingStateChanged: (MangaStatus, Boolean, Boolean) -> Unit = { _, _, _ -> },
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var isActionsMenuExpanded by remember { mutableStateOf(false) }
     var pendingStatusConfirmation by remember { mutableStateOf<MangaStatus?>(null) }
+    val pendingReadChapterIdState = remember { mutableStateOf<String?>(null) }
+    var isReadConfirmationVisible by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        var chapterWasOpened = false
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    chapterWasOpened = pendingReadChapterIdState.value != null
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (chapterWasOpened && pendingReadChapterIdState.value != null) {
+                        isReadConfirmationVisible = true
+                    }
+                    chapterWasOpened = false
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val readThroughCount = state.undoReadChapterIds.size
     val readThroughMessage = pluralStringResource(
         R.plurals.chapters_marked_read_through,
@@ -128,6 +159,47 @@ fun MangaDetailScreen(
         }
     }
     val currentManga = state.manga
+    val pendingReadChapter = state.chapters.firstOrNull {
+        it.id == pendingReadChapterIdState.value
+    }
+    if (isReadConfirmationVisible && pendingReadChapter != null && !pendingReadChapter.isRead) {
+        AlertDialog(
+            onDismissRequest = {
+                isReadConfirmationVisible = false
+                pendingReadChapterIdState.value = null
+            },
+            title = { Text(stringResource(R.string.chapter_mark_read_after_open_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.chapter_mark_read_after_open_message,
+                        localizeChapterLabel(pendingReadChapter.label),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onChapterReadChanged(pendingReadChapter.id, true)
+                        isReadConfirmationVisible = false
+                        pendingReadChapterIdState.value = null
+                    },
+                ) {
+                    Text(stringResource(R.string.novelties_mark_read))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        isReadConfirmationVisible = false
+                        pendingReadChapterIdState.value = null
+                    },
+                ) {
+                    Text(stringResource(R.string.chapter_keep_unread_action))
+                }
+            },
+        )
+    }
     pendingStatusConfirmation?.let { status ->
         currentManga?.let { manga ->
             AlertDialog(
@@ -248,7 +320,17 @@ fun MangaDetailScreen(
                 onMonitoringChanged = onMonitoringChanged,
                 onChapterReadChanged = onChapterReadChanged,
                 onMarkReadThrough = onMarkReadThrough,
-                onOpenChapter = onOpenChapter,
+                onOpenChapter = { chapter ->
+                    pendingReadChapterIdState.value = chapter.id.takeUnless { chapter.isRead }
+                    isReadConfirmationVisible = false
+                    val opened = onOpenChapterSucceeded(chapter.url)
+                    if (!opened) pendingReadChapterIdState.value = null
+                },
+                onOpenChapterExternally = { chapter ->
+                    pendingReadChapterIdState.value = chapter.id.takeUnless { chapter.isRead }
+                    isReadConfirmationVisible = false
+                    if (!onOpenChapterExternally(chapter.url)) pendingReadChapterIdState.value = null
+                },
                 onStatusChanged = { status ->
                     currentManga?.let { manga ->
                         if (
@@ -282,7 +364,8 @@ private fun MangaDetailsContent(
     onMonitoringChanged: (Boolean) -> Unit,
     onChapterReadChanged: (String, Boolean) -> Unit,
     onMarkReadThrough: (String) -> Unit,
-    onOpenChapter: (String) -> Unit,
+    onOpenChapter: (TrackedChapter) -> Unit,
+    onOpenChapterExternally: (TrackedChapter) -> Unit,
     onStatusChanged: (MangaStatus) -> Unit,
     onFavoriteChanged: (Boolean) -> Unit,
 ) {
@@ -306,7 +389,7 @@ private fun MangaDetailsContent(
         oldestUnreadChapter(chapters)?.let { chapter ->
             item {
                 Button(
-                    onClick = { onOpenChapter(chapter.url) },
+                    onClick = { onOpenChapter(chapter) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.continue_reading))
@@ -397,7 +480,8 @@ private fun MangaDetailsContent(
                 ChapterRow(
                     chapter = chapter,
                     lastSuccessfulCheckAtEpochMillis = monitoringSettings?.lastSuccessAtEpochMillis,
-                    onOpen = { onOpenChapter(chapter.url) },
+                    onOpen = { onOpenChapter(chapter) },
+                    onOpenExternal = { onOpenChapterExternally(chapter) },
                     onReadChanged = { onChapterReadChanged(chapter.id, it) },
                     onMarkReadThrough = { onMarkReadThrough(chapter.id) },
                 )
@@ -547,6 +631,7 @@ private fun ChapterRow(
     chapter: TrackedChapter,
     lastSuccessfulCheckAtEpochMillis: Long?,
     onOpen: () -> Unit,
+    onOpenExternal: () -> Unit,
     onReadChanged: (Boolean) -> Unit,
     onMarkReadThrough: () -> Unit,
 ) {
@@ -666,6 +751,13 @@ private fun ChapterRow(
                         onClick = {
                             isMenuExpanded = false
                             onMarkReadThrough()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chapter_open_external)) },
+                        onClick = {
+                            isMenuExpanded = false
+                            onOpenExternal()
                         },
                     )
                 }

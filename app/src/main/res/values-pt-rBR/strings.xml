@@ -114,6 +114,11 @@
     <string name="manga_stop_checks_confirmation_message">O status deste mangá será %1$s. Também deseja parar as buscas automáticas?</string>
     <string name="manga_stop_checks_action">Parar buscas</string>
     <string name="manga_keep_checks_action">Manter buscas</string>
+    <string name="chapter_mark_read_after_open_title">Marcar como lido?</string>
+    <string name="chapter_mark_read_after_open_message">Você abriu %1$s. Deseja marcá-lo como lido?</string>
+    <string name="chapter_keep_unread_action">Manter não lido</string>
+    <string name="chapter_open_external">Escolher navegador externo</string>
+    <string name="chapter_choose_browser">Abrir capítulo com</string>
     <string name="novelties_title">Novidades</string>
     <string name="novelties_today">Hoje</string>
     <string name="novelties_yesterday">Ontem</string>
