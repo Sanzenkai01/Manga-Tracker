@@ -2,13 +2,14 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.8.1 — em desenvolvimento, não publicada
+## 0.8.1 — 2026-12-30
 
 ### Busca e seleção da biblioteca
 
 - A lupa abre e fecha o campo de busca; o X limpa texto ou fecha quando vazio, e o botão voltar limpa o filtro e fecha o campo.
 - As cinco ações da barra de seleção ficam visíveis em largura uniforme, com ícone acima do texto curto.
 - A busca da biblioteca recebeu testes instrumentados de abertura, limpeza e fechamento.
+- Release `v0.8.1` publicada com APK assinado `manga-tracker.apk` e checksum `manga-tracker.apk.sha256`; o checksum baixado corresponde ao APK publicado.
 
 ## 0.8.0 — não publicada
 
