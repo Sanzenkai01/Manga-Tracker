@@ -461,45 +461,49 @@ private fun RatingControl(
     rating: Int?,
     onRatingChanged: (Int?) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(
             text = stringResource(R.string.manga_rating_title),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(modifier = Modifier.weight(1f)) {
-                (1..5).forEach { value ->
-                    IconButton(
-                        onClick = { onRatingChanged(value) },
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = if ((rating ?: 0) >= value) {
-                                Icons.Filled.Star
-                            } else {
-                                Icons.Outlined.StarBorder
-                            },
-                            contentDescription = stringResource(
-                                R.string.manga_rating_accessibility,
-                                value,
-                            ),
-                            tint = if ((rating ?: 0) >= value) {
-                                MaterialTheme.colorScheme.tertiary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
+            (1..5).forEach { value ->
+                IconButton(
+                    onClick = { onRatingChanged(value) },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = if ((rating ?: 0) >= value) {
+                            Icons.Filled.Star
+                        } else {
+                            Icons.Outlined.StarBorder
+                        },
+                        contentDescription = stringResource(
+                            R.string.manga_rating_accessibility,
+                            value,
+                        ),
+                        tint = if ((rating ?: 0) >= value) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
                 }
             }
-            if (rating != null) {
-                TextButton(onClick = { onRatingChanged(null) }) {
-                    Text(stringResource(R.string.manga_rating_remove))
-                }
+        }
+        if (rating != null) {
+            TextButton(onClick = { onRatingChanged(null) }) {
+                Text(stringResource(R.string.manga_rating_remove))
             }
         }
     }
@@ -512,14 +516,19 @@ private fun TrackingStatusControls(
     onFavoriteChanged: (Boolean) -> Unit,
 ) {
     var isStatusMenuExpanded by remember(manga.id) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(
             text = stringResource(R.string.manga_status_title),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box {
@@ -544,7 +553,6 @@ private fun TrackingStatusControls(
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
             IconButton(
                 onClick = { onFavoriteChanged(!manga.isFavorite) },
                 modifier = Modifier.size(48.dp),

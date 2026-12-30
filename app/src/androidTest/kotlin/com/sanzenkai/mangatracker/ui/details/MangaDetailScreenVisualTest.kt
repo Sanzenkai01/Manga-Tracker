@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -22,14 +23,48 @@ import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class MangaDetailScreenVisualTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun statusIsAlignedRightAndRatingIsCentered() {
+        composeRule.setContent {
+            MaterialTheme {
+                MangaDetailScreen(
+                    state = detailState(chapters = emptyList(), rating = 4),
+                    onBack = {},
+                    onRefresh = {},
+                    onMonitoringChanged = {},
+                    onChapterReadChanged = { _, _ -> },
+                    onMarkReadThrough = {},
+                    onUndoReadThrough = {},
+                    onDismissReadThroughUndo = {},
+                    onOpenChapter = {},
+                    onChangeCover = {},
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val rootCenter = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center.x
+        val statusCenter = composeRule.onNodeWithText(
+            context.getString(R.string.manga_status_title),
+        ).fetchSemanticsNode().boundsInRoot.center.x
+        val ratingCenter = composeRule.onNodeWithText(
+            context.getString(R.string.manga_rating_title),
+        ).fetchSemanticsNode().boundsInRoot.center.x
+
+        assertTrue(statusCenter > rootCenter)
+        assertTrue(abs(ratingCenter - rootCenter) < 2f)
+    }
 
     @Test
     fun tappingChapterOpensWithoutReadingAndIconMarksItRead() {
@@ -306,6 +341,7 @@ class MangaDetailScreenVisualTest {
         chapters: List<TrackedChapter>,
         outcome: String? = null,
         lastSuccessAtEpochMillis: Long = System.currentTimeMillis() - 10 * 60_000L,
+        rating: Int? = null,
     ) = MangaDetailUiState(
         isLoading = false,
         manga = Manga(
@@ -318,6 +354,7 @@ class MangaDetailScreenVisualTest {
             createdAtEpochMillis = 0L,
             updatedAtEpochMillis = 0L,
             status = MangaStatus.READING,
+            rating = rating,
         ),
         chapters = chapters,
         monitoringSettings = MonitoringSettings(
