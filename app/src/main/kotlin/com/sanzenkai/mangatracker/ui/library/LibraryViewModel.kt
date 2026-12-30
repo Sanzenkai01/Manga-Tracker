@@ -54,6 +54,7 @@ class LibraryViewModel(
             readFilter = interaction.readFilter,
             statusFilter = interaction.statusFilter,
             favoriteOnly = interaction.favoriteOnly,
+            ratingFilter = interaction.ratingFilter,
             searchQuery = interaction.searchQuery,
             isRefreshing = interaction.isRefreshing,
             refreshSummary = interaction.refreshSummary,
@@ -112,11 +113,16 @@ class LibraryViewModel(
         interactionState.value = interactionState.value.copy(favoriteOnly = isEnabled)
     }
 
+    fun setRatingFilter(filter: LibraryRatingFilter) {
+        interactionState.value = interactionState.value.copy(ratingFilter = filter)
+    }
+
     fun clearFilters() {
         interactionState.value = interactionState.value.copy(
             readFilter = LibraryReadFilter.ALL,
             statusFilter = LibraryStatusFilter.ALL,
             favoriteOnly = false,
+            ratingFilter = LibraryRatingFilter.ALL,
         )
     }
 
@@ -377,6 +383,7 @@ class LibraryViewModel(
         val readFilter: LibraryReadFilter = LibraryReadFilter.ALL,
         val statusFilter: LibraryStatusFilter = LibraryStatusFilter.ALL,
         val favoriteOnly: Boolean = false,
+        val ratingFilter: LibraryRatingFilter = LibraryRatingFilter.ALL,
         val searchQuery: String = "",
         val isRefreshing: Boolean = false,
         val refreshSummary: LibraryRefreshSummary? = null,

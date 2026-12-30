@@ -149,3 +149,10 @@ val MIGRATION_6_7 =
             )
         }
     }
+
+val MIGRATION_7_8 =
+    object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `manga` ADD COLUMN `rating` INTEGER")
+        }
+    }

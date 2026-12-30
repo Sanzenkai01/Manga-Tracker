@@ -115,6 +115,10 @@
     <string name="manga_status_title">Status de leitura</string>
     <string name="manga_favorite_add">Adicionar aos favoritos</string>
     <string name="manga_favorite_remove">Remover dos favoritos</string>
+    <string name="manga_rating_title">Nota</string>
+    <string name="manga_rating_remove">Remover nota</string>
+    <string name="manga_rating_accessibility">Nota %1$d de 5</string>
+    <string name="manga_rating_badge">★ %1$d</string>
     <string name="chapter_mark_read_after_open_title">Marcar como lido?</string>
     <string name="chapter_mark_read_after_open_message">Você abriu %1$s. Deseja marcá-lo como lido?</string>
     <string name="chapter_keep_unread_action">Manter não lido</string>
@@ -238,9 +242,11 @@
     <string name="library_filter_empty_unread">Nenhum mangá com capítulos não lidos.</string>
     <string name="library_filter_favorites">Favoritos</string>
     <string name="library_filter_favorites_option">Somente favoritos</string>
+    <string name="library_filter_unrated">Sem nota</string>
     <string name="library_filter_sheet_reading">Leitura</string>
     <string name="library_filter_sheet_status">Status</string>
     <string name="library_filter_sheet_favorites">Favoritos</string>
+    <string name="library_filter_sheet_rating">Nota</string>
     <string name="library_filter_sheet_sort">Ordenação</string>
     <string name="library_filter_clear">Limpar filtros</string>
     <string name="library_status_filter_all">Todos os status</string>
@@ -252,6 +258,7 @@
     <string name="library_sort_by">Ordenar por: %1$s</string>
     <string name="library_sort_recent">Atualizados recentemente</string>
     <string name="library_sort_unread">Mais capítulos não lidos</string>
+    <string name="library_sort_rating">Nota</string>
     <string name="library_sort_title">Nome</string>
     <plurals name="library_selection_count">
         <item quantity="one">%1$d selecionado</item>

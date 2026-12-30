@@ -23,6 +23,11 @@ enum class LibraryStatusFilter {
     COMPLETED,
 }
 
+enum class LibraryRatingFilter {
+    ALL,
+    UNRATED,
+}
+
 internal fun MangaSummary.readingStatus(): ReadingStatus? =
     when {
         newUnreadChapterCount > 0 -> ReadingStatus.NEW
@@ -38,6 +43,7 @@ data class LibraryUiState(
     val readFilter: LibraryReadFilter = LibraryReadFilter.ALL,
     val statusFilter: LibraryStatusFilter = LibraryStatusFilter.ALL,
     val favoriteOnly: Boolean = false,
+    val ratingFilter: LibraryRatingFilter = LibraryRatingFilter.ALL,
     val searchQuery: String = "",
     val sortOrder: LibrarySortOrder = LibrarySortOrder.TITLE,
     val isRefreshing: Boolean = false,
@@ -72,7 +78,12 @@ data class LibraryUiState(
                     LibraryStatusFilter.PAUSED -> manga.status == MangaStatus.PAUSED
                     LibraryStatusFilter.COMPLETED -> manga.status == MangaStatus.COMPLETED
                 }
-                matchesReadFilter && matchesStatusFilter && (!favoriteOnly || manga.isFavorite) &&
+                val matchesRatingFilter = when (ratingFilter) {
+                    LibraryRatingFilter.ALL -> true
+                    LibraryRatingFilter.UNRATED -> manga.rating == null
+                }
+                matchesReadFilter && matchesStatusFilter && matchesRatingFilter &&
+                    (!favoriteOnly || manga.isFavorite) &&
                     (normalizedQuery.isEmpty() ||
                         normalizeMangaSearchText(manga.title).contains(normalizedQuery))
             }
@@ -88,6 +99,9 @@ data class LibraryUiState(
                     }.then(titleComparator)
                 LibrarySortOrder.UNREAD_COUNT ->
                     compareByDescending<MangaSummary> { it.unreadChapterCount }
+                        .then(titleComparator)
+                LibrarySortOrder.RATING ->
+                    compareByDescending<MangaSummary> { it.rating ?: Int.MIN_VALUE }
                         .then(titleComparator)
                 LibrarySortOrder.TITLE -> titleComparator
             }

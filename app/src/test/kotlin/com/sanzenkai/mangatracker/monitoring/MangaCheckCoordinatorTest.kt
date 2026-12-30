@@ -1094,6 +1094,9 @@ class MangaCheckCoordinatorTest {
             isFavorite: Boolean?,
         ): Int = error("Not used in this test")
 
+        override suspend fun setMangaRating(mangaId: String, rating: Int?): Boolean =
+            error("Not used in this test")
+
         override suspend fun reactivateMonitoringForPausedOrCompleted():
             com.sanzenkai.mangatracker.core.domain.model.MonitoringStatusReactivationResult =
             error("Not used in this test")

@@ -15,6 +15,7 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_5_6
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_6_7
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_7_8
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
@@ -1670,6 +1671,54 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun ratingMigrationPreservesMangaRowsAndDefaultsToNoRating() {
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(
+                    object : SupportSQLiteOpenHelper.Callback(7) {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            db.execSQL(
+                                """
+                                CREATE TABLE `manga` (
+                                    `id` TEXT NOT NULL PRIMARY KEY,
+                                    `title` TEXT NOT NULL
+                                )
+                                """.trimIndent(),
+                            )
+                            db.execSQL(
+                                "INSERT INTO `manga` VALUES ('legacy-manga', 'Legacy manga')",
+                            )
+                        }
+
+                        override fun onUpgrade(
+                            db: SupportSQLiteDatabase,
+                            oldVersion: Int,
+                            newVersion: Int,
+                        ) = Unit
+                    },
+                )
+                .build(),
+        )
+        try {
+            val migrationDatabase = helper.writableDatabase
+
+            MIGRATION_7_8.migrate(migrationDatabase)
+
+            migrationDatabase.query(
+                "SELECT `id`, `title`, `rating` FROM `manga`",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("legacy-manga", cursor.getString(0))
+                assertEquals("Legacy manga", cursor.getString(1))
+                assertTrue(cursor.isNull(2))
+            }
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
     fun customCoverIsPersistedWithoutReplacingTheOriginalCover() = runBlocking {
         val manga = testManga.copy(
             originalCoverUrl = "https://cdn.example.test/original-cover.jpg",
@@ -1730,6 +1779,26 @@ class RoomMangaRepositoryTest {
         assertTrue(settings?.isEnabled == true)
         assertEquals(80L, settings?.lastAttemptAtEpochMillis)
         assertEquals(70L, settings?.lastSuccessAtEpochMillis)
+    }
+
+    @Test
+    fun mangaRatingIsPersistedAndCanBeRemoved() = runBlocking {
+        repository.saveManga(testManga)
+
+        assertTrue(repository.setMangaRating(testManga.id, 4))
+
+        val rated = repository.observeManga(testManga.id).first()
+        val ratedSummary = repository.observeLibrary().first().single()
+        assertEquals(4, rated?.rating)
+        assertEquals(4, ratedSummary.rating)
+
+        assertTrue(repository.setMangaRating(testManga.id, null))
+        assertNull(repository.observeManga(testManga.id).first()?.rating)
+        assertNull(repository.observeLibrary().first().single().rating)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.setMangaRating(testManga.id, 6) }
+        }
+        Unit
     }
 
     @Test
@@ -2091,6 +2160,7 @@ class RoomMangaRepositoryTest {
             MIGRATION_4_5,
             MIGRATION_5_6,
             MIGRATION_6_7,
+            MIGRATION_7_8,
         )
             .allowMainThreadQueries()
             .build()

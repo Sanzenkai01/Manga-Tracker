@@ -8,7 +8,7 @@ data class MangaBackupSnapshot(
     val formatVersion: Int = CURRENT_FORMAT_VERSION,
 ) {
     companion object {
-        const val CURRENT_FORMAT_VERSION = 4
+        const val CURRENT_FORMAT_VERSION = 5
     }
 }
 

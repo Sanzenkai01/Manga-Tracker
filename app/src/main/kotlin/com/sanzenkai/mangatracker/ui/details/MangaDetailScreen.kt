@@ -113,6 +113,7 @@ fun MangaDetailScreen(
     },
     onOpenChapterExternally: (String) -> Boolean = onOpenChapterSucceeded,
     onTrackingStateChanged: (MangaStatus, Boolean) -> Unit = { _, _ -> },
+    onRatingChanged: (Int?) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var isActionsMenuExpanded by remember { mutableStateOf(false) }
@@ -306,6 +307,7 @@ fun MangaDetailScreen(
                         onTrackingStateChanged(manga.status, isFavorite)
                     }
                 },
+                onRatingChanged = onRatingChanged,
             )
         }
     }
@@ -325,6 +327,7 @@ private fun MangaDetailsContent(
     onOpenChapterExternally: (TrackedChapter) -> Unit,
     onStatusChanged: (MangaStatus) -> Unit,
     onFavoriteChanged: (Boolean) -> Unit,
+    onRatingChanged: (Int?) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -341,6 +344,12 @@ private fun MangaDetailsContent(
                 manga = manga,
                 onStatusChanged = onStatusChanged,
                 onFavoriteChanged = onFavoriteChanged,
+            )
+        }
+        item {
+            RatingControl(
+                rating = manga.rating,
+                onRatingChanged = onRatingChanged,
             )
         }
         oldestUnreadChapter(chapters)?.let { chapter ->
@@ -442,6 +451,55 @@ private fun MangaDetailsContent(
                     onReadChanged = { onChapterReadChanged(chapter.id, it) },
                     onMarkReadThrough = { onMarkReadThrough(chapter.id) },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RatingControl(
+    rating: Int?,
+    onRatingChanged: (Int?) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.manga_rating_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(modifier = Modifier.weight(1f)) {
+                (1..5).forEach { value ->
+                    IconButton(
+                        onClick = { onRatingChanged(value) },
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = if ((rating ?: 0) >= value) {
+                                Icons.Filled.Star
+                            } else {
+                                Icons.Outlined.StarBorder
+                            },
+                            contentDescription = stringResource(
+                                R.string.manga_rating_accessibility,
+                                value,
+                            ),
+                            tint = if ((rating ?: 0) >= value) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+            }
+            if (rating != null) {
+                TextButton(onClick = { onRatingChanged(null) }) {
+                    Text(stringResource(R.string.manga_rating_remove))
+                }
             }
         }
     }

@@ -16,4 +16,5 @@ data class MangaLibraryRow(
     val customCoverUri: String?,
     val status: String,
     val isFavorite: Boolean,
+    val rating: Int?,
 )

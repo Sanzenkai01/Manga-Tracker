@@ -27,6 +27,7 @@ internal fun Manga.toEntity() =
         customCoverUri = customCoverUri,
         status = status.name,
         isFavorite = isFavorite,
+        rating = rating,
     )
 
 internal fun MangaEntity.toDomain() =
@@ -42,6 +43,7 @@ internal fun MangaEntity.toDomain() =
         customCoverUri = customCoverUri,
         status = MangaStatus.valueOf(status),
         isFavorite = isFavorite,
+        rating = rating,
     )
 
 internal fun DiscoveredChapter.toEntity(

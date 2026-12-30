@@ -43,6 +43,7 @@ class MangaBackupJsonCodecTest {
                         updatedAtEpochMillis = 2L,
                         status = MangaStatus.PAUSED,
                         isFavorite = true,
+                        rating = 4,
                     ),
                     chapters = listOf(
                         TrackedChapter(
@@ -113,6 +114,7 @@ class MangaBackupJsonCodecTest {
         assertEquals(100L, json.getLong("exportedAtEpochMillis"))
         assertEquals("GRID", json.getString("libraryLayout"))
         assertTrue(mangaEntry.getJSONObject("manga").isNull("originalCoverUrl"))
+        assertEquals(4, mangaEntry.getJSONObject("manga").getInt("rating"))
         assertTrue(chapter.getBoolean("isRead"))
         assertTrue(chapter.getBoolean("isForecastEligible"))
         assertEquals("READ", mangaEntry.getJSONArray("readingHistory").getJSONObject(0).getString("action"))
@@ -229,6 +231,7 @@ class MangaBackupJsonCodecTest {
 
         assertEquals(MangaStatus.READING, restored.status)
         assertEquals(false, restored.isFavorite)
+        assertEquals(null, restored.rating)
     }
 
     @Test

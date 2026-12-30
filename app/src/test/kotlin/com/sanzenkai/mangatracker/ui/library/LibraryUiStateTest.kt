@@ -149,6 +149,30 @@ class LibraryUiStateTest {
     }
 
     @Test
+    fun ratingFilterAndSortUseOptionalRatings() {
+        val mangas = listOf(
+            manga("five", unread = 0, rating = 5),
+            manga("none", unread = 0, rating = null),
+            manga("three", unread = 0, rating = 3),
+        )
+
+        assertEquals(
+            listOf("none"),
+            LibraryUiState(
+                mangas = mangas,
+                ratingFilter = LibraryRatingFilter.UNRATED,
+            ).visibleMangas.map(MangaSummary::id),
+        )
+        assertEquals(
+            listOf("five", "three", "none"),
+            LibraryUiState(
+                mangas = mangas,
+                sortOrder = LibrarySortOrder.RATING,
+            ).visibleMangas.map(MangaSummary::id),
+        )
+    }
+
+    @Test
     fun badgeStatusUsesNewUnreadThenUnreadThenReadPriority() {
         assertEquals(
             ReadingStatus.NEW,
@@ -172,6 +196,7 @@ class LibraryUiStateTest {
         latestAt: Long? = null,
         status: MangaStatus = MangaStatus.READING,
         isFavorite: Boolean = false,
+        rating: Int? = null,
     ) = MangaSummary(
         id = id,
         title = title,
@@ -182,5 +207,6 @@ class LibraryUiStateTest {
         newUnreadChapterCount = newUnread,
         status = status,
         isFavorite = isFavorite,
+        rating = rating,
     )
 }

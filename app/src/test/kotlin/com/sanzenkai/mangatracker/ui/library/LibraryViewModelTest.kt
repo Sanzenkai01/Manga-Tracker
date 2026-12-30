@@ -396,6 +396,8 @@ class LibraryViewModelTest {
             return mangaIds.size
         }
 
+        override suspend fun setMangaRating(mangaId: String, rating: Int?): Boolean = false
+
         override suspend fun reactivateMonitoringForPausedOrCompleted():
             MonitoringStatusReactivationResult {
             monitoringReactivationCalls++

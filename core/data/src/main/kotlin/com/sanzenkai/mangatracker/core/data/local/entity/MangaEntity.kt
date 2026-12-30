@@ -23,4 +23,5 @@ data class MangaEntity(
     val status: String = "READING",
     @ColumnInfo(defaultValue = "0")
     val isFavorite: Boolean = false,
+    val rating: Int? = null,
 )

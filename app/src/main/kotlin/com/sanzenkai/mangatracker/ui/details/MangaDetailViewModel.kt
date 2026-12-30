@@ -258,6 +258,28 @@ class MangaDetailViewModel(
         }
     }
 
+    fun setRating(rating: Int?) {
+        viewModelScope.launch {
+            try {
+                if (!mangaRepository.setMangaRating(mangaId, rating)) {
+                    operations.value = DetailOperationState(
+                        error = localizedMessage(
+                            english = "The manga rating could not be saved.",
+                            portugueseBrazilian = "Não foi possível salvar a nota do mangá.",
+                        ),
+                    )
+                }
+            } catch (_: SQLiteException) {
+                operations.value = DetailOperationState(
+                    error = localizedMessage(
+                        english = "The manga rating could not be saved.",
+                        portugueseBrazilian = "Não foi possível salvar a nota do mangá.",
+                    ),
+                )
+            }
+        }
+    }
+
     fun setCustomCoverUri(uri: String) {
         viewModelScope.launch {
             try {

@@ -93,6 +93,7 @@ fun LibraryScreen(
     onReadFilterChanged: (LibraryReadFilter) -> Unit,
     onStatusFilterChanged: (LibraryStatusFilter) -> Unit = {},
     onFavoriteFilterChanged: (Boolean) -> Unit = {},
+    onRatingFilterChanged: (LibraryRatingFilter) -> Unit = {},
     onClearFilters: () -> Unit = {},
     onSearchQueryChanged: (String) -> Unit,
     onSortOrderChanged: (LibrarySortOrder) -> Unit,
@@ -130,11 +131,17 @@ fun LibraryScreen(
     val statusFilterLabel = stringResource(state.statusFilter.labelResource())
     val favoriteFilterLabel =
         if (state.favoriteOnly) stringResource(R.string.library_filter_favorites) else null
+    val ratingFilterLabel = if (state.ratingFilter == LibraryRatingFilter.UNRATED) {
+        stringResource(R.string.library_filter_unrated)
+    } else {
+        null
+    }
     val sortOrderLabel = stringResource(state.sortOrder.labelResource())
     val filterSummary = listOfNotNull(
         readFilterLabel,
         statusFilterLabel,
         favoriteFilterLabel,
+        ratingFilterLabel,
         sortOrderLabel,
     ).joinToString(" · ")
     val refreshSummaryMessage = state.refreshSummary?.let { summary ->
@@ -689,6 +696,35 @@ fun LibraryScreen(
                     label = { Text(stringResource(R.string.library_filter_favorites_option)) },
                 )
                 Text(
+                    text = stringResource(R.string.library_filter_sheet_rating),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LibraryRatingFilter.values().forEach { filter ->
+                        FilterChip(
+                            selected = state.ratingFilter == filter,
+                            onClick = { onRatingFilterChanged(filter) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (filter) {
+                                            LibraryRatingFilter.ALL ->
+                                                R.string.library_filter_all
+                                            LibraryRatingFilter.UNRATED ->
+                                                R.string.library_filter_unrated
+                                        },
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+                Text(
                     text = stringResource(R.string.library_filter_sheet_sort),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
@@ -771,5 +807,6 @@ private fun LibrarySortOrder.labelResource(): Int =
     when (this) {
         LibrarySortOrder.RECENT_UPDATE -> R.string.library_sort_recent
         LibrarySortOrder.UNREAD_COUNT -> R.string.library_sort_unread
+    LibrarySortOrder.RATING -> R.string.library_sort_rating
         LibrarySortOrder.TITLE -> R.string.library_sort_title
 }

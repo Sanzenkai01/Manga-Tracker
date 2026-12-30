@@ -21,6 +21,7 @@ interface MangaDao {
             manga.customCoverUri AS customCoverUri,
             manga.status AS status,
             manga.isFavorite AS isFavorite,
+            manga.rating AS rating,
             (
                 SELECT chapter.label
                 FROM chapter
@@ -150,6 +151,19 @@ interface MangaDao {
         mangaIds: List<String>,
         status: String?,
         isFavorite: Boolean?,
+        updatedAtEpochMillis: Long,
+    ): Int
+
+    @Query(
+        """
+        UPDATE manga
+        SET rating = :rating, updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE id = :mangaId
+        """,
+    )
+    suspend fun setRating(
+        mangaId: String,
+        rating: Int?,
         updatedAtEpochMillis: Long,
     ): Int
 

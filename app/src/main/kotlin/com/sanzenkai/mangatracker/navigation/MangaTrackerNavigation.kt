@@ -182,6 +182,7 @@ fun MangaTrackerNavigation(
                 onReadFilterChanged = viewModel::setReadFilter,
                 onStatusFilterChanged = viewModel::setStatusFilter,
                 onFavoriteFilterChanged = viewModel::setFavoriteOnly,
+                onRatingFilterChanged = viewModel::setRatingFilter,
                 onClearFilters = viewModel::clearFilters,
                 onSearchQueryChanged = viewModel::setSearchQuery,
                 onSortOrderChanged = viewModel::setSortOrder,
@@ -374,6 +375,7 @@ fun MangaTrackerNavigation(
                     }
                 },
                 onTrackingStateChanged = viewModel::updateTrackingState,
+                onRatingChanged = viewModel::setRating,
             )
         }
         composable(SITE_DISCOVERY_ROUTE) {

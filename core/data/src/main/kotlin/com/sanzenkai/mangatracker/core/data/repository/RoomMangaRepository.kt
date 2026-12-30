@@ -87,6 +87,7 @@ class RoomMangaRepository(
                         signalsByMangaId[row.id]?.latestSiteFailureErrorCode,
                     status = MangaStatus.valueOf(row.status),
                     isFavorite = row.isFavorite,
+                    rating = row.rating,
                 )
             }
         }
@@ -186,6 +187,17 @@ class RoomMangaRepository(
                 updatedAtEpochMillis = clock(),
             )
         }
+    }
+
+    override suspend fun setMangaRating(mangaId: String, rating: Int?): Boolean {
+        require(rating == null || rating in 1..5) {
+            "A manga rating must be between 1 and 5."
+        }
+        return mangaDao.setRating(
+            mangaId = mangaId,
+            rating = rating,
+            updatedAtEpochMillis = clock(),
+        ) > 0
     }
 
     override suspend fun reactivateMonitoringForPausedOrCompleted():

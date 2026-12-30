@@ -9,6 +9,7 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_5_6
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_6_7
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_7_8
 import com.sanzenkai.mangatracker.core.data.network.SafeHtmlFetcher
 import com.sanzenkai.mangatracker.core.data.network.SafeJsonFetcher
 import com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepository
@@ -38,6 +39,7 @@ class DataContainer(context: Context) {
         MIGRATION_4_5,
         MIGRATION_5_6,
         MIGRATION_6_7,
+        MIGRATION_7_8,
     )
         .build()
 

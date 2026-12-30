@@ -137,6 +137,31 @@ internal fun MangaTile(
                         .fillMaxSize()
                         .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
                 )
+                manga.rating?.let { rating ->
+                    val ratingDescription = stringResource(
+                        R.string.manga_rating_accessibility,
+                        rating,
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .clearAndSetSemantics {
+                                contentDescription = ratingDescription
+                            },
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.manga_rating_badge, rating),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
                 manga.unreadChapterCount.takeIf { it > 0 }?.let { unreadCount ->
                     val unreadText = pluralStringResource(
                         R.plurals.library_tile_unread_count,
@@ -169,7 +194,7 @@ internal fun MangaTile(
                         stringResource(R.string.monitoring_problem_badge)
                     Surface(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
+                            .align(Alignment.BottomStart)
                             .padding(8.dp)
                             .clearAndSetSemantics {
                                 contentDescription = problemDescription

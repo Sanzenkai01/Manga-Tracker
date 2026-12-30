@@ -48,6 +48,8 @@ interface MangaRepository {
         isFavorite: Boolean? = null,
     ): Int
 
+    suspend fun setMangaRating(mangaId: String, rating: Int?): Boolean
+
     suspend fun reactivateMonitoringForPausedOrCompleted():
         MonitoringStatusReactivationResult
 

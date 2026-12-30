@@ -18,6 +18,13 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Títulos concluídos ficam fora do calendário; tocar em uma capa ou título abre os detalhes.
 - A projeção semanal e os critérios de exclusão têm testes determinísticos com datas e fuso controlados.
 
+### Notas
+
+- Os detalhes permitem atribuir uma nota opcional de 1 a 5 estrelas ou removê-la, com rótulos de acessibilidade.
+- A biblioteca mostra a nota na capa em grid, permite filtrar títulos sem nota e ordenar por nota.
+- Nota, migração Room não destrutiva e formato de backup v5 preservam dados antigos e importações legadas.
+- Passaram testes unitários dos módulos, `:app:lintDebug` e `:app:assembleDebug`.
+
 ## 0.7.0 — 2026-12-30
 
 ### Biblioteca e Novidades

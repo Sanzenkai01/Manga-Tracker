@@ -126,6 +126,15 @@ object MangaBackupJsonCodec {
             } else {
                 false
             },
+            rating = if (has("rating") && !isNull("rating")) {
+                getInt("rating").also { rating ->
+                    require(rating in 1..5) {
+                        "The backup contains an invalid manga rating."
+                    }
+                }
+            } else {
+                null
+            },
         )
 
     private fun JSONObject.toChapter() =
@@ -290,7 +299,8 @@ object MangaBackupJsonCodec {
                     .put("createdAtEpochMillis", manga.createdAtEpochMillis)
                     .put("updatedAtEpochMillis", manga.updatedAtEpochMillis)
                     .put("status", manga.status.name)
-                    .put("isFavorite", manga.isFavorite),
+                    .put("isFavorite", manga.isFavorite)
+                    .putNullable("rating", manga.rating),
             )
             .put(
                 "chapters",
