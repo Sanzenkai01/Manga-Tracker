@@ -44,6 +44,8 @@ interface ChapterDao {
                manga.title AS mangaTitle,
                chapter.label AS chapterLabel,
                chapter.url AS chapterUrl,
+               chapter.chapterKind AS chapterKind,
+               chapter.normalizedNumber AS normalizedNumber,
                chapter.firstDetectedAtEpochMillis AS firstDetectedAtEpochMillis,
                COALESCE(reading_state.isRead, 0) AS isRead
         FROM chapter
@@ -51,6 +53,16 @@ interface ChapterDao {
         LEFT JOIN reading_state ON reading_state.chapterId = chapter.id
         WHERE chapter.firstDetectedAtEpochMillis >= :sinceEpochMillis
           AND chapter.firstDetectedAtEpochMillis > manga.createdAtEpochMillis
+          AND EXISTS (
+              SELECT 1
+              FROM check_attempt
+              WHERE check_attempt.mangaId = manga.id
+                AND check_attempt.outcome = 'SUCCESS'
+                AND COALESCE(
+                    check_attempt.finishedAtEpochMillis,
+                    check_attempt.startedAtEpochMillis
+                ) = chapter.firstDetectedAtEpochMillis
+          )
         ORDER BY chapter.firstDetectedAtEpochMillis DESC,
                  manga.title COLLATE NOCASE ASC,
                  chapter.id ASC

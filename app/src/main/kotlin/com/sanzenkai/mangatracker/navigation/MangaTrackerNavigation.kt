@@ -209,6 +209,9 @@ fun MangaTrackerNavigation(
                 state = state.value,
                 onBack = { navController.popBackStack() },
                 onMarkAsRead = viewModel::markAsRead,
+                onMarkMangaAsRead = viewModel::markMangaAsRead,
+                onUndoMarkMangaAsRead = viewModel::undoMarkMangaAsRead,
+                onDismissReadUndo = viewModel::dismissReadUndo,
                 onOpenChapter = { url ->
                     try {
                         CustomTabsIntent.Builder()

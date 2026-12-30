@@ -125,6 +125,18 @@
     <string name="novelties_empty">No new chapters were found in the last 30 days.</string>
     <string name="novelties_open">Open</string>
     <string name="novelties_mark_read">Mark read</string>
+    <plurals name="novelties_manga_chapter_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <plurals name="novelties_marked_read_message">
+        <item quantity="one">Marked %1$d chapter as read</item>
+        <item quantity="other">Marked %1$d chapters as read</item>
+    </plurals>
+    <string name="novelties_mark_all_read">Mark all as read</string>
+    <string name="novelties_mark_read_chapter">Mark %1$s as read</string>
+    <string name="novelties_expand_manga">Expand chapters for %1$s</string>
+    <string name="novelties_collapse_manga">Collapse chapters for %1$s</string>
     <string name="manga_details_more_actions">More manga actions</string>
     <string name="manga_cover_update_error">The cover image could not be updated. Choose another image and try again.</string>
     <string name="mangadex_source_credit">Chapter information provided by MangaDex.</string>

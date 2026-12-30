@@ -21,15 +21,25 @@ class NoveltiesViewModel(
     private val zoneId: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
     private val operationError = MutableStateFlow<String?>(null)
+    private val undoReadChapterIds = MutableStateFlow<List<String>>(emptyList())
     private val lookbackStart = clock() - RECENT_CHAPTER_LOOKBACK_MILLIS
 
-    val uiState = combine(
+    private val mangaGroups = combine(
         mangaRepository.observeRecentlyFoundChapters(lookbackStart),
+        mangaRepository.observeLibrary(),
+    ) { chapters, mangas ->
+        groupRecentlyFoundChapters(chapters, mangas, zoneId)
+    }
+
+    val uiState = combine(
+        mangaGroups,
         operationError,
-    ) { chapters, error ->
+        undoReadChapterIds,
+    ) { groups, error, undoChapterIds ->
         NoveltiesUiState(
             isLoading = false,
-            dayGroups = groupRecentlyFoundChapters(chapters, zoneId),
+            dayGroups = groups,
+            undoReadChapterIds = undoChapterIds,
             error = error,
         )
     }
@@ -74,12 +84,67 @@ class NoveltiesViewModel(
         }
     }
 
+    fun markMangaAsRead(chapterIds: List<String>) {
+        if (chapterIds.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                undoReadChapterIds.value = mangaRepository.setChapterReadStates(
+                    chapterIds = chapterIds,
+                    action = ReadingAction.READ,
+                    origin = ReadingActionOrigin.NOVELTIES_SCREEN,
+                    occurredAtEpochMillis = clock(),
+                )
+                operationError.value = null
+            } catch (_: SQLiteException) {
+                operationError.value = readStateError()
+            } catch (_: IllegalStateException) {
+                operationError.value = readStateError()
+            }
+        }
+    }
+
+    fun undoMarkMangaAsRead() {
+        val chapterIds = undoReadChapterIds.value
+        if (chapterIds.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                mangaRepository.setChapterReadStates(
+                    chapterIds = chapterIds,
+                    action = ReadingAction.UNREAD,
+                    origin = ReadingActionOrigin.NOVELTIES_SCREEN,
+                    occurredAtEpochMillis = clock(),
+                )
+                undoReadChapterIds.value = emptyList()
+                operationError.value = null
+            } catch (_: SQLiteException) {
+                operationError.value = localizedMessage(
+                    english = "The chapters could not be restored as unread.",
+                    portugueseBrazilian = "Não foi possível restaurar os capítulos como não lidos.",
+                )
+            } catch (_: IllegalStateException) {
+                operationError.value = localizedMessage(
+                    english = "The chapters could not be restored as unread.",
+                    portugueseBrazilian = "Não foi possível restaurar os capítulos como não lidos.",
+                )
+            }
+        }
+    }
+
+    fun dismissReadUndo() {
+        undoReadChapterIds.value = emptyList()
+    }
+
     fun reportOpenFailure() {
         operationError.value = localizedMessage(
             english = "The chapter could not be opened. Check that a browser is installed.",
             portugueseBrazilian = "Não foi possível abrir o capítulo. Verifique se há um navegador instalado.",
         )
     }
+
+    private fun readStateError(): String = localizedMessage(
+        english = "The chapters could not be marked as read.",
+        portugueseBrazilian = "Não foi possível marcar os capítulos como lidos.",
+    )
 
     private companion object {
         const val RECENT_CHAPTER_LOOKBACK_MILLIS = 30L * 24 * 60 * 60 * 1000

@@ -310,12 +310,19 @@ class RoomMangaRepositoryTest {
             ),
             detectedAtEpochMillis = 10L,
         )
-        repository.saveFoundChapters(
+        repository.recordSuccessfulCheck(
             mangaId = manga.id,
             snapshot = completeSnapshot(
                 numberedChapter("new-11", "11", "https://example.test/11"),
             ),
-            detectedAtEpochMillis = 20L,
+            attempt = checkAttempt(
+                id = "recent-feed-check",
+                startedAt = 15L,
+                finishedAt = 20L,
+                outcome = "SUCCESS",
+                errorCode = null,
+                mangaId = manga.id,
+            ),
         )
 
         val recent = repository.observeRecentlyFoundChapters(15L).first()
@@ -1581,6 +1588,40 @@ class RoomMangaRepositoryTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun recentlyFoundChaptersExcludeImportedBaselineAndIncludeSuccessfulCheckNumbers() = runBlocking {
+        repository.saveManga(testManga)
+        repository.saveFoundChapters(
+            mangaId = testManga.id,
+            snapshot = completeSnapshot(testChapter("chapter-1")),
+            detectedAtEpochMillis = 20L,
+        )
+
+        assertTrue(repository.observeRecentlyFoundChapters(0L).first().isEmpty())
+
+        val newChapterId = repository.recordSuccessfulCheck(
+            mangaId = testManga.id,
+            snapshot = completeSnapshot(
+                testChapter("chapter-1"),
+                numberedChapter("chapter-2", "2", "https://example.test/2"),
+            ),
+            attempt = CheckAttempt(
+                id = "recent-success",
+                mangaId = testManga.id,
+                trigger = "AUTOMATIC",
+                startedAtEpochMillis = 30L,
+                finishedAtEpochMillis = 40L,
+                outcome = "SUCCESS",
+                errorCode = null,
+            ),
+        ).newChapterIds.single()
+
+        val recentChapters = repository.observeRecentlyFoundChapters(0L).first()
+        assertEquals(listOf(newChapterId), recentChapters.map { it.chapterId })
+        assertEquals("NUMBERED", recentChapters.single().chapterKind)
+        assertEquals("2", recentChapters.single().normalizedNumber)
     }
 
     @Test

@@ -340,6 +340,8 @@ class RoomMangaRepository(
                     mangaTitle = row.mangaTitle,
                     chapterLabel = row.chapterLabel,
                     chapterUrl = row.chapterUrl,
+                    chapterKind = row.chapterKind,
+                    normalizedNumber = row.normalizedNumber,
                     firstDetectedAtEpochMillis = row.firstDetectedAtEpochMillis,
                     isRead = row.isRead,
                 )

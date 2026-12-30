@@ -6,6 +6,8 @@ data class RecentlyFoundChapterRow(
     val mangaTitle: String,
     val chapterLabel: String,
     val chapterUrl: String,
+    val chapterKind: String,
+    val normalizedNumber: String?,
     val firstDetectedAtEpochMillis: Long,
     val isRead: Boolean,
 )

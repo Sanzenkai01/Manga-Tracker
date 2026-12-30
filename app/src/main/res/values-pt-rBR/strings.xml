@@ -126,6 +126,20 @@
     <string name="novelties_empty">Nenhum capítulo novo foi encontrado nos últimos 30 dias.</string>
     <string name="novelties_open">Abrir</string>
     <string name="novelties_mark_read">Marcar como lido</string>
+    <plurals name="novelties_manga_chapter_count">
+        <item quantity="one">%1$d capítulo</item>
+        <item quantity="other">%1$d capítulos</item>
+        <item quantity="many">%1$d capítulos</item>
+    </plurals>
+    <plurals name="novelties_marked_read_message">
+        <item quantity="one">%1$d capítulo marcado como lido</item>
+        <item quantity="other">%1$d capítulos marcados como lidos</item>
+        <item quantity="many">%1$d capítulos marcados como lidos</item>
+    </plurals>
+    <string name="novelties_mark_all_read">Marcar todos como lidos</string>
+    <string name="novelties_mark_read_chapter">Marcar %1$s como lido</string>
+    <string name="novelties_expand_manga">Expandir capítulos de %1$s</string>
+    <string name="novelties_collapse_manga">Recolher capítulos de %1$s</string>
     <string name="manga_details_more_actions">Mais ações do mangá</string>
     <string name="manga_cover_update_error">Não foi possível atualizar a capa. Escolha outra imagem e tente novamente.</string>
     <string name="mangadex_source_credit">Informações dos capítulos fornecidas pelo MangaDex.</string>
