@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.7.0 — 2026-12-30 (preparada para publicação)
+## 0.7.0 — 2026-12-30
 
 ### Biblioteca e Novidades
 
@@ -13,7 +13,9 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - A tela Novidades agrupa descobertas recentes por dia e mangá, ordena capítulos numericamente, permite abrir e marcar individualmente ou em lote com desfazer; capítulos do cadastro/importação e correções não aparecem como novidades.
 - Rótulos de capítulos são normalizados ao salvar e importar. Migração Room 5→6 limpa os rótulos existentes e corrige capítulos legados do Demonic Evolution pela URL, preservando leitura e histórico.
 - Passou localmente: `.\gradlew.bat --no-daemon --max-workers=1 :core:domain:test :core:localization:test :core:data:testDebugUnitTest :core:parser-engine:test :parsers:site-adapters:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
-- Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível no ambiente. A publicação ainda depende da verificação do workflow de release assinado.
+- Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível no ambiente; falta conferência manual em dispositivo.
+- O comando local `:app:assembleRelease` chegou à etapa de empacotamento, mas não tinha as variáveis de assinatura no ambiente. O workflow restaurou os secrets configurados no GitHub e concluiu testes, lint, build release assinado e verificação de versão/assinatura.
+- A release completa `v0.7.0` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o SHA-256 do APK baixado corresponde ao checksum.
 
 ## 0.6.0 — 2026-12-29
 

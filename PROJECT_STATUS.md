@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-- Versão no código: `0.7.0` (`versionCode` 21); última release publicada: `v0.6.0` (a publicação de `v0.7.0` aguarda a verificação do workflow).
-- A release `v0.6.0` está assinada e verificada pelo workflow do GitHub Actions; os assets do atualizador foram conferidos e o checksum corresponde ao APK baixado.
+- Versão no código: `0.7.0` (`versionCode` 21); última release publicada: `v0.7.0`.
+- A release `v0.7.0` está assinada e verificada pelo workflow do GitHub Actions; os dois assets do atualizador foram conferidos e o SHA-256 publicado corresponde ao APK baixado.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
 - A biblioteca oferece busca por título sem diferenciar acentos/maiúsculas, preserva filtros, e permite ordenar por atualização, quantidade não lida ou nome; a ordenação fica no DataStore.
@@ -16,7 +16,7 @@
 - Status Pausado/Concluído não desativa buscas. O interruptor de monitoramento é a única opção que controla buscas; títulos antigos incompatíveis foram reativados uma única vez.
 - A tela Novidades agrupa capítulos de buscas bem-sucedidas por dia e mangá; cadastro, importação e correções não entram no feed. Permite abrir, marcar individualmente ou em lote e desfazer.
 - Rótulos de capítulos são limpos na descoberta e importação; Room migra de 5 para 6 sem apagar dados, preserva leitura/histórico e corrige números legados do Demonic Evolution pela URL.
-- Validação local da versão `0.7.0`: passaram os testes unitários dos módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`; o workflow de release ainda precisa verificar build e assinatura.
+- Validação da versão `0.7.0`: passaram localmente os testes unitários dos módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`; o workflow de release passou testes, lint, `:app:assembleRelease` assinado e verificação de tag/versão/assinatura. O checksum do APK baixado corresponde ao asset publicado.
 - A biblioteca, os detalhes e as Configurações receberam refinamentos visuais em Compose, incluindo indicadores de leitura, menu de capa, lista agrupada, paleta do ícone e rótulos localizados, mantendo os fluxos existentes.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - Domínios desconhecidos podem sugerir modelos para HTML estático genérico, metadados estruturados, WordPress, feeds RSS/Atom e páginas de série HiveToons hidratadas. O usuário precisa revisar e confirmar um candidato validado antes do salvamento; ausência, empate ou falha não altera dados rastreados.
