@@ -254,6 +254,11 @@
     <string name="site_paste_button">Paste</string>
     <string name="site_analyze_button">Search</string>
     <string name="site_add_to_library">Add</string>
+    <string name="site_similar_title_warning_title">Similar manga already in your library</string>
+    <string name="site_similar_title_warning_message">“%1$s” may be the same manga. You can change its site or add this entry separately.</string>
+    <string name="site_similar_title_replace">Change existing site</string>
+    <string name="site_similar_title_add_separately">Add separately</string>
+    <string name="site_similar_title_cancel">Cancel</string>
     <string name="site_incomplete_list_registration_note">Automatic updates may not work for this site.</string>
     <string name="site_latest_only_registration_note">Only new chapters will be added.</string>
     <string name="site_dynamic_series_page_hint">This site loads chapters in the browser. Paste a chapter link to add it.</string>

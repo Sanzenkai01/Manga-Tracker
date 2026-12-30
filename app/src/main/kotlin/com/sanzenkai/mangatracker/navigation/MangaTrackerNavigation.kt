@@ -383,6 +383,9 @@ fun MangaTrackerNavigation(
                 onSaveConfiguration = viewModel::saveManualConfiguration,
                 onRegisterManga = viewModel::registerManga,
                 onReplaceMangaSource = viewModel::replaceMangaSource,
+                onReplaceSimilarTitleSource = viewModel::replaceSimilarTitleMangaSource,
+                onAddSimilarTitleAsNewManga = viewModel::addSimilarTitleAsNewManga,
+                onDismissSimilarTitleWarning = viewModel::dismissSimilarTitleWarning,
                 showNotificationPermissionRationale = showNotificationPermissionRationale,
                 onRequestNotificationPermission = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

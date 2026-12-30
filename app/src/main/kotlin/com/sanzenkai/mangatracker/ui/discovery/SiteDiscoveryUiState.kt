@@ -20,6 +20,8 @@ data class SiteDiscoveryUiState(
     val sourceReplacementMangaId: String? = null,
     val sourceReplacementMangaTitle: String? = null,
     val sourceReplacementCompletedMangaId: String? = null,
+    val similarMangaId: String? = null,
+    val similarMangaTitle: String? = null,
     val result: SiteParseResult? = null,
     val parserModelCandidates: List<SiteParserModelCandidate> = emptyList(),
     val selectedParserModelId: String? = null,

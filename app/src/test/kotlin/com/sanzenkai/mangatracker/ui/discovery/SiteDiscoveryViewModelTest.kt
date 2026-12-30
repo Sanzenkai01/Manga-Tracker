@@ -430,6 +430,79 @@ class SiteDiscoveryViewModelTest {
     }
 
     @Test
+    fun similarTitleRequiresChoiceAndCanReplaceTheExistingMangaSource() = runTest {
+        val repository = RecordingMangaRepository().apply {
+            libraryMangas = listOf(
+                MangaSummary(
+                    id = "existing-manga",
+                    title = "Sample Manga",
+                    originalCoverUrl = null,
+                    siteConfigurationUrl = "https://old.example/series",
+                ),
+            )
+        }
+        val document = ParserDocument(
+            pageUrl = "https://new.example/manga/sample/chapter-12",
+            contentType = "text/html",
+            html = "<html><body>sample</body></html>",
+        )
+        val chapter = ParsedChapter(
+            sourceKey = "chapter-12",
+            label = "Chapter 12",
+            url = document.pageUrl,
+            publishedAtEpochMillis = null,
+        )
+        val parser = object : SiteParser {
+            override val id = "test.similar-title"
+
+            override fun match(document: ParserDocument) = ParserMatch(100, "controlled parser")
+
+            override fun parse(document: ParserDocument) = SiteParseResult.Success(
+                ParsedSitePage(
+                    title = "Sample Manga",
+                    originalCoverUrl = null,
+                    seriesUrl = "https://new.example/manga/sample",
+                    currentChapter = chapter,
+                    chapters = listOf(chapter),
+                    isChapterListComplete = true,
+                ),
+            )
+        }
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = repository,
+            htmlFetcher = HtmlDocumentFetcher { HtmlFetchResult.Success(document) },
+            discoveryEngine = SiteDiscoveryEngine(ParserRegistry(setOf(parser))),
+            clock = { 1234L },
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            idGenerator = { "new-manga-id" },
+        )
+        val store = ViewModelStore().apply { put("similar-title", viewModel) }
+        try {
+            viewModel.onUrlChanged(document.pageUrl)
+            viewModel.analyzePage()
+            advanceUntilIdle()
+
+            viewModel.registerManga()
+            advanceUntilIdle()
+
+            assertEquals("existing-manga", viewModel.uiState.value.similarMangaId)
+            assertEquals("Sample Manga", viewModel.uiState.value.similarMangaTitle)
+            assertNull(repository.registeredManga)
+            assertNull(repository.replacementMangaId)
+
+            viewModel.replaceSimilarTitleMangaSource()
+            advanceUntilIdle()
+
+            assertEquals("existing-manga", repository.replacementMangaId)
+            assertEquals("new.example", repository.replacementSource?.normalizedDomain)
+            assertNull(repository.registeredManga)
+            assertEquals("existing-manga", viewModel.uiState.value.sourceReplacementCompletedMangaId)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
     fun recentWindowRegistrationUsesEnteredChapterAsBaselineOrReportsLatestFallback() = runTest {
         data class RegistrationRun(
             val chapterKeys: List<String>,
@@ -848,6 +921,7 @@ class SiteDiscoveryViewModelTest {
         var registeredChapters: List<DiscoveredChapter>? = null
         var registeredMonitoringEnabled: Boolean? = null
         var observedManga: Manga? = null
+        var libraryMangas: List<MangaSummary> = emptyList()
         var replacementMangaId: String? = null
         var replacementSource: MangaSourceUpdate? = null
         var replacementSnapshot: ValidatedChapterSnapshot? = null
@@ -858,7 +932,7 @@ class SiteDiscoveryViewModelTest {
         override suspend fun restoreBackup(snapshot: MangaBackupSnapshot) =
             error("Not used in this test")
 
-        override fun observeLibrary(): Flow<List<MangaSummary>> = emptyFlow()
+        override fun observeLibrary(): Flow<List<MangaSummary>> = flowOf(libraryMangas)
 
         override fun observeManga(mangaId: String): Flow<Manga?> =
             flowOf(observedManga?.takeIf { it.id == mangaId })

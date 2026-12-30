@@ -27,6 +27,7 @@
 - A biblioteca pode filtrar por status (Lendo, Planejo ler, Pausado e Concluído) ou Favoritos. Os detalhes permitem alterar status/favorito e perguntam se devem parar as buscas ao pausar ou concluir um mangá monitorado.
 - Status e favoritos são persistidos em Room por migração não destrutiva 4→5 e incluídos no backup JSON v3; backups v1/v2 recebem valores padrão ao importar.
 - Capítulos abertos nos detalhes e em Novidades usam Custom Tabs; a ação de capítulo nos detalhes permite escolher um navegador externo pelo seletor do Android. Ao voltar da abertura nos detalhes, o app oferece marcar como lido sem alterar a leitura automaticamente.
+- Ao cadastrar um título parecido com um já salvo, a tela pede escolha entre trocar a fonte existente, adicionar separadamente ou cancelar; o app não altera a biblioteca antes da confirmação.
 
 ## Validação desta sequência
 

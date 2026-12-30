@@ -76,6 +76,9 @@ fun SiteDiscoveryScreen(
     onSaveConfiguration: () -> Unit,
     onRegisterManga: () -> Unit,
     onReplaceMangaSource: () -> Unit,
+    onReplaceSimilarTitleSource: () -> Unit,
+    onAddSimilarTitleAsNewManga: () -> Unit,
+    onDismissSimilarTitleWarning: () -> Unit,
     showNotificationPermissionRationale: Boolean,
     onRequestNotificationPermission: () -> Unit,
     onDismissNotificationPermissionRationale: () -> Unit,
@@ -203,6 +206,37 @@ fun SiteDiscoveryScreen(
                             dismissButton = {
                                 TextButton(onClick = onDismissNotificationPermissionRationale) {
                                     Text(stringResource(R.string.notification_permission_rationale_not_now))
+                                }
+                            },
+                        )
+                    }
+                    if (state.similarMangaId != null && state.similarMangaTitle != null) {
+                        AlertDialog(
+                            onDismissRequest = onDismissSimilarTitleWarning,
+                            title = {
+                                Text(stringResource(R.string.site_similar_title_warning_title))
+                            },
+                            text = {
+                                Text(
+                                    stringResource(
+                                        R.string.site_similar_title_warning_message,
+                                        state.similarMangaTitle,
+                                    ),
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = onReplaceSimilarTitleSource) {
+                                    Text(stringResource(R.string.site_similar_title_replace))
+                                }
+                            },
+                            dismissButton = {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    TextButton(onClick = onAddSimilarTitleAsNewManga) {
+                                        Text(stringResource(R.string.site_similar_title_add_separately))
+                                    }
+                                    TextButton(onClick = onDismissSimilarTitleWarning) {
+                                        Text(stringResource(R.string.site_similar_title_cancel))
+                                    }
                                 }
                             },
                         )

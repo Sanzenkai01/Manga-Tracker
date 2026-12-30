@@ -11,6 +11,7 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceUpdate
+import com.sanzenkai.mangatracker.core.domain.model.MangaTitleSimilarity
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.core.localization.localizedMessage
@@ -62,6 +63,25 @@ private fun sourceReplacementError(): String = localizedMessage(
     portugueseBrazilian = "Não foi possível trocar o site. O mangá salvo e o histórico de leitura foram preservados.",
 )
 
+private fun isSameSource(existingUrl: String?, candidateUrl: String): Boolean {
+    if (existingUrl.isNullOrBlank()) return false
+    val existingIdentity = sourceUrlIdentity(existingUrl) ?: return false
+    return existingIdentity == sourceUrlIdentity(candidateUrl)
+}
+
+private fun sourceUrlIdentity(value: String): String? {
+    return try {
+        val uri = URI(value)
+        val scheme = uri.scheme?.lowercase() ?: return null
+        val host = uri.host?.lowercase() ?: return null
+        val port = if (uri.port == -1) "" else ":${uri.port}"
+        val path = uri.normalize().rawPath.orEmpty().trimEnd('/').ifEmpty { "/" }
+        "$scheme://$host$port$path?${uri.rawQuery.orEmpty()}"
+    } catch (_: URISyntaxException) {
+        null
+    }
+}
+
 class SiteDiscoveryViewModel(
     private val mangaRepository: MangaRepository,
     private val htmlFetcher: HtmlDocumentFetcher,
@@ -102,6 +122,8 @@ class SiteDiscoveryViewModel(
             manualTestPassed = false,
             registeredMangaId = null,
             sourceReplacementCompletedMangaId = null,
+            similarMangaId = null,
+            similarMangaTitle = null,
             shouldPromptForNotificationPermission = false,
             message = null,
             error = null,
@@ -500,6 +522,35 @@ class SiteDiscoveryViewModel(
     }
 
     fun registerManga() {
+        registerManga(skipSimilarTitleCheck = false)
+    }
+
+    fun addSimilarTitleAsNewManga() {
+        val current = _uiState.value
+        _uiState.value = current.copy(similarMangaId = null, similarMangaTitle = null)
+        registerManga(skipSimilarTitleCheck = true)
+    }
+
+    fun dismissSimilarTitleWarning() {
+        _uiState.value = _uiState.value.copy(
+            similarMangaId = null,
+            similarMangaTitle = null,
+        )
+    }
+
+    fun replaceSimilarTitleMangaSource() {
+        val current = _uiState.value
+        val similarMangaId = current.similarMangaId ?: return
+        _uiState.value = current.copy(
+            sourceReplacementMangaId = similarMangaId,
+            sourceReplacementMangaTitle = current.similarMangaTitle,
+            similarMangaId = null,
+            similarMangaTitle = null,
+        )
+        replaceMangaSource()
+    }
+
+    private fun registerManga(skipSimilarTitleCheck: Boolean) {
         val state = _uiState.value
         val document = currentDocument
         val page = state.registrationCandidate
@@ -564,6 +615,25 @@ class SiteDiscoveryViewModel(
                     SiteParseIssue.UNSUPPORTED_DYNAMIC_CONTENT
             var registeredMangaId: String? = null
             try {
+                if (!skipSimilarTitleCheck && state.sourceReplacementMangaId == null) {
+                    val similarManga = mangaRepository.observeLibrary().first()
+                        .firstOrNull { existing ->
+                            !isSameSource(existing.siteConfigurationUrl, seriesUrl) &&
+                                !isSameSource(
+                                    existing.siteConfigurationUrl,
+                                    chapterSelection.entryChapter.url,
+                                ) &&
+                                MangaTitleSimilarity.areSimilar(existing.title, title)
+                        }
+                    if (similarManga != null) {
+                        _uiState.value = _uiState.value.copy(
+                            isRegisteringManga = false,
+                            similarMangaId = similarManga.id,
+                            similarMangaTitle = similarManga.title,
+                        )
+                        return@launch
+                    }
+                }
                 if (configuration != null) {
                     mangaRepository.saveSiteConfiguration(
                         SiteConfiguration(

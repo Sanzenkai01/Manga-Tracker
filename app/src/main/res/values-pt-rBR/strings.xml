@@ -259,6 +259,11 @@
     <string name="site_paste_button">Colar</string>
     <string name="site_analyze_button">Buscar</string>
     <string name="site_add_to_library">Adicionar</string>
+    <string name="site_similar_title_warning_title">Já existe um mangá parecido na biblioteca</string>
+    <string name="site_similar_title_warning_message">“%1$s” pode ser o mesmo mangá. Você pode trocar o site existente ou adicionar este item separadamente.</string>
+    <string name="site_similar_title_replace">Trocar site existente</string>
+    <string name="site_similar_title_add_separately">Adicionar separadamente</string>
+    <string name="site_similar_title_cancel">Cancelar</string>
     <string name="site_incomplete_list_registration_note">As atualizações automáticas podem não funcionar neste site.</string>
     <string name="site_latest_only_registration_note">Só os capítulos novos serão adicionados.</string>
     <string name="site_dynamic_series_page_hint">Este site carrega os capítulos no navegador. Cole o link de um capítulo para adicioná-lo.</string>

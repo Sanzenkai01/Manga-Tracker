@@ -4,6 +4,14 @@ Project changes are recorded here. Entries describe repository changes, not plan
 
 ## 0.5.0 — local, não publicada
 
+### Detecção de títulos duplicados
+
+- Ao adicionar um título semelhante a outro na biblioteca, o app pede uma escolha explícita: trocar a fonte do mangá existente, adicionar separadamente ou cancelar.
+- A troca reutiliza a prévia validada e não cadastra um segundo registro; adicionar separadamente ignora somente o aviso daquela tentativa.
+- A similaridade normaliza acentos, maiúsculas e pontuação, comparando também tokens e sequências de caracteres.
+- Passou: `.\gradlew.bat --no-daemon :core:domain:test :app:testDebugUnitTest`.
+- Não publicado; o diálogo precisa ser conferido em dispositivo.
+
 ### Status e favoritos
 
 - Adicionados os status Lendo, Planejo ler, Pausado e Concluído, além do estado Favorito. A biblioteca filtra por status/favoritos e combina o filtro com busca, ordenação e filtros de leitura.
