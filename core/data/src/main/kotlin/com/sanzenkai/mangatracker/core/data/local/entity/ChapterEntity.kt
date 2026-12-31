@@ -33,4 +33,6 @@ data class ChapterEntity(
     val notificationPostedAtEpochMillis: Long?,
     @androidx.room.ColumnInfo(defaultValue = "0")
     val isForecastEligible: Boolean = false,
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val isMuted: Boolean = false,
 )

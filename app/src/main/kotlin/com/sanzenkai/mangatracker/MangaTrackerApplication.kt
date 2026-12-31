@@ -21,5 +21,6 @@ class MangaTrackerApplication : Application(), ImageLoaderFactory {
         container.ensureMonitoringScheduled()
         container.observeLibraryForWidget(this)
         container.ensureNotificationChannel()
+        container.clearSecretNotifications()
     }
 }

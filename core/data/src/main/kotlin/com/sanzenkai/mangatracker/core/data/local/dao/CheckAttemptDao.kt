@@ -20,6 +20,16 @@ interface CheckAttemptDao {
 
     @Query(
         """
+        SELECT check_attempt.* FROM check_attempt
+        INNER JOIN manga ON manga.id = check_attempt.mangaId
+        WHERE manga.isSecret = 1
+        ORDER BY check_attempt.mangaId, check_attempt.startedAtEpochMillis ASC, check_attempt.id ASC
+        """,
+    )
+    suspend fun getAllForSecretBackup(): List<CheckAttemptEntity>
+
+    @Query(
+        """
         SELECT * FROM check_attempt
         WHERE mangaId = :mangaId
         ORDER BY startedAtEpochMillis ASC, id ASC

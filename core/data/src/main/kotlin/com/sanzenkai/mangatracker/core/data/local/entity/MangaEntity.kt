@@ -24,4 +24,9 @@ data class MangaEntity(
     @ColumnInfo(defaultValue = "0")
     val isFavorite: Boolean = false,
     val rating: Int? = null,
+    @ColumnInfo(defaultValue = "0")
+    val isSecret: Boolean = false,
+    val secretSiteKey: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val isMuted: Boolean = false,
 )

@@ -28,6 +28,9 @@ internal fun Manga.toEntity() =
         status = status.name,
         isFavorite = isFavorite,
         rating = rating,
+        isSecret = isSecret,
+        secretSiteKey = secretSiteKey,
+        isMuted = isMuted,
     )
 
 internal fun MangaEntity.toDomain() =
@@ -44,6 +47,9 @@ internal fun MangaEntity.toDomain() =
         status = MangaStatus.valueOf(status),
         isFavorite = isFavorite,
         rating = rating,
+        isSecret = isSecret,
+        secretSiteKey = secretSiteKey,
+        isMuted = isMuted,
     )
 
 internal fun DiscoveredChapter.toEntity(
@@ -63,6 +69,7 @@ internal fun DiscoveredChapter.toEntity(
     firstDetectedAtEpochMillis = firstDetectedAtEpochMillis,
     notificationPostedAtEpochMillis = null,
     isForecastEligible = isForecastEligible,
+    isMuted = false,
 )
 
 internal fun ChapterEntity.toDomain(isRead: Boolean) =
@@ -79,6 +86,7 @@ internal fun ChapterEntity.toDomain(isRead: Boolean) =
         notificationPostedAtEpochMillis = notificationPostedAtEpochMillis,
         isRead = isRead,
         isForecastEligible = isForecastEligible,
+        isMuted = isMuted,
     )
 
 internal fun TrackedChapter.toEntity() =
@@ -94,6 +102,7 @@ internal fun TrackedChapter.toEntity() =
         firstDetectedAtEpochMillis = firstDetectedAtEpochMillis,
         notificationPostedAtEpochMillis = notificationPostedAtEpochMillis,
         isForecastEligible = isForecastEligible,
+        isMuted = isMuted,
     )
 
 internal fun SiteConfiguration.toEntity() =

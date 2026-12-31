@@ -17,4 +17,7 @@ data class MangaLibraryRow(
     val status: String,
     val isFavorite: Boolean,
     val rating: Int?,
+    val isSecret: Boolean,
+    val secretSiteKey: String?,
+    val isMuted: Boolean,
 )

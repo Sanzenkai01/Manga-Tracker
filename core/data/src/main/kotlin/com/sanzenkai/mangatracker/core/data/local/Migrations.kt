@@ -156,3 +156,107 @@ val MIGRATION_7_8 =
             db.execSQL("ALTER TABLE `manga` ADD COLUMN `rating` INTEGER")
         }
     }
+
+val MIGRATION_8_9 =
+    object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `manga` ADD COLUMN `isSecret` INTEGER NOT NULL DEFAULT 0",
+            )
+            db.execSQL("ALTER TABLE `manga` ADD COLUMN `secretSiteKey` TEXT")
+            db.execSQL(
+                "ALTER TABLE `chapter` ADD COLUMN `isMuted` INTEGER NOT NULL DEFAULT 0",
+            )
+            db.execSQL(
+                """
+                UPDATE `manga`
+                SET `isSecret` = 1
+                WHERE `normalizedDomain` IN ('bakai.org', 'mundohentaioficial.com')
+                """.trimIndent(),
+            )
+            seedSecretSources(db)
+        }
+    }
+
+val MIGRATION_9_10 =
+    object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `manga` ADD COLUMN `isMuted` INTEGER NOT NULL DEFAULT 0",
+            )
+            db.execSQL(
+                """
+                UPDATE `monitoring_settings`
+                SET `isEnabled` = 0
+                WHERE `mangaId` IN (
+                    SELECT `id` FROM `manga` WHERE `secretSiteKey` = 'mundo-hentai'
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
+internal fun seedSecretSources(db: SupportSQLiteDatabase) {
+    insertSecretSiteIfMissing(
+        db = db,
+        id = "secret-site-bakai",
+        key = "bakai",
+        title = "Bakai",
+        domain = "bakai.org",
+        url = "https://bakai.org/",
+    )
+    insertSecretSiteIfMissing(
+        db = db,
+        id = "secret-site-mundo-hentai",
+        key = "mundo-hentai",
+        title = "Mundo Hentai",
+        domain = "mundohentaioficial.com",
+        url = "https://mundohentaioficial.com/",
+        monitoringEnabled = false,
+    )
+}
+
+private fun insertSecretSiteIfMissing(
+    db: SupportSQLiteDatabase,
+    id: String,
+    key: String,
+    title: String,
+    domain: String,
+    url: String,
+    monitoringEnabled: Boolean = true,
+) {
+    var siteMangaId: String? = null
+    db.query(
+        "SELECT `id` FROM `manga` WHERE `normalizedDomain` = ? AND `seriesUrl` = ? LIMIT 1",
+        arrayOf(domain, url),
+    ).use { cursor ->
+        if (cursor.moveToFirst()) siteMangaId = cursor.getString(0)
+    }
+    if (siteMangaId == null) {
+        db.execSQL(
+            """
+            INSERT OR IGNORE INTO `manga` (
+                `id`, `title`, `originalCoverUrl`, `seriesUrl`, `entryChapterUrl`,
+                `normalizedDomain`, `createdAtEpochMillis`, `updatedAtEpochMillis`,
+                `customCoverUri`, `status`, `isFavorite`, `rating`, `isSecret`, `secretSiteKey`
+            ) VALUES (?, ?, NULL, ?, ?, ?, 0, 0, NULL, 'READING', 0, NULL, 1, ?)
+            """.trimIndent(),
+            arrayOf(id, title, url, url, domain, key),
+        )
+        siteMangaId = id
+    } else {
+        db.execSQL(
+            "UPDATE `manga` SET `isSecret` = 1, `secretSiteKey` = ? WHERE `id` = ?",
+            arrayOf(key, siteMangaId),
+        )
+    }
+    db.execSQL(
+        """
+        INSERT OR IGNORE INTO `monitoring_settings` (
+            `mangaId`, `isEnabled`, `lastAttemptAtEpochMillis`,
+            `lastSuccessAtEpochMillis`, `lastOutcome`
+        ) VALUES (?, ?, NULL, NULL, NULL)
+        """.trimIndent(),
+        arrayOf<Any?>(siteMangaId, if (monitoringEnabled) 1 else 0),
+    )
+}

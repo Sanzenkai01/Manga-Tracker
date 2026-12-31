@@ -128,6 +128,13 @@ class MainActivity : ComponentActivity() {
         handleWidgetIntent(intent)
     }
 
+    override fun onStop() {
+        if (!isChangingConfigurations) {
+            (application as? MangaTrackerApplication)?.container?.secretAreaSecurity?.lock()
+        }
+        super.onStop()
+    }
+
     private fun handleShareIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND ||
             intent.type?.substringBefore(';') != "text/plain"

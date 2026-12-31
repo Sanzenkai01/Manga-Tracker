@@ -9,6 +9,7 @@ import com.sanzenkai.mangatracker.core.domain.model.ReadingAction
 import com.sanzenkai.mangatracker.core.domain.model.ReadingActionOrigin
 import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaRepository
 import com.sanzenkai.mangatracker.monitoring.MangaCheckCoordinator
 import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
 import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_ERROR_INCOMPLETE_CHAPTER_LIST
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class MangaDetailViewModel(
     private val mangaId: String,
     private val mangaRepository: MangaRepository,
+    private val secretMangaRepository: SecretMangaRepository,
     private val mangaCheckCoordinator: MangaCheckCoordinator,
     private val monitoringScheduler: MonitoringScheduler = NoOpMonitoringScheduler,
 ) : ViewModel() {
@@ -280,6 +282,22 @@ class MangaDetailViewModel(
         }
     }
 
+    fun moveToPrivateArea(onMoved: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                if (secretMangaRepository.setMangaSecret(mangaId, true)) {
+                    onMoved()
+                } else {
+                    operations.value = DetailOperationState(error = privateMoveError())
+                }
+            } catch (_: SQLiteException) {
+                operations.value = DetailOperationState(error = privateMoveError())
+            } catch (_: IllegalStateException) {
+                operations.value = DetailOperationState(error = privateMoveError())
+            }
+        }
+    }
+
     fun setCustomCoverUri(uri: String) {
         viewModelScope.launch {
             try {
@@ -359,6 +377,11 @@ class MangaDetailViewModel(
     private fun coverUpdateError() = localizedMessage(
         english = "The cover image could not be updated. Choose another image and try again.",
         portugueseBrazilian = "Não foi possível atualizar a capa. Escolha outra imagem e tente novamente.",
+    )
+
+    private fun privateMoveError() = localizedMessage(
+        english = "This manga could not be moved to the private area.",
+        portugueseBrazilian = "Não foi possível mover este mangá para a área privada.",
     )
 
     private fun readThroughError() = localizedMessage(

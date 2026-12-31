@@ -2,7 +2,9 @@ package com.sanzenkai.mangatracker.core.data
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
+import com.sanzenkai.mangatracker.core.data.local.seedSecretSources
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_1_2
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_2_3
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_3_4
@@ -10,6 +12,8 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_5_6
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_6_7
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_7_8
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_8_9
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_9_10
 import com.sanzenkai.mangatracker.core.data.network.SafeHtmlFetcher
 import com.sanzenkai.mangatracker.core.data.network.SafeJsonFetcher
 import com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepository
@@ -18,6 +22,8 @@ import com.sanzenkai.mangatracker.core.data.repository.RoomMangaRepository
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.AutomaticBackupPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaBackupRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SiteProblemNotificationRepository
 
 class DataContainer(context: Context) {
@@ -40,10 +46,21 @@ class DataContainer(context: Context) {
         MIGRATION_5_6,
         MIGRATION_6_7,
         MIGRATION_7_8,
+        MIGRATION_8_9,
+        MIGRATION_9_10,
+    ).addCallback(
+        object : RoomDatabase.Callback() {
+            override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                seedSecretSources(db)
+            }
+        },
     )
         .build()
 
-    val mangaRepository: MangaRepository = RoomMangaRepository(database)
+    private val roomMangaRepository = RoomMangaRepository(database)
+    val mangaRepository: MangaRepository = roomMangaRepository
+    val secretMangaRepository: SecretMangaRepository = roomMangaRepository
+    val secretMangaBackupRepository: SecretMangaBackupRepository = roomMangaRepository
     private val preferencesRepository = DataStoreLibraryPreferencesRepository(context)
     val libraryPreferencesRepository: LibraryPreferencesRepository = preferencesRepository
     val automaticBackupPreferencesRepository: AutomaticBackupPreferencesRepository =

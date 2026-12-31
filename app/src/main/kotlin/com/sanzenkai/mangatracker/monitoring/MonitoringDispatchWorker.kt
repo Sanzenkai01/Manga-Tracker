@@ -46,6 +46,18 @@ class MonitoringDispatchWorker(
             Log.w(TAG, "Could not load automatic check preferences.", error)
             return Result.retry()
         }
+        try {
+            if (!isStopped) container.secretSiteUpdateCoordinator.checkEnabledSources()
+        } catch (error: SQLiteException) {
+            Log.w(TAG, "Could not complete private source monitoring.", error)
+            return Result.retry()
+        } catch (error: IllegalStateException) {
+            Log.w(TAG, "Could not complete private source monitoring.", error)
+            return Result.retry()
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not complete private source monitoring.", error)
+            return Result.retry()
+        }
         Log.i(TAG, "Periodic dispatch queued $enqueuedCount active manga checks.")
         return Result.success()
     }

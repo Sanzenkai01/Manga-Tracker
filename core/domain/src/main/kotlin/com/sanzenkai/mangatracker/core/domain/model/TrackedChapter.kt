@@ -22,6 +22,7 @@ data class TrackedChapter(
     val notificationPostedAtEpochMillis: Long?,
     val isRead: Boolean,
     val isForecastEligible: Boolean = false,
+    val isMuted: Boolean = false,
 )
 
 data class ChapterSyncResult(

@@ -135,6 +135,9 @@ object MangaBackupJsonCodec {
             } else {
                 null
             },
+            isSecret = has("isSecret") && !isNull("isSecret") && requiredBoolean("isSecret"),
+            secretSiteKey = if (has("secretSiteKey")) nullableString("secretSiteKey") else null,
+            isMuted = has("isMuted") && !isNull("isMuted") && requiredBoolean("isMuted"),
         )
 
     private fun JSONObject.toChapter() =
@@ -153,6 +156,7 @@ object MangaBackupJsonCodec {
             isForecastEligible = has("isForecastEligible") &&
                 !isNull("isForecastEligible") &&
                 requiredBoolean("isForecastEligible"),
+            isMuted = has("isMuted") && !isNull("isMuted") && requiredBoolean("isMuted"),
         )
 
     private fun JSONObject.toReadingHistoryEntry() =
@@ -300,7 +304,10 @@ object MangaBackupJsonCodec {
                     .put("updatedAtEpochMillis", manga.updatedAtEpochMillis)
                     .put("status", manga.status.name)
                     .put("isFavorite", manga.isFavorite)
-                    .putNullable("rating", manga.rating),
+                    .putNullable("rating", manga.rating)
+                    .put("isSecret", manga.isSecret)
+                    .putNullable("secretSiteKey", manga.secretSiteKey)
+                    .put("isMuted", manga.isMuted),
             )
             .put(
                 "chapters",
@@ -322,7 +329,8 @@ object MangaBackupJsonCodec {
                                     chapter.notificationPostedAtEpochMillis,
                                 )
                                 .put("isRead", chapter.isRead)
-                                .put("isForecastEligible", chapter.isForecastEligible),
+                                .put("isForecastEligible", chapter.isForecastEligible)
+                                .put("isMuted", chapter.isMuted),
                         )
                     }
                 },

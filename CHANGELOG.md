@@ -2,6 +2,20 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.10.0 — versão local para teste (não publicada) — 2026-12-31
+
+### Área privada e acompanhamento de fontes
+
+- Adicionada área privada acessível por toque longo no título da biblioteca, protegida por PIN, com bloqueio ao sair do app e proteção contra capturas/prévia em apps recentes.
+- Mangás privados e seus dados associados ficam fora das consultas da biblioteca normal, Novidades, calendário, histórico, widget e notificações. Capas não são carregadas na área privada.
+- Bakai usa somente o RSS oficial e mantém a primeira leitura como linha de base; novas URLs são deduplicadas e não geram notificações.
+- Mundo Hentai fica desativado: a consulta a `robots.txt` retornou HTTP 403. Não é consultado; dados já salvos não são apagados.
+- Incluídos pausar/remover fonte, silenciar obra ou lançamento e apagar os dados privados após confirmação.
+- Backups comuns permanecem sem dados privados. A exportação/importação privada é manual e usa AES-GCM com chave derivada da senha; as migrações Room preservam os registros existentes.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:lintDebug :app:compileDebugAndroidTestKotlin :app:assembleDebug`.
+- Os testes instrumentados foram compilados, mas não executados: `adb devices -l` não listou dispositivo conectado.
+- `:app:assembleRelease` local não empacotou: o ambiente não tem as variáveis de assinatura. A publicação usa o workflow com secrets protegidos do repositório.
+
 ## 0.9.0 — versão local para teste (não publicada) — 2026-12-31
 
 ### Nota e favorito nos detalhes

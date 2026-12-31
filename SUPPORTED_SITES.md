@@ -2,6 +2,15 @@
 
 **Fully compatible sites: none.** No site has passed end-to-end testing for automatic updates and safe refresh behavior. The entries below record evidence from publicly inspected responses/pages and repeatable parser fixture tests; they are not compatibility claims.
 
+## Private feed monitoring requested for this release
+
+| Domain | Robots/feed/release-page evidence | App behavior |
+| --- | --- | --- |
+| `bakai.org` | `robots.txt` was reachable and does not disallow the official `/rss/1-bakai.xml/` path. The home page exposes a “Lançamentos” section, and the official RSS endpoint returned RSS 2.0 entries with titles, links, and publication dates. | Supported through that RSS endpoint only. The parser stores titles, links, and dates; it does not parse item descriptions or download enclosure images. First check establishes a silent baseline and later checks deduplicate by canonical URL. |
+| `mundohentaioficial.com` | The robots check at `/robots.txt` returned HTTP 403. The site is not checked further and no request is made to its feed or release page by the app. | Deliberately disabled and not fetched. The private-area entry explains the block; existing saved records are preserved and the source can be removed. |
+
+The Bakai feed parser is covered by an offline fixture and coordinator tests; neither source has been tested end-to-end inside the released app. A `403` is treated as a block, not as permission to proceed.
+
 ## Site-specific evidence
 
 | Domain | Page | Observed server-delivered HTML | Parser/fixture result | Status |

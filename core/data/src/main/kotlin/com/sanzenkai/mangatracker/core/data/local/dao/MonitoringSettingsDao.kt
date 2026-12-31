@@ -13,6 +13,16 @@ interface MonitoringSettingsDao {
     @Query("SELECT * FROM monitoring_settings ORDER BY mangaId ASC")
     suspend fun getAllForBackup(): List<MonitoringSettingsEntity>
 
+    @Query(
+        """
+        SELECT monitoring_settings.* FROM monitoring_settings
+        INNER JOIN manga ON manga.id = monitoring_settings.mangaId
+        WHERE manga.isSecret = 1
+        ORDER BY monitoring_settings.mangaId ASC
+        """,
+    )
+    suspend fun getAllForSecretBackup(): List<MonitoringSettingsEntity>
+
     @Query("SELECT * FROM monitoring_settings WHERE mangaId = :mangaId")
     fun observe(mangaId: String): Flow<MonitoringSettingsEntity?>
 

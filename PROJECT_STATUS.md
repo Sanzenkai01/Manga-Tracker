@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Versão no código: `0.9.0` (`versionCode` 25); última release publicada: `v0.8.2`.
+- Versão no código: `0.10.0` (`versionCode` 26); última release publicada: `v0.8.2`.
 - A release `v0.7.0` está assinada e verificada pelo workflow do GitHub Actions; os dois assets do atualizador foram conferidos e o SHA-256 publicado corresponde ao APK baixado.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
@@ -27,6 +27,8 @@
 - Os controles de Status de leitura e Nota nos detalhes foram alinhados conforme a interface solicitada: Status à direita e Nota/estrelas centralizados.
 - A release `v0.8.2` foi publicada com APK assinado e os dois assets do atualizador; o checksum baixado corresponde ao SHA-256 do APK.
 - A versão local `0.9.0` usa coração contornado/preenchido para Favorito e nota compacta com estrelas âmbar, remoção com desfazer e animação compatível com animações desativadas. Passaram compilação Kotlin, compilação dos testes instrumentados, testes unitários do app, `:app:lintDebug` e `:app:assembleDebug`; os testes instrumentados não foram executados por não haver dispositivo conectado. O APK debug está em `app/build/outputs/apk/debug/app-debug.apk`; `:app:assembleRelease` não empacotou porque a assinatura local não está configurada. Nenhuma release foi publicada.
+- A versão local `0.10.0` adiciona área privada protegida por PIN, monitoramento privado do RSS Bakai, silenciamento por obra/lançamento e backups privados criptografados. Mundo Hentai está desativado após `robots.txt` retornar HTTP 403; não há requisições para a fonte. As migrações Room 8→9→10 preservam dados e backups comuns continuam excluindo conteúdo secreto.
+- Passou para `0.10.0`: suíte unitária de todos os módulos, `:app:lintDebug`, compilação dos testes instrumentados e `:app:assembleDebug`. `:app:assembleRelease` parou em `packageRelease` porque as variáveis de assinatura não estão configuradas localmente; os secrets de release existem no GitHub e o workflow publicará somente após validar APK assinado. `adb devices -l` não listou dispositivo conectado, então não foi possível fazer teste no aparelho.
 - A descoberta combina parsing estático, configuração manual e adaptadores específicos para os sites descritos em [SUPPORTED_SITES.md](./SUPPORTED_SITES.md). A compatibilidade ao vivo não é garantida; falhas ou janelas incompletas preservam os dados locais.
 - Domínios desconhecidos podem sugerir modelos para HTML estático genérico, metadados estruturados, WordPress, feeds RSS/Atom e páginas de série HiveToons hidratadas. O usuário precisa revisar e confirmar um candidato validado antes do salvamento; ausência, empate ou falha não altera dados rastreados.
 - Listas de capítulos com estrutura Madara ou MangaThemesia são reconhecidas pelo HTML e validadas por fixtures offline rehostadas; nenhuma compatibilidade real desses temas foi verificada.

@@ -128,6 +128,7 @@ fun MangaDetailScreen(
     onOpenChapterExternally: (String) -> Boolean = onOpenChapterSucceeded,
     onTrackingStateChanged: (MangaStatus, Boolean) -> Unit = { _, _ -> },
     onRatingChanged: (Int?) -> Unit = {},
+    onMoveToPrivateArea: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -274,6 +275,13 @@ fun MangaDetailScreen(
                                     onClick = {
                                         isActionsMenuExpanded = false
                                         state.manga?.id?.let(onChangeSite)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.manga_move_to_private_area)) },
+                                    onClick = {
+                                        isActionsMenuExpanded = false
+                                        onMoveToPrivateArea()
                                     },
                                 )
                             }

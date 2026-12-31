@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -114,6 +115,7 @@ fun LibraryScreen(
     onOpenNovelties: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
     onMonitoringReactivationSummaryDismissed: () -> Unit = {},
+    onOpenSecretArea: () -> Unit = {},
 ) {
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     var isFilterSheetExpanded by rememberSaveable { mutableStateOf(false) }
@@ -209,7 +211,17 @@ fun LibraryScreen(
                             ),
                         )
                     } else {
-                        Text(stringResource(R.string.library_title))
+                        Text(
+                            stringResource(R.string.library_title),
+                            modifier = if (state.isSelectionMode) {
+                                Modifier
+                            } else {
+                                Modifier.combinedClickable(
+                                    onClick = {},
+                                    onLongClick = onOpenSecretArea,
+                                )
+                            },
+                        )
                     }
                 },
                 actions = {

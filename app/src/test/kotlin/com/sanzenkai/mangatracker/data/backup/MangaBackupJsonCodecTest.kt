@@ -26,6 +26,24 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28], manifest = Config.NONE, application = Application::class)
 class MangaBackupJsonCodecTest {
     @Test
+    fun encryptedBackupPayloadRoundTripsSecretScopeAndMutedReleases() {
+        val normalSnapshot = backupWithForecastChapter()
+        val secretSnapshot = normalSnapshot.copy(
+            mangas = normalSnapshot.mangas.map { entry ->
+                entry.copy(
+                    manga = entry.manga.copy(isSecret = true, secretSiteKey = "bakai"),
+                    chapters = entry.chapters.map { it.copy(isMuted = true) },
+                )
+            },
+        )
+
+        assertEquals(
+            secretSnapshot,
+            MangaBackupJsonCodec.decode(MangaBackupJsonCodec.encode(secretSnapshot)),
+        )
+    }
+
+    @Test
     fun encodedBackupIncludesLibraryProgressAndSavedConfiguration() {
         val backup = MangaBackupSnapshot(
             exportedAtEpochMillis = 100L,

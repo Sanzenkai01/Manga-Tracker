@@ -3,6 +3,7 @@ package com.sanzenkai.mangatracker.core.data.repository
 import androidx.room.withTransaction
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
+import com.sanzenkai.mangatracker.core.data.local.entity.MangaLibraryRow
 import com.sanzenkai.mangatracker.core.data.local.entity.MangaEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.PendingChapterNotificationEntity
@@ -33,16 +34,22 @@ import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.normalizeChapterLabel
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaBackupRepository
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RoomMangaRepository(
     private val database: MangaTrackerDatabase,
     private val clock: () -> Long = System::currentTimeMillis,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
-) : MangaRepository {
+) : MangaRepository, SecretMangaRepository, SecretMangaBackupRepository {
     private val mangaDao = database.mangaDao()
     private val chapterDao = database.chapterDao()
     private val readingStateDao = database.readingStateDao()
@@ -53,6 +60,13 @@ class RoomMangaRepository(
     private val pendingChapterNotificationDao = database.pendingChapterNotificationDao()
     private val backupStore = RoomMangaBackupStore(database, idGenerator)
 
+    override suspend fun createSecretBackupSnapshot(
+        exportedAtEpochMillis: Long,
+    ): MangaBackupSnapshot = backupStore.createSecretBackupSnapshot(exportedAtEpochMillis)
+
+    override suspend fun restoreSecretBackup(snapshot: MangaBackupSnapshot) =
+        backupStore.restoreSecretBackup(snapshot)
+
     override suspend fun createBackupSnapshot(exportedAtEpochMillis: Long): MangaBackupSnapshot =
         backupStore.createBackupSnapshot(exportedAtEpochMillis)
 
@@ -61,39 +75,130 @@ class RoomMangaRepository(
 
     override fun observeLibrary(): Flow<List<MangaSummary>> =
         combine(
-            mangaDao.observeLibraryRows(),
+            mangaDao.observeLibraryRows(isSecret = false),
             checkAttemptDao.observeMonitoringProblemSignals(),
         ) { rows, problemSignals ->
-            val signalsByMangaId = problemSignals.associateBy { it.mangaId }
-            val nowEpochMillis = clock()
-            rows.map { row ->
-                MangaSummary(
-                    id = row.id,
-                    title = row.title,
-                    originalCoverUrl = row.originalCoverUrl,
-                    customCoverUri = row.customCoverUri,
-                    siteConfigurationUrl = row.siteConfigurationUrl,
-                    latestChapterLabel = row.latestChapterLabel,
-                    latestChapterAtEpochMillis = row.latestChapterAtEpochMillis,
-                    unreadChapterCount = row.unreadChapterCount,
-                    newUnreadChapterCount = row.newUnreadChapterCount,
-                    monitoringEnabled = row.monitoringEnabled,
-                    lastAttemptAtEpochMillis = row.lastAttemptAtEpochMillis,
-                    lastSuccessAtEpochMillis = row.lastSuccessAtEpochMillis,
-                    lastOutcome = row.lastOutcome,
-                    isMonitoringProblem = row.monitoringEnabled &&
-                        signalsByMangaId[row.id]?.isProblem(nowEpochMillis) == true,
-                    latestSiteFailureErrorCode =
-                        signalsByMangaId[row.id]?.latestSiteFailureErrorCode,
-                    status = MangaStatus.valueOf(row.status),
-                    isFavorite = row.isFavorite,
-                    rating = row.rating,
-                )
-            }
+            rows.toSummaries(problemSignals, clock())
+        }
+
+    override fun observeSecretLibrary(): Flow<List<MangaSummary>> =
+        combine(
+            mangaDao.observeLibraryRows(isSecret = true),
+            checkAttemptDao.observeMonitoringProblemSignals(),
+        ) { rows, problemSignals ->
+            rows.toSummaries(problemSignals, clock())
         }
 
     override fun observeManga(mangaId: String): Flow<Manga?> =
         mangaDao.observeById(mangaId).map { it?.toDomain() }
+
+    override fun observeSecretManga(mangaId: String): Flow<Manga?> =
+        mangaDao.observeSecretById(mangaId).map { it?.toDomain() }
+
+    override fun observeSecretSites(): Flow<List<Manga>> =
+        mangaDao.observeSecretSites().map { rows -> rows.map { it.toDomain() } }
+
+    override fun observeSecretMonitoringSettings(mangaId: String): Flow<MonitoringSettings?> =
+        mangaDao.observeSecretById(mangaId).flatMapLatest { manga ->
+            if (manga == null) flowOf(null) else {
+                monitoringSettingsDao.observe(mangaId).map { it?.toDomain() }
+            }
+        }
+
+    override fun observeSecretCheckAttempts(mangaId: String): Flow<List<CheckAttempt>> =
+        mangaDao.observeSecretById(mangaId).flatMapLatest { manga ->
+            if (manga == null) flowOf(emptyList()) else {
+                checkAttemptDao.observeForManga(mangaId).map { attempts ->
+                    attempts.map { it.toDomain() }
+                }
+            }
+        }
+
+    override suspend fun setMangaSecret(mangaId: String, isSecret: Boolean): Boolean =
+        mangaDao.setSecret(
+            mangaId = mangaId,
+            isSecret = isSecret,
+            updatedAtEpochMillis = clock(),
+        ) > 0
+
+    override suspend fun setSecretChapterMuted(
+        mangaId: String,
+        chapterId: String,
+        isMuted: Boolean,
+    ): Boolean = chapterDao.setMuted(mangaId, chapterId, isMuted) > 0
+
+    override suspend fun setSecretMangaMuted(mangaId: String, isMuted: Boolean): Boolean =
+        mangaDao.setSecretMuted(mangaId, isMuted) > 0
+
+    override suspend fun setSecretSiteMonitoringEnabled(siteKey: String, isEnabled: Boolean) {
+        database.withTransaction {
+            val site = mangaDao.getSecretSiteByKey(siteKey)
+                ?: error("Secret site source is not available.")
+            val current = monitoringSettingsDao.getByMangaId(site.id)
+            monitoringSettingsDao.upsert(
+                current?.copy(isEnabled = isEnabled)
+                    ?: MonitoringSettingsEntity(
+                        mangaId = site.id,
+                        isEnabled = isEnabled,
+                        lastAttemptAtEpochMillis = null,
+                        lastSuccessAtEpochMillis = null,
+                        lastOutcome = null,
+                    ),
+            )
+        }
+    }
+
+    override suspend fun removeSecretSite(siteKey: String): Boolean =
+        database.withTransaction {
+            val site = mangaDao.getSecretSiteByKey(siteKey) ?: return@withTransaction false
+            removeMangasInternal(listOf(site.id), includeSecrets = true) > 0
+        }
+
+    override suspend fun deleteAllSecretData(): Int = database.withTransaction {
+        val secretIds = mangaDao.getSecretIds()
+        if (secretIds.isEmpty()) return@withTransaction 0
+        removeMangasInternal(secretIds, includeSecrets = true)
+    }
+
+    override suspend fun isUrlTracked(url: String): Boolean =
+        url in mangaDao.getAllTrackedUrls()
+
+    override suspend fun recordSecretSiteCheck(
+        mangaId: String,
+        snapshot: ValidatedChapterSnapshot,
+        attempt: CheckAttempt,
+    ): ChapterSyncResult {
+        require(attempt.mangaId == mangaId && attempt.outcome == CHECK_OUTCOME_SUCCESS) {
+            "A secret site snapshot requires its successful check attempt."
+        }
+        return database.withTransaction {
+            check(mangaDao.getSecretById(mangaId)?.secretSiteKey != null) {
+                "The requested secret site source is not available."
+            }
+            val syncResult = saveDiscoveredChaptersInternal(
+                mangaId = mangaId,
+                chapters = snapshot.chapters,
+                detectedAtEpochMillis = attempt.finishedAtEpochMillis
+                    ?: attempt.startedAtEpochMillis,
+                forecastEligible = false,
+                allowSecret = true,
+            )
+            recordCheckAttemptInternal(attempt)
+            syncResult
+        }
+    }
+
+    override suspend fun recordSecretSiteFailure(mangaId: String, attempt: CheckAttempt) {
+        require(attempt.mangaId == mangaId && attempt.outcome != CHECK_OUTCOME_SUCCESS) {
+            "A secret site failure requires a matching failed check attempt."
+        }
+        database.withTransaction {
+            check(mangaDao.getSecretById(mangaId)?.secretSiteKey != null) {
+                "The requested secret site source is not available."
+            }
+            recordCheckAttemptInternal(attempt)
+        }
+    }
 
     override suspend fun saveManga(manga: Manga) {
         mangaDao.upsert(manga.toEntity())
@@ -336,10 +441,15 @@ class RoomMangaRepository(
     }
 
     override fun observeChapters(mangaId: String): Flow<List<TrackedChapter>> =
-        chapterDao.observeForManga(mangaId).map { chapters ->
+        chapterDao.observeForManga(mangaId, isSecret = false).map { chapters ->
             chapters.map { row ->
                 row.chapter.toDomain(isRead = row.isRead)
             }
+        }
+
+    override fun observeSecretChapters(mangaId: String): Flow<List<TrackedChapter>> =
+        chapterDao.observeForManga(mangaId, isSecret = true).map { chapters ->
+            chapters.map { row -> row.chapter.toDomain(isRead = row.isRead) }
         }
 
     override fun observeRecentlyFoundChapters(
@@ -486,12 +596,8 @@ class RoomMangaRepository(
         if (ids.isEmpty()) return 0
 
         return database.withTransaction {
-            readingHistoryDao.deleteForMangaIds(ids)
-            readingStateDao.deleteForMangaIds(ids)
-            chapterDao.deleteForMangaIds(ids)
-            checkAttemptDao.deleteForMangaIds(ids)
-            monitoringSettingsDao.deleteForMangaIds(ids)
-            mangaDao.deleteByIds(ids)
+            val normalIds = ids.filter { mangaDao.getById(it) != null }
+            removeMangasInternal(normalIds, includeSecrets = false)
         }
     }
 
@@ -530,7 +636,11 @@ class RoomMangaRepository(
         siteConfigurationDao.getByHost(normalizedHost)?.toDomain()
 
     override fun observeMonitoringSettings(mangaId: String): Flow<MonitoringSettings?> =
-        monitoringSettingsDao.observe(mangaId).map { it?.toDomain() }
+        mangaDao.observeById(mangaId).flatMapLatest { manga ->
+            if (manga == null) flowOf(null) else {
+                monitoringSettingsDao.observe(mangaId).map { it?.toDomain() }
+            }
+        }
 
     override suspend fun saveMonitoringSettings(settings: MonitoringSettings) {
         check(mangaDao.getById(settings.mangaId) != null) {
@@ -559,13 +669,21 @@ class RoomMangaRepository(
     }
 
     override fun observeCheckAttempts(mangaId: String): Flow<List<CheckAttempt>> =
-        checkAttemptDao.observeForManga(mangaId).map { attempts ->
-            attempts.map { attempt -> attempt.toDomain() }
+        mangaDao.observeById(mangaId).flatMapLatest { manga ->
+            if (manga == null) flowOf(emptyList()) else {
+                checkAttemptDao.observeForManga(mangaId).map { attempts ->
+                    attempts.map { attempt -> attempt.toDomain() }
+                }
+            }
         }
 
     override fun observeMonitoringProblem(mangaId: String): Flow<MonitoringProblemSignals> =
-        checkAttemptDao.observeMonitoringProblemSignals(mangaId).map { signals ->
-            signals.firstOrNull() ?: MonitoringProblemSignals.empty(mangaId)
+        mangaDao.observeById(mangaId).flatMapLatest { manga ->
+            if (manga == null) flowOf(MonitoringProblemSignals.empty(mangaId)) else {
+                checkAttemptDao.observeMonitoringProblemSignals(mangaId).map { signals ->
+                    signals.firstOrNull() ?: MonitoringProblemSignals.empty(mangaId)
+                }
+            }
         }
 
     override suspend fun recordCheckAttempt(attempt: CheckAttempt) {
@@ -624,8 +742,10 @@ class RoomMangaRepository(
         queueNotifications: Boolean = false,
         forecastEligible: Boolean = false,
         notificationChapterKeys: Set<String>? = null,
+        allowSecret: Boolean = false,
     ): ChapterSyncResult {
-        check(mangaDao.getById(mangaId) != null) {
+        val manga = if (allowSecret) mangaDao.getSecretById(mangaId) else mangaDao.getById(mangaId)
+        check(manga != null) {
             "Cannot save chapters for unknown manga '$mangaId'."
         }
 
@@ -694,7 +814,7 @@ class RoomMangaRepository(
         origin: ReadingActionOrigin,
         occurredAtEpochMillis: Long,
     ): Boolean {
-        check(chapterDao.getById(chapterId) != null) {
+        check(chapterDao.getNormalById(chapterId) != null) {
             "Cannot change reading state for unknown chapter '$chapterId'."
         }
 
@@ -721,6 +841,27 @@ class RoomMangaRepository(
         return true
     }
 
+    private suspend fun removeMangasInternal(
+        mangaIds: List<String>,
+        includeSecrets: Boolean,
+    ): Int {
+        val ids = mangaIds.distinct().filter { mangaId ->
+            mangaDao.getAnyById(mangaId)?.isSecret == includeSecrets
+        }
+        if (ids.isEmpty()) return 0
+
+        readingHistoryDao.deleteForMangaIds(ids)
+        readingStateDao.deleteForMangaIds(ids)
+        chapterDao.deleteForMangaIds(ids)
+        checkAttemptDao.deleteForMangaIds(ids)
+        monitoringSettingsDao.deleteForMangaIds(ids)
+        return if (includeSecrets) {
+            mangaDao.deleteSecretByIds(ids)
+        } else {
+            mangaDao.deleteByIds(ids)
+        }
+    }
+
     private suspend fun findExistingManga(manga: Manga): MangaEntity? =
         manga.seriesUrl?.let { mangaDao.findBySeries(manga.normalizedDomain, it) }
             ?: mangaDao.findByEntryChapter(manga.normalizedDomain, manga.entryChapterUrl)
@@ -732,3 +873,37 @@ private const val CHECK_OUTCOME_SUCCESS = "SUCCESS"
 
 private fun String.canonicalChapterNumber(): String? =
     toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString()
+
+private fun List<MangaLibraryRow>.toSummaries(
+    problemSignals: List<MonitoringProblemSignals>,
+    nowEpochMillis: Long,
+): List<MangaSummary> {
+    val signalsByMangaId = problemSignals.associateBy { it.mangaId }
+    return map { row ->
+        MangaSummary(
+            id = row.id,
+            title = row.title,
+            originalCoverUrl = row.originalCoverUrl,
+            customCoverUri = row.customCoverUri,
+            siteConfigurationUrl = row.siteConfigurationUrl,
+            latestChapterLabel = row.latestChapterLabel,
+            latestChapterAtEpochMillis = row.latestChapterAtEpochMillis,
+            unreadChapterCount = row.unreadChapterCount,
+            newUnreadChapterCount = row.newUnreadChapterCount,
+            monitoringEnabled = row.monitoringEnabled,
+            lastAttemptAtEpochMillis = row.lastAttemptAtEpochMillis,
+            lastSuccessAtEpochMillis = row.lastSuccessAtEpochMillis,
+            lastOutcome = row.lastOutcome,
+            isMonitoringProblem = row.monitoringEnabled &&
+                signalsByMangaId[row.id]?.isProblem(nowEpochMillis) == true,
+            latestSiteFailureErrorCode =
+                signalsByMangaId[row.id]?.latestSiteFailureErrorCode,
+            status = MangaStatus.valueOf(row.status),
+            isFavorite = row.isFavorite,
+            rating = row.rating,
+            isSecret = row.isSecret,
+            secretSiteKey = row.secretSiteKey,
+            isMuted = row.isMuted,
+        )
+    }
+}

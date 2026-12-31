@@ -12,6 +12,12 @@ interface ReadingHistoryDao {
     @Query(
         """
         SELECT * FROM reading_history
+        WHERE chapterId IN (
+            SELECT chapter.id
+            FROM chapter
+            INNER JOIN manga ON manga.id = chapter.mangaId
+            WHERE manga.isSecret = 0
+        )
         ORDER BY chapterId, occurredAtEpochMillis ASC, id ASC
         """,
     )
@@ -20,7 +26,26 @@ interface ReadingHistoryDao {
     @Query(
         """
         SELECT * FROM reading_history
+        WHERE chapterId IN (
+            SELECT chapter.id
+            FROM chapter
+            INNER JOIN manga ON manga.id = chapter.mangaId
+            WHERE manga.isSecret = 1
+        )
+        ORDER BY chapterId, occurredAtEpochMillis ASC, id ASC
+        """,
+    )
+    suspend fun getAllForSecretBackup(): List<ReadingHistoryEntity>
+
+    @Query(
+        """
+        SELECT * FROM reading_history
         WHERE chapterId = :chapterId
+          AND EXISTS (
+              SELECT 1 FROM chapter
+              INNER JOIN manga ON manga.id = chapter.mangaId
+              WHERE chapter.id = :chapterId AND manga.isSecret = 0
+          )
         ORDER BY occurredAtEpochMillis DESC, id DESC
         """,
     )

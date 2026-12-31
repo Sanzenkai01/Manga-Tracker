@@ -1,6 +1,7 @@
 package com.sanzenkai.mangatracker.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,13 +9,19 @@ import com.sanzenkai.mangatracker.core.data.DataContainer
 import com.sanzenkai.mangatracker.core.data.network.HtmlDocumentFetcher
 import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaRepository
+import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaBackupRepository
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.data.backup.JsonMangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.JsonMangaBackupImporter
+import com.sanzenkai.mangatracker.data.backup.JsonSecretMangaBackupExporter
+import com.sanzenkai.mangatracker.data.backup.JsonSecretMangaBackupImporter
 import com.sanzenkai.mangatracker.data.backup.AutomaticBackupManager
 import com.sanzenkai.mangatracker.data.backup.DefaultAutomaticBackupManager
 import com.sanzenkai.mangatracker.data.backup.MangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.MangaBackupImporter
+import com.sanzenkai.mangatracker.data.backup.SecretMangaBackupExporter
+import com.sanzenkai.mangatracker.data.backup.SecretMangaBackupImporter
 import com.sanzenkai.mangatracker.data.backup.SafAutomaticBackupDocumentStore
 import com.sanzenkai.mangatracker.data.backup.WorkManagerAutomaticBackupScheduler
 import com.sanzenkai.mangatracker.core.parser.engine.ParserRegistry
@@ -27,6 +34,7 @@ import com.sanzenkai.mangatracker.ui.library.LibraryViewModel
 import com.sanzenkai.mangatracker.ui.novelties.NoveltiesViewModel
 import com.sanzenkai.mangatracker.monitoring.MangaCheckCoordinator
 import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
+import com.sanzenkai.mangatracker.monitoring.SecretSiteUpdateCoordinator
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.monitoring.WorkManagerMonitoringScheduler
 import com.sanzenkai.mangatracker.notifications.ChapterNotificationActionHandler
@@ -36,6 +44,8 @@ import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationDelive
 import com.sanzenkai.mangatracker.notifications.PendingChapterNotificationScheduler
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthViewModel
+import com.sanzenkai.mangatracker.ui.secret.SecretAreaSecurity
+import com.sanzenkai.mangatracker.ui.secret.SecretAreaViewModelFactory
 import com.sanzenkai.mangatracker.update.GitHubAppUpdater
 import com.sanzenkai.mangatracker.update.AppUpdater
 import com.sanzenkai.mangatracker.widget.UnreadMangaWidgetProvider
@@ -66,6 +76,14 @@ class AppContainer(context: Context) {
         deviceLanguage = Locale.getDefault().language,
     )
     val mangaRepository: MangaRepository = dataContainer.mangaRepository
+    val secretMangaRepository: SecretMangaRepository = dataContainer.secretMangaRepository
+    private val secretMangaBackupRepository: SecretMangaBackupRepository =
+        dataContainer.secretMangaBackupRepository
+    val secretAreaSecurity = SecretAreaSecurity(context)
+    val secretSiteUpdateCoordinator = SecretSiteUpdateCoordinator(
+        mangaRepository = secretMangaRepository,
+        htmlFetcher = dataContainer.safeHtmlFetcher,
+    )
     private val siteProblemNotificationRepository = dataContainer.siteProblemNotificationRepository
     val libraryPreferencesRepository: LibraryPreferencesRepository =
         dataContainer.libraryPreferencesRepository
@@ -79,6 +97,16 @@ class AppContainer(context: Context) {
         contentResolver = context.contentResolver,
         libraryPreferencesRepository = libraryPreferencesRepository,
     )
+    private val secretMangaBackupExporter: SecretMangaBackupExporter =
+        JsonSecretMangaBackupExporter(
+            repository = secretMangaBackupRepository,
+            contentResolver = context.contentResolver,
+        )
+    private val secretMangaBackupImporter: SecretMangaBackupImporter =
+        JsonSecretMangaBackupImporter(
+            repository = secretMangaBackupRepository,
+            contentResolver = context.contentResolver,
+        )
     private val automaticBackupScheduler = WorkManagerAutomaticBackupScheduler(context)
     val automaticBackupManager: AutomaticBackupManager = DefaultAutomaticBackupManager(
         contentResolver = context.contentResolver,
@@ -158,11 +186,20 @@ class AppContainer(context: Context) {
                 )
             },
         )
+    val secretAreaViewModelFactory: ViewModelProvider.Factory =
+        SecretAreaViewModelFactory(
+            repository = secretMangaRepository,
+            security = secretAreaSecurity,
+            updateCoordinator = secretSiteUpdateCoordinator,
+            backupExporter = secretMangaBackupExporter,
+            backupImporter = secretMangaBackupImporter,
+        )
 
     fun mangaDetailViewModelFactory(mangaId: String): ViewModelProvider.Factory =
         MangaDetailViewModelFactory(
             mangaId = mangaId,
             mangaRepository = mangaRepository,
+            secretMangaRepository = secretMangaRepository,
             mangaCheckCoordinator = mangaCheckCoordinator,
             monitoringScheduler = monitoringScheduler,
         )
@@ -205,6 +242,18 @@ class AppContainer(context: Context) {
 
     fun ensureNotificationChannel() {
         chapterNotificationPublisher.ensureChannel()
+    }
+
+    fun clearSecretNotifications() {
+        applicationScope.launch {
+            try {
+                val secretIds = secretMangaRepository.observeSecretLibrary().first()
+                    .mapTo(mutableSetOf()) { it.id }
+                chapterNotificationPublisher.cancelMangaNotifications(secretIds)
+            } catch (error: SQLiteException) {
+                Log.w(TAG, "Could not clear notifications for private content.", error)
+            }
+        }
     }
 
     private companion object {
@@ -298,6 +347,7 @@ private class SiteHealthViewModelFactory(
 private class MangaDetailViewModelFactory(
     private val mangaId: String,
     private val mangaRepository: MangaRepository,
+    private val secretMangaRepository: SecretMangaRepository,
     private val mangaCheckCoordinator: MangaCheckCoordinator,
     private val monitoringScheduler: MonitoringScheduler,
 ) : ViewModelProvider.Factory {
@@ -307,6 +357,7 @@ private class MangaDetailViewModelFactory(
             return MangaDetailViewModel(
                 mangaId = mangaId,
                 mangaRepository = mangaRepository,
+                secretMangaRepository = secretMangaRepository,
                 mangaCheckCoordinator = mangaCheckCoordinator,
                 monitoringScheduler = monitoringScheduler,
             ) as T

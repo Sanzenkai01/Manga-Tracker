@@ -9,8 +9,27 @@ import com.sanzenkai.mangatracker.core.data.local.entity.SiteConfigurationEntity
 
 @Dao
 interface SiteConfigurationDao {
-    @Query("SELECT * FROM site_configuration ORDER BY normalizedHost ASC")
+    @Query(
+        """
+        SELECT * FROM site_configuration
+        WHERE normalizedHost NOT IN (
+            SELECT DISTINCT normalizedDomain FROM manga WHERE isSecret = 1
+        )
+        ORDER BY normalizedHost ASC
+        """,
+    )
     suspend fun getAllForBackup(): List<SiteConfigurationEntity>
+
+    @Query(
+        """
+        SELECT * FROM site_configuration
+        WHERE normalizedHost IN (
+            SELECT DISTINCT normalizedDomain FROM manga WHERE isSecret = 1
+        )
+        ORDER BY normalizedHost ASC
+        """,
+    )
+    suspend fun getAllForSecretBackup(): List<SiteConfigurationEntity>
 
     @Query("SELECT * FROM site_configuration WHERE normalizedHost = :host")
     suspend fun getByHost(host: String): SiteConfigurationEntity?

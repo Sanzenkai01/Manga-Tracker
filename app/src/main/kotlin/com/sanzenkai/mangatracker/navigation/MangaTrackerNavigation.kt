@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.widget.Toast
 import android.net.Uri
 import android.os.Build
 import java.io.File
@@ -49,6 +50,8 @@ import com.sanzenkai.mangatracker.ui.settings.SettingsScreen
 import com.sanzenkai.mangatracker.ui.settings.SettingsViewModel
 import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthScreen
 import com.sanzenkai.mangatracker.ui.sitehealth.SiteHealthViewModel
+import com.sanzenkai.mangatracker.ui.secret.SecretAreaScreen
+import com.sanzenkai.mangatracker.ui.secret.SecretAreaViewModel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.StateFlow
 
@@ -59,6 +62,7 @@ private const val SITE_HEALTH_ROUTE = "site-health"
 private const val NOVELTIES_ROUTE = "novelties"
 private const val RELEASE_CALENDAR_ROUTE = "release-calendar"
 private const val DETAIL_ROUTE = "manga/{mangaId}"
+private const val SECRET_AREA_ROUTE = "private-area"
 
 @Composable
 fun MangaTrackerNavigation(
@@ -202,6 +206,59 @@ fun MangaTrackerNavigation(
                 onOpenCalendar = { navController.navigate(RELEASE_CALENDAR_ROUTE) },
                 onMangaClick = { mangaId ->
                     navController.navigate("manga/${Uri.encode(mangaId)}")
+                },
+                onOpenSecretArea = { navController.navigate(SECRET_AREA_ROUTE) },
+            )
+        }
+        composable(SECRET_AREA_ROUTE) {
+            val viewModel: SecretAreaViewModel = viewModel(
+                factory = container.secretAreaViewModelFactory,
+            )
+            var pendingSecretBackupPassword by remember { mutableStateOf("") }
+            val exportSecretBackupLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri ->
+                val password = pendingSecretBackupPassword
+                pendingSecretBackupPassword = ""
+                if (uri != null) viewModel.exportSecretBackup(uri, password)
+            }
+            val importSecretBackupLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                val password = pendingSecretBackupPassword
+                pendingSecretBackupPassword = ""
+                if (uri != null) viewModel.importSecretBackup(uri, password)
+            }
+            SecretAreaScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onCheckSite = viewModel::checkSite,
+                onSetMonitoringEnabled = viewModel::setMonitoringEnabled,
+                onRemoveSite = viewModel::removeSite,
+                onMuteChapter = viewModel::setChapterMuted,
+                onMuteManga = viewModel::setMangaMuted,
+                onMoveMangaToLibrary = viewModel::moveMangaToNormalLibrary,
+                onDeleteAll = viewModel::deleteAllSecretData,
+                onExportBackup = { password ->
+                    pendingSecretBackupPassword = password
+                    exportSecretBackupLauncher.launch("manga-tracker-private-backup.json")
+                },
+                onImportBackup = { password ->
+                    pendingSecretBackupPassword = password
+                    importSecretBackupLauncher.launch(arrayOf("application/json"))
+                },
+                onOpenRelease = { url ->
+                    try {
+                        CustomTabsIntent.Builder()
+                            .build()
+                            .launchUrl(context, url.toUri())
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(
+                            context,
+                            R.string.chapter_open_failed,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 },
             )
         }
@@ -376,6 +433,13 @@ fun MangaTrackerNavigation(
                 },
                 onTrackingStateChanged = viewModel::updateTrackingState,
                 onRatingChanged = viewModel::setRating,
+                onMoveToPrivateArea = {
+                    viewModel.moveToPrivateArea {
+                        container.chapterNotificationPublisher
+                            .cancelMangaNotifications(setOf(mangaId))
+                        navController.popBackStack()
+                    }
+                },
             )
         }
         composable(SITE_DISCOVERY_ROUTE) {

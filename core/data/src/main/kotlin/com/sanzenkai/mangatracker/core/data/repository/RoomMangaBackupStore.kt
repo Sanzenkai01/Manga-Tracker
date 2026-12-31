@@ -31,13 +31,34 @@ internal class RoomMangaBackupStore(
     private val checkAttemptDao = database.checkAttemptDao()
 
     suspend fun createBackupSnapshot(exportedAtEpochMillis: Long): MangaBackupSnapshot =
-        database.withTransaction {
-            val mangas = mangaDao.getAllForBackup().map { it.toDomain() }
-            val chapters = chapterDao.getAllForBackup().map { row ->
+        createBackupSnapshot(exportedAtEpochMillis, includeSecrets = false)
+
+    suspend fun createSecretBackupSnapshot(exportedAtEpochMillis: Long): MangaBackupSnapshot =
+        createBackupSnapshot(exportedAtEpochMillis, includeSecrets = true)
+
+    private suspend fun createBackupSnapshot(
+        exportedAtEpochMillis: Long,
+        includeSecrets: Boolean,
+    ): MangaBackupSnapshot = database.withTransaction {
+            val mangas = (
+                if (includeSecrets) mangaDao.getAllForSecretBackup() else mangaDao.getAllForBackup()
+            ).map { it.toDomain() }
+            val chapters = (
+                if (includeSecrets) {
+                    chapterDao.getAllForSecretBackup()
+                } else {
+                    chapterDao.getAllForBackup()
+                }
+            ).map { row ->
                 row.chapter.toDomain(isRead = row.isRead)
             }
             val mangaIdByChapterId = chapters.associate { it.id to it.mangaId }
-            val historyByMangaId = readingHistoryDao.getAllForBackup()
+            val historyRows = if (includeSecrets) {
+                readingHistoryDao.getAllForSecretBackup()
+            } else {
+                readingHistoryDao.getAllForBackup()
+            }
+            val historyByMangaId = historyRows
                 .map { entry ->
                     val mangaId = checkNotNull(mangaIdByChapterId[entry.chapterId]) {
                         "Reading history refers to an unknown chapter '${entry.chapterId}'."
@@ -52,9 +73,21 @@ internal class RoomMangaBackupStore(
                 }
                 .groupBy(keySelector = { it.first }, valueTransform = { it.second })
             val chaptersByMangaId = chapters.groupBy(TrackedChapter::mangaId)
-            val monitoringByMangaId = monitoringSettingsDao.getAllForBackup()
+            val monitoringRows = if (includeSecrets) {
+                monitoringSettingsDao.getAllForSecretBackup()
+            } else {
+                monitoringSettingsDao.getAllForBackup()
+            }
+            val monitoringByMangaId = monitoringRows
                 .associate { it.mangaId to it.toDomain() }
-            val attemptsByMangaId = checkAttemptDao.getAllForBackup()
+            val attemptRows = if (includeSecrets) {
+                checkAttemptDao.getAllForSecretBackup()
+            } else {
+                checkAttemptDao.getAllForBackup().filter { row ->
+                    mangas.any { manga -> manga.id == row.mangaId }
+                }
+            }
+            val attemptsByMangaId = attemptRows
                 .map { it.toDomain() }
                 .groupBy(CheckAttempt::mangaId)
                 .mapValues { (_, attempts) -> CheckAttemptRetention.retain(attempts) }
@@ -70,15 +103,27 @@ internal class RoomMangaBackupStore(
                         checkAttempts = attemptsByMangaId[manga.id].orEmpty(),
                     )
                 },
-                siteConfigurations = siteConfigurationDao.getAllForBackup().map { it.toDomain() },
+                siteConfigurations = (
+                    if (includeSecrets) {
+                        siteConfigurationDao.getAllForSecretBackup()
+                    } else {
+                        siteConfigurationDao.getAllForBackup()
+                    }
+                ).map { it.toDomain() },
             )
         }
 
-    suspend fun restoreBackup(snapshot: MangaBackupSnapshot) {
-        validateBackupSnapshot(snapshot)
+    suspend fun restoreBackup(snapshot: MangaBackupSnapshot) =
+        restoreBackup(snapshot, includeSecrets = false)
+
+    suspend fun restoreSecretBackup(snapshot: MangaBackupSnapshot) =
+        restoreBackup(snapshot, includeSecrets = true)
+
+    private suspend fun restoreBackup(snapshot: MangaBackupSnapshot, includeSecrets: Boolean) {
+        validateBackupSnapshot(snapshot, includeSecrets)
         database.withTransaction {
             val targetMangaIds = snapshot.mangas.associate { entry ->
-                entry.manga.id to resolveBackupMangaId(entry.manga)
+                entry.manga.id to resolveBackupMangaId(entry.manga, includeSecrets)
             }
             val targetChapterIds = mutableMapOf<String, String>()
 
@@ -159,7 +204,12 @@ internal class RoomMangaBackupStore(
                 }
             }
 
-            val existingHistory = readingHistoryDao.getAllForBackup()
+            val existingHistoryRows = if (includeSecrets) {
+                readingHistoryDao.getAllForSecretBackup()
+            } else {
+                readingHistoryDao.getAllForBackup()
+            }
+            val existingHistory = existingHistoryRows
                 .map(ReadingHistoryEntity::fingerprint)
                 .toMutableSet()
             val historiesToInsert = snapshot.mangas.flatMap { entry ->
@@ -226,13 +276,23 @@ internal class RoomMangaBackupStore(
         }
     }
 
-    private suspend fun resolveBackupMangaId(manga: Manga): String {
-        val existingByIdentity = manga.seriesUrl
-            ?.let { mangaDao.findBySeries(manga.normalizedDomain, it) }
-            ?: mangaDao.findByEntryChapter(manga.normalizedDomain, manga.entryChapterUrl)
+    private suspend fun resolveBackupMangaId(manga: Manga, includeSecrets: Boolean): String {
+        val existingByIdentity = if (includeSecrets) {
+            manga.seriesUrl
+                ?.let { mangaDao.findSecretBySeries(manga.normalizedDomain, it) }
+                ?: mangaDao.findSecretByEntryChapter(manga.normalizedDomain, manga.entryChapterUrl)
+        } else {
+            manga.seriesUrl
+                ?.let { mangaDao.findNormalBySeries(manga.normalizedDomain, it) }
+                ?: mangaDao.findNormalByEntryChapter(manga.normalizedDomain, manga.entryChapterUrl)
+        }
         existingByIdentity?.let { return it.id }
 
-        val existingById = mangaDao.getById(manga.id)
+        val existingById = if (includeSecrets) {
+            mangaDao.getSecretById(manga.id)
+        } else {
+            mangaDao.getById(manga.id)
+        }
         if (existingById != null) {
             require(existingById.matchesBackupIdentity(manga)) {
                 "A backup manga ID conflicts with an unrelated saved manga."
@@ -242,9 +302,14 @@ internal class RoomMangaBackupStore(
 
         if (mangaDao.insertIfMissing(manga.toEntity()) != -1L) return manga.id
 
-        val conflict = mangaDao.getById(manga.id)
-            ?: manga.seriesUrl?.let { mangaDao.findBySeries(manga.normalizedDomain, it) }
-            ?: mangaDao.findByEntryChapter(manga.normalizedDomain, manga.entryChapterUrl)
+        val conflict = (if (includeSecrets) mangaDao.getSecretById(manga.id) else mangaDao.getById(manga.id))
+            ?: if (includeSecrets) {
+                manga.seriesUrl?.let { mangaDao.findSecretBySeries(manga.normalizedDomain, it) }
+                    ?: mangaDao.findSecretByEntryChapter(manga.normalizedDomain, manga.entryChapterUrl)
+            } else {
+                manga.seriesUrl?.let { mangaDao.findNormalBySeries(manga.normalizedDomain, it) }
+                    ?: mangaDao.findNormalByEntryChapter(manga.normalizedDomain, manga.entryChapterUrl)
+            }
             ?: error("A backup manga could not be merged.")
         require(conflict.matchesBackupIdentity(manga)) {
             "A backup manga ID conflicts with an unrelated saved manga."
@@ -270,9 +335,17 @@ internal class RoomMangaBackupStore(
         )
     }
 
-    private fun validateBackupSnapshot(snapshot: MangaBackupSnapshot) {
+    private fun validateBackupSnapshot(snapshot: MangaBackupSnapshot, includeSecrets: Boolean) {
         require(snapshot.formatVersion == MangaBackupSnapshot.CURRENT_FORMAT_VERSION) {
             "The backup format version is not supported."
+        }
+        require(snapshot.mangas.all { entry ->
+            entry.manga.isSecret == includeSecrets &&
+                (includeSecrets || entry.manga.secretSiteKey == null) &&
+                (includeSecrets || !entry.manga.isMuted) &&
+                (includeSecrets || entry.chapters.none(TrackedChapter::isMuted))
+        }) {
+            "The backup contains content for the wrong privacy scope."
         }
         val mangaIds = snapshot.mangas.map { it.manga.id }
         require(mangaIds.all(String::isNotBlank) && mangaIds.distinct().size == mangaIds.size) {

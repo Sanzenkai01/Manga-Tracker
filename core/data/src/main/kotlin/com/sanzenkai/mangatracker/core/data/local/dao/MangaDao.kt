@@ -22,6 +22,9 @@ interface MangaDao {
             manga.status AS status,
             manga.isFavorite AS isFavorite,
             manga.rating AS rating,
+            manga.isSecret AS isSecret,
+            manga.secretSiteKey AS secretSiteKey,
+            manga.isMuted AS isMuted,
             (
                 SELECT chapter.label
                 FROM chapter
@@ -66,25 +69,69 @@ interface MangaDao {
             monitoring_settings.lastOutcome AS lastOutcome
         FROM manga
         LEFT JOIN monitoring_settings ON monitoring_settings.mangaId = manga.id
+        WHERE manga.isSecret = :isSecret
         ORDER BY manga.title COLLATE NOCASE ASC
         """,
     )
-    fun observeLibraryRows(): Flow<List<MangaLibraryRow>>
+    fun observeLibraryRows(isSecret: Boolean): Flow<List<MangaLibraryRow>>
 
-    @Query("SELECT * FROM manga ORDER BY title COLLATE NOCASE ASC")
+    @Query("SELECT * FROM manga WHERE isSecret = 0 ORDER BY title COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<MangaEntity>>
 
-    @Query("SELECT * FROM manga ORDER BY title COLLATE NOCASE ASC")
+    @Query("SELECT * FROM manga WHERE isSecret = 0 ORDER BY title COLLATE NOCASE ASC")
     suspend fun getAllForBackup(): List<MangaEntity>
 
-    @Query("SELECT * FROM manga WHERE id = :mangaId")
+    @Query("SELECT * FROM manga WHERE isSecret = 1 ORDER BY title COLLATE NOCASE ASC")
+    suspend fun getAllForSecretBackup(): List<MangaEntity>
+
+    @Query("SELECT * FROM manga WHERE id = :mangaId AND isSecret = 0")
     suspend fun getById(mangaId: String): MangaEntity?
 
-    @Query("SELECT id FROM manga WHERE status IN (:statuses) ORDER BY id ASC")
-    suspend fun getIdsByStatuses(statuses: List<String>): List<String>
+    @Query("SELECT * FROM manga WHERE id = :mangaId AND isSecret = 1")
+    suspend fun getSecretById(mangaId: String): MangaEntity?
 
     @Query("SELECT * FROM manga WHERE id = :mangaId")
+    suspend fun getAnyById(mangaId: String): MangaEntity?
+
+    @Query("SELECT id FROM manga WHERE status IN (:statuses) AND isSecret = 0 ORDER BY id ASC")
+    suspend fun getIdsByStatuses(statuses: List<String>): List<String>
+
+    @Query("SELECT * FROM manga WHERE id = :mangaId AND isSecret = 0")
     fun observeById(mangaId: String): Flow<MangaEntity?>
+
+    @Query("SELECT * FROM manga WHERE id = :mangaId AND isSecret = 1")
+    fun observeSecretById(mangaId: String): Flow<MangaEntity?>
+
+    @Query("SELECT * FROM manga WHERE secretSiteKey = :key AND isSecret = 1")
+    suspend fun getSecretSiteByKey(key: String): MangaEntity?
+
+    @Query("SELECT * FROM manga WHERE secretSiteKey IS NOT NULL AND isSecret = 1 ORDER BY title")
+    fun observeSecretSites(): Flow<List<MangaEntity>>
+
+    @Query(
+        """
+        UPDATE manga
+        SET isSecret = :isSecret, updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE id = :mangaId AND secretSiteKey IS NULL
+        """,
+    )
+    suspend fun setSecret(
+        mangaId: String,
+        isSecret: Boolean,
+        updatedAtEpochMillis: Long,
+    ): Int
+
+    @Query("UPDATE manga SET isMuted = :isMuted WHERE id = :mangaId AND isSecret = 1")
+    suspend fun setSecretMuted(mangaId: String, isMuted: Boolean): Int
+
+    @Query(
+        """
+        SELECT entryChapterUrl FROM manga
+        UNION SELECT seriesUrl FROM manga WHERE seriesUrl IS NOT NULL
+        UNION SELECT url FROM chapter
+        """,
+    )
+    suspend fun getAllTrackedUrls(): List<String>
 
     @Query(
         """
@@ -98,6 +145,24 @@ interface MangaDao {
     @Query(
         """
         SELECT * FROM manga
+        WHERE normalizedDomain = :normalizedDomain AND seriesUrl = :seriesUrl AND isSecret = 0
+        LIMIT 1
+        """,
+    )
+    suspend fun findNormalBySeries(normalizedDomain: String, seriesUrl: String): MangaEntity?
+
+    @Query(
+        """
+        SELECT * FROM manga
+        WHERE normalizedDomain = :normalizedDomain AND seriesUrl = :seriesUrl AND isSecret = 1
+        LIMIT 1
+        """,
+    )
+    suspend fun findSecretBySeries(normalizedDomain: String, seriesUrl: String): MangaEntity?
+
+    @Query(
+        """
+        SELECT * FROM manga
         WHERE normalizedDomain = :normalizedDomain AND entryChapterUrl = :entryChapterUrl
         LIMIT 1
         """,
@@ -106,12 +171,38 @@ interface MangaDao {
 
     @Query(
         """
+        SELECT * FROM manga
+        WHERE normalizedDomain = :normalizedDomain AND entryChapterUrl = :entryChapterUrl
+          AND isSecret = 0
+        LIMIT 1
+        """,
+    )
+    suspend fun findNormalByEntryChapter(
+        normalizedDomain: String,
+        entryChapterUrl: String,
+    ): MangaEntity?
+
+    @Query(
+        """
+        SELECT * FROM manga
+        WHERE normalizedDomain = :normalizedDomain AND entryChapterUrl = :entryChapterUrl
+          AND isSecret = 1
+        LIMIT 1
+        """,
+    )
+    suspend fun findSecretByEntryChapter(
+        normalizedDomain: String,
+        entryChapterUrl: String,
+    ): MangaEntity?
+
+    @Query(
+        """
         UPDATE manga
         SET normalizedDomain = :normalizedDomain,
             seriesUrl = :seriesUrl,
             entryChapterUrl = :entryChapterUrl,
             updatedAtEpochMillis = :updatedAtEpochMillis
-        WHERE id = :mangaId
+        WHERE id = :mangaId AND isSecret = 0
         """,
     )
     suspend fun updateSource(
@@ -128,7 +219,7 @@ interface MangaDao {
         SET status = :status,
             isFavorite = :isFavorite,
             updatedAtEpochMillis = :updatedAtEpochMillis
-        WHERE id = :mangaId
+        WHERE id = :mangaId AND isSecret = 0
         """,
     )
     suspend fun updateTrackingState(
@@ -144,7 +235,7 @@ interface MangaDao {
         SET status = COALESCE(:status, status),
             isFavorite = COALESCE(:isFavorite, isFavorite),
             updatedAtEpochMillis = :updatedAtEpochMillis
-        WHERE id IN (:mangaIds)
+        WHERE id IN (:mangaIds) AND isSecret = 0
         """,
     )
     suspend fun updateTrackingStates(
@@ -158,7 +249,7 @@ interface MangaDao {
         """
         UPDATE manga
         SET rating = :rating, updatedAtEpochMillis = :updatedAtEpochMillis
-        WHERE id = :mangaId
+        WHERE id = :mangaId AND isSecret = 0
         """,
     )
     suspend fun setRating(
@@ -177,7 +268,7 @@ interface MangaDao {
         """
         UPDATE manga
         SET customCoverUri = :uri, updatedAtEpochMillis = :updatedAtEpochMillis
-        WHERE id = :mangaId
+        WHERE id = :mangaId AND isSecret = 0
         """,
     )
     suspend fun setCustomCoverUri(
@@ -199,7 +290,7 @@ interface MangaDao {
                 NULLIF(TRIM(:seriesUrl), '')
             ),
             updatedAtEpochMillis = :updatedAtEpochMillis
-        WHERE id = :mangaId
+        WHERE id = :mangaId AND isSecret = 0
           AND (
               (NULLIF(TRIM(title), '') IS NULL AND NULLIF(TRIM(:title), '') IS NOT NULL)
               OR (
@@ -221,6 +312,21 @@ interface MangaDao {
         updatedAtEpochMillis: Long,
     ): Int
 
-    @Query("DELETE FROM manga WHERE id IN (:mangaIds)")
+    @Query("DELETE FROM manga WHERE id IN (:mangaIds) AND isSecret = 0")
     suspend fun deleteByIds(mangaIds: List<String>): Int
+
+    @Query("DELETE FROM manga WHERE id IN (:mangaIds) AND isSecret = 1")
+    suspend fun deleteSecretByIds(mangaIds: List<String>): Int
+
+    @Query("SELECT id FROM manga WHERE isSecret = 1")
+    suspend fun getSecretIds(): List<String>
+
+    @Query(
+        """
+        SELECT id FROM manga
+        WHERE isSecret = 1 AND secretSiteKey IS NOT NULL
+        ORDER BY secretSiteKey
+        """,
+    )
+    suspend fun getSecretSiteIds(): List<String>
 }

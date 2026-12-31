@@ -6,6 +6,7 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -16,6 +17,9 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_4_5
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_5_6
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_6_7
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_7_8
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_8_9
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_9_10
+import com.sanzenkai.mangatracker.core.data.local.seedSecretSources
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
@@ -193,6 +197,97 @@ class RoomMangaRepositoryTest {
         assertTrue(backedUpManga.monitoringSettings?.isEnabled == true)
         assertEquals("backup-attempt", backedUpManga.checkAttempts.single().id)
         assertEquals("manual-css", backup.siteConfigurations.single().parserId)
+    }
+
+    @Test
+    fun secretMangaIsHiddenFromEveryNormalLibrarySurfaceAndDefaultBackup() = runBlocking {
+        repository.registerManga(
+            manga = testManga,
+            initialChapters = listOf(testChapter("secret-chapter")),
+            detectedAtEpochMillis = 10L,
+        )
+        val chapterId = repository.observeChapters(testManga.id).first().single().id
+        repository.setChapterReadState(
+            chapterId = chapterId,
+            action = ReadingAction.READ,
+            origin = ReadingActionOrigin.DETAIL_SCREEN,
+            occurredAtEpochMillis = 20L,
+        )
+
+        assertTrue(repository.setMangaSecret(testManga.id, true))
+        assertTrue(repository.observeLibrary().first().isEmpty())
+        assertNull(repository.observeManga(testManga.id).first())
+        assertTrue(repository.observeChapters(testManga.id).first().isEmpty())
+        assertTrue(repository.observeReadingHistory(chapterId).first().isEmpty())
+        assertTrue(repository.observeRecentlyFoundChapters(0L).first().isEmpty())
+        assertTrue(repository.getPendingChapterNotifications(testManga.id).isEmpty())
+        assertTrue(repository.createBackupSnapshot(30L).mangas.isEmpty())
+        assertTrue(
+            repository.observeSecretLibrary().first()
+                .single { it.id == testManga.id }
+                .isSecret,
+        )
+        assertEquals(1, repository.observeSecretChapters(testManga.id).first().size)
+        assertTrue(repository.observeSecretManga(testManga.id).first()?.isSecret == true)
+    }
+
+    @Test
+    fun privateBackupIncludesSecretDataWhileNormalRestoreRejectsIt() = runBlocking {
+        repository.registerManga(
+            manga = testManga,
+            initialChapters = listOf(testChapter("secret-backup-chapter")),
+            detectedAtEpochMillis = 10L,
+        )
+        val chapter = repository.observeChapters(testManga.id).first().single()
+        assertTrue(repository.setMangaSecret(testManga.id, true))
+        assertTrue(repository.setSecretChapterMuted(testManga.id, chapter.id, true))
+        assertTrue(repository.setSecretMangaMuted(testManga.id, true))
+
+        val privateSnapshot = repository.createSecretBackupSnapshot(20L)
+
+        assertTrue(repository.createBackupSnapshot(21L).mangas.none { it.manga.id == testManga.id })
+        val backedUpManga = privateSnapshot.mangas.single { it.manga.id == testManga.id }
+        assertTrue(backedUpManga.manga.isSecret)
+        assertTrue(backedUpManga.manga.isMuted)
+        assertTrue(backedUpManga.chapters.single().isMuted)
+        try {
+            repository.restoreBackup(privateSnapshot)
+            throw AssertionError("The ordinary restore accepted private data.")
+        } catch (_: IllegalArgumentException) {
+            // Expected: private snapshots must only be restored through the encrypted flow.
+        }
+    }
+
+    @Test
+    fun secretSiteSnapshotUsesStableChapterKeysWithoutQueueingNotifications() = runBlocking {
+        val site = repository.observeSecretSites().first()
+            .single { it.secretSiteKey == "bakai" }
+        val discovered = DiscoveredChapter(
+            sourceChapterKey = "https://bakai.org/hentai/release-1/",
+            label = "Release 1",
+            chapterKind = "SPECIAL",
+            normalizedNumber = null,
+            url = "https://bakai.org/hentai/release-1/",
+            publishedAtEpochMillis = null,
+        )
+        val snapshot = ValidatedChapterSnapshot.fromParserSuccess(
+            chapters = listOf(discovered),
+            isComplete = true,
+        )
+        val attempt = checkAttempt(
+            id = "secret-site-check",
+            startedAt = 10L,
+            finishedAt = 11L,
+            outcome = "SUCCESS",
+            errorCode = null,
+            mangaId = site.id,
+        )
+
+        assertEquals(1, repository.recordSecretSiteCheck(site.id, snapshot, attempt).newChapterIds.size)
+        assertEquals(0, repository.recordSecretSiteCheck(site.id, snapshot, attempt.copy(id = "repeat")).newChapterIds.size)
+        assertTrue(repository.getPendingChapterNotifications(site.id).isEmpty())
+        assertEquals(1, repository.observeSecretChapters(site.id).first().size)
+        assertTrue(repository.observeLibrary().first().isEmpty())
     }
 
     @Test
@@ -1691,6 +1786,123 @@ class RoomMangaRepositoryTest {
                             )
                         }
 
+                        @Test
+                        fun secretMigrationPreservesRowsAndSeedsPrivateSources() {
+                            val helper = FrameworkSQLiteOpenHelperFactory().create(
+                                SupportSQLiteOpenHelper.Configuration.builder(context)
+                                    .name(null)
+                                    .callback(
+                                        object : SupportSQLiteOpenHelper.Callback(8) {
+                                            override fun onCreate(db: SupportSQLiteDatabase) {
+                                                db.execSQL(
+                                                    """
+                                                    CREATE TABLE `manga` (
+                                                        `id` TEXT NOT NULL PRIMARY KEY,
+                                                        `title` TEXT NOT NULL,
+                                                        `originalCoverUrl` TEXT,
+                                                        `seriesUrl` TEXT,
+                                                        `entryChapterUrl` TEXT NOT NULL,
+                                                        `normalizedDomain` TEXT NOT NULL,
+                                                        `createdAtEpochMillis` INTEGER NOT NULL,
+                                                        `updatedAtEpochMillis` INTEGER NOT NULL,
+                                                        `customCoverUri` TEXT,
+                                                        `status` TEXT NOT NULL DEFAULT 'READING',
+                                                        `isFavorite` INTEGER NOT NULL DEFAULT 0,
+                                                        `rating` INTEGER
+                                                    )
+                                                    """.trimIndent(),
+                                                )
+                                                db.execSQL(
+                                                    """
+                                                    CREATE UNIQUE INDEX `index_manga_normalizedDomain_seriesUrl`
+                                                    ON `manga` (`normalizedDomain`, `seriesUrl`)
+                                                    """.trimIndent(),
+                                                )
+                                                db.execSQL(
+                                                    """
+                                                    CREATE TABLE `chapter` (
+                                                        `id` TEXT NOT NULL PRIMARY KEY,
+                                                        `mangaId` TEXT NOT NULL,
+                                                        `sourceChapterKey` TEXT NOT NULL,
+                                                        `label` TEXT NOT NULL,
+                                                        `chapterKind` TEXT NOT NULL,
+                                                        `normalizedNumber` TEXT,
+                                                        `url` TEXT NOT NULL,
+                                                        `publishedAtEpochMillis` INTEGER,
+                                                        `firstDetectedAtEpochMillis` INTEGER NOT NULL,
+                                                        `notificationPostedAtEpochMillis` INTEGER,
+                                                        `isForecastEligible` INTEGER NOT NULL DEFAULT 0
+                                                    )
+                                                    """.trimIndent(),
+                                                )
+                                                db.execSQL(
+                                                    """
+                                                    CREATE TABLE `monitoring_settings` (
+                                                        `mangaId` TEXT NOT NULL PRIMARY KEY,
+                                                        `isEnabled` INTEGER NOT NULL,
+                                                        `lastAttemptAtEpochMillis` INTEGER,
+                                                        `lastSuccessAtEpochMillis` INTEGER,
+                                                        `lastOutcome` TEXT
+                                                    )
+                                                    """.trimIndent(),
+                                                )
+                                                db.execSQL(
+                                                    """
+                                                    INSERT INTO `manga` (
+                                                        `id`, `title`, `originalCoverUrl`, `seriesUrl`,
+                                                        `entryChapterUrl`, `normalizedDomain`,
+                                                        `createdAtEpochMillis`, `updatedAtEpochMillis`,
+                                                        `customCoverUri`, `status`, `isFavorite`, `rating`
+                                                    ) VALUES (
+                                                        'legacy-bakai', 'Legacy title', NULL,
+                                                        'https://bakai.org/series/', 'https://bakai.org/chapter/1',
+                                                        'bakai.org', 1, 2, NULL, 'READING', 0, NULL
+                                                    )
+                                                    """.trimIndent(),
+                                                )
+                                            }
+
+                                            override fun onUpgrade(
+                                                db: SupportSQLiteDatabase,
+                                                oldVersion: Int,
+                                                newVersion: Int,
+                                            ) = Unit
+                                        },
+                                    )
+                                    .build(),
+                            )
+                            try {
+                                val migrationDatabase = helper.writableDatabase
+                                MIGRATION_8_9.migrate(migrationDatabase)
+                                MIGRATION_9_10.migrate(migrationDatabase)
+
+                                migrationDatabase.query(
+                                    "SELECT `title`, `isSecret`, `secretSiteKey`, `isMuted` FROM `manga` WHERE `id` = 'legacy-bakai'",
+                                ).use { cursor ->
+                                    assertTrue(cursor.moveToFirst())
+                                    assertEquals("Legacy title", cursor.getString(0))
+                                    assertEquals(1, cursor.getInt(1))
+                                    assertTrue(cursor.isNull(2))
+                                    assertEquals(0, cursor.getInt(3))
+                                }
+                                migrationDatabase.query(
+                                    "SELECT `isSecret`, `secretSiteKey` FROM `manga` WHERE `id` = 'secret-site-bakai'",
+                                ).use { cursor ->
+                                    assertTrue(cursor.moveToFirst())
+                                    assertEquals(1, cursor.getInt(0))
+                                    assertEquals("bakai", cursor.getString(1))
+                                }
+                                migrationDatabase.query(
+                                    "SELECT `isEnabled` FROM `monitoring_settings` WHERE `mangaId` = 'secret-site-mundo-hentai'",
+                                ).use { cursor ->
+                                    assertTrue(cursor.moveToFirst())
+                                    assertEquals(0, cursor.getInt(0))
+                                }
+                            } finally {
+                                helper.close()
+                            }
+                        }
+
                         override fun onUpgrade(
                             db: SupportSQLiteDatabase,
                             oldVersion: Int,
@@ -2161,7 +2373,16 @@ class RoomMangaRepositoryTest {
             MIGRATION_5_6,
             MIGRATION_6_7,
             MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
         )
+            .addCallback(
+                object : RoomDatabase.Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        seedSecretSources(db)
+                    }
+                },
+            )
             .allowMainThreadQueries()
             .build()
 
