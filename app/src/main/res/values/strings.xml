@@ -112,10 +112,11 @@
     <string name="manga_status_paused">Paused</string>
     <string name="manga_status_completed">Completed</string>
     <string name="manga_status_title">Tracking status</string>
-    <string name="manga_favorite_add">Add to favorites</string>
+    <string name="manga_favorite_add">Favorite</string>
     <string name="manga_favorite_remove">Remove from favorites</string>
-    <string name="manga_rating_title">Rating</string>
-    <string name="manga_rating_remove">Remove rating</string>
+    <string name="manga_rating_prompt">Tap to rate</string>
+    <string name="manga_rating_summary">Your rating: %1$d out of 5</string>
+    <string name="manga_rating_removed">Rating removed.</string>
     <string name="manga_rating_accessibility">Rating %1$d of 5</string>
     <string name="manga_rating_badge">★ %1$d</string>
     <string name="chapter_mark_read_after_open_title">Mark as read?</string>

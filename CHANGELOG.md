@@ -2,6 +2,17 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.9.0 — versão local para teste (não publicada) — 2026-12-31
+
+### Nota e favorito nos detalhes
+
+- Favoritos usam coração preenchido/contornado com descrições acessíveis “Favoritar” e “Remover dos favoritos”.
+- Nota compacta e centralizada mostra “Sua nota: N de 5” ou “Toque para avaliar”; as estrelas têm alvo de 48dp, destaque âmbar e animação curta respeitando animações desativadas no Android.
+- Tocar no valor ou na estrela atualmente selecionada remove a nota; a barra “Desfazer” restaura o valor anterior.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Os testes instrumentados de interação foram compilados, mas não executados: `adb devices -l` não listou dispositivo conectado.
+- `:app:assembleRelease` não concluiu o empacotamento porque a assinatura local não está configurada. O APK debug foi gerado para testes; nenhuma release foi publicada.
+
 ## 0.8.2 — 2026-12-30
 
 ### Detalhes do mangá

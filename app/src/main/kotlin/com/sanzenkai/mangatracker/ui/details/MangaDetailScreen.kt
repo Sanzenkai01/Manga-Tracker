@@ -1,6 +1,10 @@
 package com.sanzenkai.mangatracker.ui.details
 
+import android.animation.ValueAnimator
 import android.text.format.DateUtils
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +26,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
@@ -52,12 +58,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -87,6 +98,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val chapterLabelPrefix = Regex(
     """^(?:chapter\s+|cap(?:\.\s*|\s+))""",
@@ -116,6 +130,8 @@ fun MangaDetailScreen(
     onRatingChanged: (Int?) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    var ratingUndoJob by remember { mutableStateOf<Job?>(null) }
     var isActionsMenuExpanded by remember { mutableStateOf(false) }
     val pendingReadChapterIdState = remember { mutableStateOf<String?>(null) }
     var isReadConfirmationVisible by remember { mutableStateOf(false) }
@@ -146,6 +162,7 @@ fun MangaDetailScreen(
         readThroughCount,
     )
     val undoLabel = stringResource(R.string.undo_action)
+    val ratingRemovedMessage = stringResource(R.string.manga_rating_removed)
     LaunchedEffect(state.undoReadChapterIds) {
         if (state.undoReadChapterIds.isEmpty()) return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
@@ -307,7 +324,29 @@ fun MangaDetailScreen(
                         onTrackingStateChanged(manga.status, isFavorite)
                     }
                 },
-                onRatingChanged = onRatingChanged,
+                onRatingChanged = { rating ->
+                    val previousRating = state.manga?.rating
+                    if (rating == null && previousRating != null) {
+                        ratingUndoJob?.cancel()
+                        onRatingChanged(null)
+                        ratingUndoJob = coroutineScope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = ratingRemovedMessage,
+                                actionLabel = undoLabel,
+                                withDismissAction = true,
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                onRatingChanged(previousRating)
+                            }
+                            ratingUndoJob = null
+                        }
+                    } else {
+                        ratingUndoJob?.cancel()
+                        ratingUndoJob = null
+                        onRatingChanged(rating)
+                    }
+                },
             )
         }
     }
@@ -461,25 +500,59 @@ private fun RatingControl(
     rating: Int?,
     onRatingChanged: (Int?) -> Unit,
 ) {
+    val coroutineScope = rememberCoroutineScope()
+    val animationsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
+    var pulseRating by remember { mutableIntStateOf(0) }
+    val selectedColor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        Color(0xFFFFC857)
+    } else {
+        Color(0xFF8A4B00)
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
-            text = stringResource(R.string.manga_rating_title),
+            text = if (rating == null) {
+                stringResource(R.string.manga_rating_prompt)
+            } else {
+                stringResource(R.string.manga_rating_summary, rating)
+            },
+            modifier = if (rating == null) {
+                Modifier
+            } else {
+                Modifier.clickable(role = Role.Button) { onRatingChanged(null) }
+            },
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             (1..5).forEach { value ->
+                val starScale by animateFloatAsState(
+                    targetValue = if (pulseRating == value) 1.2f else 1f,
+                    animationSpec = if (animationsEnabled) tween(110) else snap(),
+                    label = "rating-star-scale",
+                )
                 IconButton(
-                    onClick = { onRatingChanged(value) },
+                    onClick = {
+                        if (rating == value) {
+                            onRatingChanged(null)
+                        } else {
+                            onRatingChanged(value)
+                            if (animationsEnabled) {
+                                pulseRating = value
+                                coroutineScope.launch {
+                                    delay(110)
+                                    if (pulseRating == value) pulseRating = 0
+                                }
+                            }
+                        }
+                    },
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
@@ -493,17 +566,15 @@ private fun RatingControl(
                             value,
                         ),
                         tint = if ((rating ?: 0) >= value) {
-                            MaterialTheme.colorScheme.tertiary
+                            selectedColor
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
+                        modifier = Modifier
+                            .size(20.dp)
+                            .scale(starScale),
                     )
                 }
-            }
-        }
-        if (rating != null) {
-            TextButton(onClick = { onRatingChanged(null) }) {
-                Text(stringResource(R.string.manga_rating_remove))
             }
         }
     }
@@ -559,9 +630,9 @@ private fun TrackingStatusControls(
             ) {
                 Icon(
                     imageVector = if (manga.isFavorite) {
-                        Icons.Filled.Star
+                        Icons.Filled.Favorite
                     } else {
-                        Icons.Outlined.StarBorder
+                        Icons.Outlined.FavoriteBorder
                     },
                     contentDescription = stringResource(
                         if (manga.isFavorite) {

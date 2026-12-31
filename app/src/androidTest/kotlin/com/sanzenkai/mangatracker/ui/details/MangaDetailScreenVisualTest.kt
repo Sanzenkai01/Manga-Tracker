@@ -59,11 +59,101 @@ class MangaDetailScreenVisualTest {
             context.getString(R.string.manga_status_title),
         ).fetchSemanticsNode().boundsInRoot.center.x
         val ratingCenter = composeRule.onNodeWithText(
-            context.getString(R.string.manga_rating_title),
+            context.getString(R.string.manga_rating_summary, 4),
         ).fetchSemanticsNode().boundsInRoot.center.x
 
         assertTrue(statusCenter > rootCenter)
         assertTrue(abs(ratingCenter - rootCenter) < 2f)
+    }
+
+    @Test
+    fun ratingCanBeSelectedChangedRemovedAndUndone() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val rating = mutableStateOf<Int?>(null)
+        val changes = mutableListOf<Int?>()
+        composeRule.setContent {
+            MaterialTheme {
+                MangaDetailScreen(
+                    state = detailState(chapters = emptyList(), rating = rating.value),
+                    onBack = {},
+                    onRefresh = {},
+                    onMonitoringChanged = {},
+                    onChapterReadChanged = { _, _ -> },
+                    onMarkReadThrough = {},
+                    onUndoReadThrough = {},
+                    onDismissReadThroughUndo = {},
+                    onOpenChapter = {},
+                    onChangeCover = {},
+                    onRatingChanged = { newRating ->
+                        changes += newRating
+                        rating.value = newRating
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(context.getString(R.string.manga_rating_prompt))
+            .assertIsDisplayed()
+        val thirdStar = context.getString(R.string.manga_rating_accessibility, 3)
+        val fifthStar = context.getString(R.string.manga_rating_accessibility, 5)
+        composeRule.onNodeWithContentDescription(thirdStar).performClick()
+        composeRule.onNodeWithContentDescription(fifthStar).performClick()
+        assertEquals(listOf(3, 5), changes)
+        assertEquals(
+            48f * composeRule.density.density,
+            composeRule.onNodeWithContentDescription(fifthStar)
+                .fetchSemanticsNode().boundsInRoot.width,
+            1f,
+        )
+
+        composeRule.onNodeWithText(context.getString(R.string.manga_rating_summary, 5))
+            .performClick()
+        assertEquals(listOf(3, 5, null), changes)
+        composeRule.onNodeWithText(context.getString(R.string.manga_rating_removed))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.undo_action)).performClick()
+        assertEquals(listOf(3, 5, null, 5), changes)
+
+        composeRule.onNodeWithContentDescription(fifthStar).performClick()
+        assertEquals(listOf(3, 5, null, 5, null), changes)
+    }
+
+    @Test
+    fun favoriteUsesAccessibleHeartActionLabels() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val isFavorite = mutableStateOf(false)
+        val favoriteChanges = mutableListOf<Boolean>()
+        composeRule.setContent {
+            MaterialTheme {
+                MangaDetailScreen(
+                    state = detailState(
+                        chapters = emptyList(),
+                        isFavorite = isFavorite.value,
+                    ),
+                    onBack = {},
+                    onRefresh = {},
+                    onMonitoringChanged = {},
+                    onChapterReadChanged = { _, _ -> },
+                    onMarkReadThrough = {},
+                    onUndoReadThrough = {},
+                    onDismissReadThroughUndo = {},
+                    onOpenChapter = {},
+                    onChangeCover = {},
+                    onTrackingStateChanged = { _, favorite ->
+                        favoriteChanges += favorite
+                        isFavorite.value = favorite
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.manga_favorite_add),
+        ).performClick()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.manga_favorite_remove),
+        ).performClick()
+        assertEquals(listOf(true, false), favoriteChanges)
     }
 
     @Test
@@ -342,6 +432,7 @@ class MangaDetailScreenVisualTest {
         outcome: String? = null,
         lastSuccessAtEpochMillis: Long = System.currentTimeMillis() - 10 * 60_000L,
         rating: Int? = null,
+        isFavorite: Boolean = false,
     ) = MangaDetailUiState(
         isLoading = false,
         manga = Manga(
@@ -354,6 +445,7 @@ class MangaDetailScreenVisualTest {
             createdAtEpochMillis = 0L,
             updatedAtEpochMillis = 0L,
             status = MangaStatus.READING,
+            isFavorite = isFavorite,
             rating = rating,
         ),
         chapters = chapters,
