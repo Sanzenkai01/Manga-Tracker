@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.10.0 — versão local para teste (não publicada) — 2026-12-31
+## 0.10.0 — publicada — 2027-01-01
 
 ### Área privada e acompanhamento de fontes
 
@@ -15,6 +15,8 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:lintDebug :app:compileDebugAndroidTestKotlin :app:assembleDebug`.
 - Os testes instrumentados foram compilados, mas não executados: `adb devices -l` não listou dispositivo conectado.
 - `:app:assembleRelease` local não empacotou: o ambiente não tem as variáveis de assinatura. A publicação usa o workflow com secrets protegidos do repositório.
+- O workflow `Android Release` passou em testes, lint, build assinado e verificações de tag/versão/APK; a primeira execução foi repetida após HTTP 429 do Maven Central.
+- Release completa `v0.10.0` publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o SHA-256 do APK baixado corresponde: `9c6bd3caeeda1b206c087cc142e36176f7f095d4bd11f7df9b4e4f4b956e15eb`.
 
 ## 0.9.0 — versão local para teste (não publicada) — 2026-12-31
 
