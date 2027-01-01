@@ -18,6 +18,7 @@ interface MangaDao {
             manga.title AS title,
             manga.originalCoverUrl AS originalCoverUrl,
             COALESCE(manga.seriesUrl, manga.entryChapterUrl) AS siteConfigurationUrl,
+            manga.normalizedDomain AS normalizedDomain,
             manga.customCoverUri AS customCoverUri,
             manga.status AS status,
             manga.isFavorite AS isFavorite,
@@ -37,6 +38,16 @@ interface MangaDao {
                          chapter.id ASC
                 LIMIT 1
             ) AS latestChapterLabel,
+            (
+                SELECT chapter.normalizedNumber
+                FROM chapter
+                WHERE chapter.mangaId = manga.id AND chapter.chapterKind = 'NUMBERED'
+                ORDER BY CAST(chapter.normalizedNumber AS REAL) DESC,
+                         COALESCE(chapter.publishedAtEpochMillis, chapter.firstDetectedAtEpochMillis) DESC,
+                         chapter.firstDetectedAtEpochMillis DESC,
+                         chapter.id ASC
+                LIMIT 1
+            ) AS latestChapterNumber,
             (
                 SELECT COALESCE(chapter.publishedAtEpochMillis, chapter.firstDetectedAtEpochMillis)
                 FROM chapter
@@ -274,6 +285,19 @@ interface MangaDao {
     suspend fun setCustomCoverUri(
         mangaId: String,
         uri: String?,
+        updatedAtEpochMillis: Long,
+    ): Int
+
+    @Query(
+        """
+        UPDATE manga
+        SET originalCoverUrl = :coverUrl, updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE id = :mangaId AND isSecret = 1 AND secretSiteKey IS NOT NULL
+        """,
+    )
+    suspend fun setSecretSiteCoverUrl(
+        mangaId: String,
+        coverUrl: String,
         updatedAtEpochMillis: Long,
     ): Int
 

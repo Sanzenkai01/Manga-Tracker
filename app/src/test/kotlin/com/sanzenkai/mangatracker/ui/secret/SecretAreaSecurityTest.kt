@@ -36,4 +36,23 @@ class SecretAreaSecurityTest {
         assertFalse(reloaded.createPin("135790"))
         assertFalse(reloaded.unlock("１２３４５６"))
     }
+
+    @Test
+    fun biometricUnlockRequiresAnExistingPinAndUnlocksOnlyThePrivateArea() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("secret_area_security", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        val security = SecretAreaSecurity(context)
+
+        assertFalse(security.unlockWithBiometric())
+        assertTrue(security.createPin("246810"))
+        security.lock()
+
+        assertTrue(security.unlockWithBiometric())
+        assertTrue(security.isUnlocked.value)
+        security.lock()
+        assertFalse(security.isUnlocked.value)
+    }
 }

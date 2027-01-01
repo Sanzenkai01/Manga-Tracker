@@ -70,8 +70,8 @@ private fun privateSiteAnalysisMessage(shortcut: PrivateSiteShortcut): String =
             portugueseBrazilian = "O Bakai é acompanhado somente pelo feed RSS oficial na Área privada. A análise de páginas está desativada.",
         )
         PrivateSiteShortcut.MUNDO_HENTAI -> localizedMessage(
-            english = "Mundo Hentai is disabled because robots.txt returned HTTP 403. The app will not make requests to this site.",
-            portugueseBrazilian = "O Mundo Hentai está desativado porque robots.txt respondeu HTTP 403. O app não fará requisições para esse site.",
+            english = "Mundo Hentai is monitored only through its public RSS feed in the private area. General page analysis is disabled.",
+            portugueseBrazilian = "O Mundo Hentai é acompanhado somente pelo feed RSS público na Área privada. A análise geral de páginas está desativada.",
         )
     }
 

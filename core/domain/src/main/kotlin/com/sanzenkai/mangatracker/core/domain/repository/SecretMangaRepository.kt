@@ -40,6 +40,7 @@ interface SecretMangaRepository {
         mangaId: String,
         snapshot: ValidatedChapterSnapshot,
         attempt: CheckAttempt,
+        latestCoverUrl: String? = null,
     ): ChapterSyncResult
 
     suspend fun recordSecretSiteFailure(mangaId: String, attempt: CheckAttempt)

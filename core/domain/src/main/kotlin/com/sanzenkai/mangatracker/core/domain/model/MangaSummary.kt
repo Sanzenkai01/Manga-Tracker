@@ -22,6 +22,8 @@ data class MangaSummary(
     val isSecret: Boolean = false,
     val secretSiteKey: String? = null,
     val isMuted: Boolean = false,
+    val normalizedDomain: String? = null,
+    val latestChapterNumber: String? = null,
 ) {
     val coverImageUri: String? get() = customCoverUri ?: originalCoverUrl
 }

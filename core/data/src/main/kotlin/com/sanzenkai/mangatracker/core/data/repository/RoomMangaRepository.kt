@@ -173,6 +173,7 @@ class RoomMangaRepository(
         mangaId: String,
         snapshot: ValidatedChapterSnapshot,
         attempt: CheckAttempt,
+        latestCoverUrl: String?,
     ): ChapterSyncResult {
         require(attempt.mangaId == mangaId && attempt.outcome == CHECK_OUTCOME_SUCCESS) {
             "A secret site snapshot requires its successful check attempt."
@@ -189,6 +190,14 @@ class RoomMangaRepository(
                 forecastEligible = false,
                 allowSecret = true,
             )
+            latestCoverUrl?.let { coverUrl ->
+                mangaDao.setSecretSiteCoverUrl(
+                    mangaId = mangaId,
+                    coverUrl = coverUrl,
+                    updatedAtEpochMillis = attempt.finishedAtEpochMillis
+                        ?: attempt.startedAtEpochMillis,
+                )
+            }
             recordCheckAttemptInternal(attempt)
             syncResult
         }
@@ -917,7 +926,9 @@ private fun List<MangaLibraryRow>.toSummaries(
             originalCoverUrl = row.originalCoverUrl,
             customCoverUri = row.customCoverUri,
             siteConfigurationUrl = row.siteConfigurationUrl,
+            normalizedDomain = row.normalizedDomain,
             latestChapterLabel = row.latestChapterLabel,
+            latestChapterNumber = row.latestChapterNumber,
             latestChapterAtEpochMillis = row.latestChapterAtEpochMillis,
             unreadChapterCount = row.unreadChapterCount,
             newUnreadChapterCount = row.newUnreadChapterCount,

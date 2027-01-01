@@ -14,6 +14,7 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_6_7
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_7_8
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_8_9
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_9_10
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_10_11
 import com.sanzenkai.mangatracker.core.data.network.SafeHtmlFetcher
 import com.sanzenkai.mangatracker.core.data.network.SafeJsonFetcher
 import com.sanzenkai.mangatracker.core.data.preferences.DataStoreLibraryPreferencesRepository
@@ -48,6 +49,7 @@ class DataContainer(context: Context) {
         MIGRATION_7_8,
         MIGRATION_8_9,
         MIGRATION_9_10,
+        MIGRATION_10_11,
     ).addCallback(
         object : RoomDatabase.Callback() {
             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {

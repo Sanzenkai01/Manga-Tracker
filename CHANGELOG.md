@@ -2,6 +2,17 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.12.0 — validação local concluída; publicação pendente — 2027-01-01
+
+### Área privada com biometria e navegação por site
+
+- Ao abrir a área privada com PIN configurado, o app solicita biometria quando o dispositivo oferece suporte; cancelar ou não ter biometria mantém o acesso pelo PIN.
+- O cadeado interno foi removido; voltar e deixar o app em segundo plano continuam bloqueando a área.
+- Sites privados agora aparecem em cards com capa e última publicação. Os detalhes agrupam mangás do domínio e mostram capa e último capítulo numerado quando disponível; imagens privadas não são mantidas em cache.
+- Mundo Hentai é acompanhado pelo RSS público oficial e pela página inicial pública somente para associar a capa do lançamento mais recente. A migration Room 10→11 reativa sua fonte sem apagar registros.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes instrumentados foram compilados, mas não executados: `adb` não está disponível no ambiente. A publicação assinada aguarda o workflow disparado pela tag `v0.12.0`.
+
 ## 0.11.0 — publicada — 2027-01-01
 
 ### Acesso à área privada pelo cadastro

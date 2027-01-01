@@ -174,7 +174,7 @@ val MIGRATION_8_9 =
                 WHERE `normalizedDomain` IN ('bakai.org', 'mundohentaioficial.com')
                 """.trimIndent(),
             )
-            seedSecretSources(db)
+            seedSecretSources(db, mundoHentaiMonitoringEnabled = false)
         }
     }
 
@@ -196,7 +196,25 @@ val MIGRATION_9_10 =
         }
     }
 
-internal fun seedSecretSources(db: SupportSQLiteDatabase) {
+val MIGRATION_10_11 =
+    object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                UPDATE `monitoring_settings`
+                SET `isEnabled` = 1
+                WHERE `mangaId` IN (
+                    SELECT `id` FROM `manga` WHERE `secretSiteKey` = 'mundo-hentai'
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
+internal fun seedSecretSources(
+    db: SupportSQLiteDatabase,
+    mundoHentaiMonitoringEnabled: Boolean = true,
+) {
     insertSecretSiteIfMissing(
         db = db,
         id = "secret-site-bakai",
@@ -212,7 +230,7 @@ internal fun seedSecretSources(db: SupportSQLiteDatabase) {
         title = "Mundo Hentai",
         domain = "mundohentaioficial.com",
         url = "https://mundohentaioficial.com/",
-        monitoringEnabled = false,
+        monitoringEnabled = mundoHentaiMonitoringEnabled,
     )
 }
 

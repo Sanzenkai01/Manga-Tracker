@@ -169,6 +169,12 @@ class SecretAreaViewModel(
 
     fun lock() = security.lock()
 
+    fun unlockWithBiometric() {
+        if (security.unlockWithBiometric()) {
+            mutableUiState.update { it.copy(hasPin = true, pinError = false) }
+        }
+    }
+
     fun setMonitoringEnabled(sourceKey: String, enabled: Boolean) {
         performOperation {
             secretMangaRepository.setSecretSiteMonitoringEnabled(sourceKey, enabled)

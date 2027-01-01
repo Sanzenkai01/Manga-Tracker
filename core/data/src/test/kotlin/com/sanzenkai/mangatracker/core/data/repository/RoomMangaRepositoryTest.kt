@@ -19,6 +19,7 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_6_7
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_7_8
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_8_9
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_9_10
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_10_11
 import com.sanzenkai.mangatracker.core.data.local.seedSecretSources
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
@@ -344,11 +345,68 @@ class RoomMangaRepositoryTest {
             mangaId = site.id,
         )
 
-        assertEquals(1, repository.recordSecretSiteCheck(site.id, snapshot, attempt).newChapterIds.size)
+        val coverUrl = "https://img.bakai.org/private-cover.jpg"
+        assertEquals(
+            1,
+            repository.recordSecretSiteCheck(
+                site.id,
+                snapshot,
+                attempt,
+                latestCoverUrl = coverUrl,
+            ).newChapterIds.size,
+        )
+        assertEquals(
+            coverUrl,
+            repository.observeSecretSites().first().single { it.id == site.id }.originalCoverUrl,
+        )
         assertEquals(0, repository.recordSecretSiteCheck(site.id, snapshot, attempt.copy(id = "repeat")).newChapterIds.size)
+        assertEquals(
+            coverUrl,
+            repository.observeSecretSites().first().single { it.id == site.id }.originalCoverUrl,
+        )
         assertTrue(repository.getPendingChapterNotifications(site.id).isEmpty())
         assertEquals(1, repository.observeSecretChapters(site.id).first().size)
         assertTrue(repository.observeLibrary().first().isEmpty())
+    }
+
+    @Test
+    fun privateLibrarySummariesExposeDomainAndLatestNumberedChapter() = runBlocking {
+        val privateManga = testManga.copy(isSecret = true)
+        repository.saveManga(privateManga)
+        database.chapterDao().insertIfMissing(
+            ChapterEntity(
+                id = "private-numbered-2-5",
+                mangaId = privateManga.id,
+                sourceChapterKey = "private-numbered-2-5",
+                label = "Chapter 2.5",
+                chapterKind = "NUMBERED",
+                normalizedNumber = "2.5",
+                url = "https://example.test/chapter/2-5",
+                publishedAtEpochMillis = null,
+                firstDetectedAtEpochMillis = 10L,
+                notificationPostedAtEpochMillis = null,
+            ),
+        )
+        database.chapterDao().insertIfMissing(
+            ChapterEntity(
+                id = "private-special",
+                mangaId = privateManga.id,
+                sourceChapterKey = "private-special",
+                label = "Special release",
+                chapterKind = "SPECIAL",
+                normalizedNumber = null,
+                url = "https://example.test/special",
+                publishedAtEpochMillis = null,
+                firstDetectedAtEpochMillis = 20L,
+                notificationPostedAtEpochMillis = null,
+            ),
+        )
+
+        val summary = repository.observeSecretLibrary().first()
+            .single { it.id == privateManga.id }
+
+        assertEquals("example.test", summary.normalizedDomain)
+        assertEquals("2.5", summary.latestChapterNumber)
     }
 
     @Test
@@ -1936,6 +1994,7 @@ class RoomMangaRepositoryTest {
                                 val migrationDatabase = helper.writableDatabase
                                 MIGRATION_8_9.migrate(migrationDatabase)
                                 MIGRATION_9_10.migrate(migrationDatabase)
+                                MIGRATION_10_11.migrate(migrationDatabase)
 
                                 migrationDatabase.query(
                                     "SELECT `title`, `isSecret`, `secretSiteKey`, `isMuted` FROM `manga` WHERE `id` = 'legacy-bakai'",
@@ -1957,7 +2016,15 @@ class RoomMangaRepositoryTest {
                                     "SELECT `isEnabled` FROM `monitoring_settings` WHERE `mangaId` = 'secret-site-mundo-hentai'",
                                 ).use { cursor ->
                                     assertTrue(cursor.moveToFirst())
-                                    assertEquals(0, cursor.getInt(0))
+                                    assertEquals(1, cursor.getInt(0))
+                                }
+                                migrationDatabase.query(
+                                    "SELECT `title`, `isSecret`, `secretSiteKey` FROM `manga` WHERE `id` = 'legacy-bakai'",
+                                ).use { cursor ->
+                                    assertTrue(cursor.moveToFirst())
+                                    assertEquals("Legacy title", cursor.getString(0))
+                                    assertEquals(1, cursor.getInt(1))
+                                    assertTrue(cursor.isNull(2))
                                 }
                             } finally {
                                 helper.close()
@@ -2436,6 +2503,7 @@ class RoomMangaRepositoryTest {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
+            MIGRATION_10_11,
         )
             .addCallback(
                 object : RoomDatabase.Callback() {

@@ -21,10 +21,12 @@ class SecretReleaseFeedParserTest {
                 html = fixture,
             ),
             expectedHost = "bakai.org",
+            allowedImageHosts = setOf("bakai.org", "img.bakai.org"),
         )
 
         assertTrue(result is SecretReleaseFeedResult.Success)
-        val chapters = (result as SecretReleaseFeedResult.Success).chapters
+        val success = result as SecretReleaseFeedResult.Success
+        val chapters = success.chapters
         assertEquals(2, chapters.size)
         assertEquals(
             "https://bakai.org/hentai/release-example-one/",
@@ -33,6 +35,12 @@ class SecretReleaseFeedParserTest {
         assertEquals("Release Example One", chapters.first().label)
         assertTrue(chapters.first().publishedAtEpochMillis != null)
         assertFalse(chapters.any { it.label.contains("description", ignoreCase = true) })
+        assertEquals(
+            "https://img.bakai.org/release-one.jpg",
+            success.itemImageUrls[chapters.first().url],
+        )
+        assertEquals("https://img.bakai.org/site-cover.jpg", success.channelImageUrl)
+        assertFalse(success.itemImageUrls.values.any { "outside.example" in it })
     }
 
     @Test
@@ -44,6 +52,23 @@ class SecretReleaseFeedParserTest {
                 html = fixture.replace(
                     "https://bakai.org/hentai/release-example-two/",
                     "https://outside.example/release/",
+                ),
+            ),
+            expectedHost = "bakai.org",
+        )
+
+        assertTrue(result is SecretReleaseFeedResult.Failure)
+    }
+
+    @Test
+    fun rejectsInsecureOrCredentialedReleaseLinks() {
+        val result = parser.parse(
+            ParserDocument(
+                pageUrl = "https://bakai.org/rss/1-bakai.xml/",
+                contentType = "application/rss+xml",
+                html = fixture.replace(
+                    "https://bakai.org/hentai/release-example-two/",
+                    "http://user@bakai.org:8443/hentai/release-example-two/",
                 ),
             ),
             expectedHost = "bakai.org",

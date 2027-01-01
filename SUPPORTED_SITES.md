@@ -2,14 +2,14 @@
 
 **Fully compatible sites: none.** No site has passed end-to-end testing for automatic updates and safe refresh behavior. The entries below record evidence from publicly inspected responses/pages and repeatable parser fixture tests; they are not compatibility claims.
 
-## Private feed monitoring requested for this release
+## Private feed monitoring
 
 | Domain | Robots/feed/release-page evidence | App behavior |
 | --- | --- | --- |
-| `bakai.org` | `robots.txt` was reachable and does not disallow the official `/rss/1-bakai.xml/` path. The home page exposes a “Lançamentos” section, and the official RSS endpoint returned RSS 2.0 entries with titles, links, and publication dates. | Supported through that RSS endpoint only. The parser stores titles, links, and dates; it does not parse item descriptions or download enclosure images. First check establishes a silent baseline and later checks deduplicate by canonical URL. |
-| `mundohentaioficial.com` | The robots check at `/robots.txt` returned HTTP 403. The site is not checked further and no request is made to its feed or release page by the app. | Deliberately disabled and not fetched. The private-area entry explains the block; existing saved records are preserved and the source can be removed. |
+| `bakai.org` | `robots.txt` is reachable and does not disallow the official `/rss/1-bakai.xml/` path. The official RSS endpoint returns RSS 2.0 entries with titles, links, dates, and enclosure images. | Supported through that RSS endpoint only. Links must remain on `bakai.org`; enclosure/channel images are accepted only over HTTPS from the configured `bakai.org` image hosts. Descriptions and release pages are not parsed. First check establishes a silent baseline and later checks deduplicate by canonical URL. |
+| `mundohentaioficial.com` | The current public `robots.txt` response allows the public home page and `/feed/` (while disallowing `/wp-admin/`). The official `/feed/` endpoint returns RSS entries; the public home page exposes same-site post cards with titles and covers. | Supported through `/feed/`; the public home page is read only to match the latest feed link to a same-site cover. External ad links/images and release-page links are rejected/not followed. Images must be HTTPS and same-host. Existing installations re-enable this source through a non-destructive migration; the initial check remains a silent baseline. |
 
-The Bakai feed parser is covered by an offline fixture and coordinator tests; neither source has been tested end-to-end inside the released app. A `403` is treated as a block, not as permission to proceed.
+Both feed adapters and the Mundo Hentai home-card parser have offline fixture/coordinator coverage; neither source has been tested end-to-end inside the released app. A future access-denied response remains a fetch failure and does not erase saved records.
 
 ## Site-specific evidence
 

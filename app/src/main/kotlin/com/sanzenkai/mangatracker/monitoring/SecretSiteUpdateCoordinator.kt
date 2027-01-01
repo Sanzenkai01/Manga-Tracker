@@ -8,6 +8,8 @@ import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.ValidatedChapterSnapshot
 import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaRepository
 import com.sanzenkai.mangatracker.core.parser.api.ParserDocument
+import com.sanzenkai.mangatracker.parsers.site.MundoHentaiHomePageParser
+import com.sanzenkai.mangatracker.parsers.site.MundoHentaiHomePageResult
 import com.sanzenkai.mangatracker.parsers.site.SecretReleaseFeedParser
 import com.sanzenkai.mangatracker.parsers.site.SecretReleaseFeedResult
 import java.util.UUID
@@ -23,6 +25,8 @@ class SecretSiteUpdateCoordinator(
     private val mangaRepository: SecretMangaRepository,
     private val htmlFetcher: HtmlDocumentFetcher,
     private val feedParser: SecretReleaseFeedParser = SecretReleaseFeedParser(),
+    private val mundoHentaiHomePageParser: MundoHentaiHomePageParser =
+        MundoHentaiHomePageParser(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -54,12 +58,17 @@ class SecretSiteUpdateCoordinator(
         }
 
         val document = (fetched as HtmlFetchResult.Success).document
-        val parsed = feedParser.parse(document, definition.host)
+        val parsed = feedParser.parse(
+            document = document,
+            expectedHost = definition.host,
+            allowedImageHosts = definition.allowedImageHosts,
+        )
         if (parsed is SecretReleaseFeedResult.Failure) {
             return fail(source.id, sourceKey, ERROR_INVALID_FEED, startedAt)
         }
+        val feed = parsed as SecretReleaseFeedResult.Success
 
-        val chapters = (parsed as SecretReleaseFeedResult.Success).chapters
+        val chapters = feed.chapters
             .filterNot { mangaRepository.isUrlTracked(it.url) }
             .map { chapter ->
                 DiscoveredChapter(
@@ -71,6 +80,25 @@ class SecretSiteUpdateCoordinator(
                     publishedAtEpochMillis = chapter.publishedAtEpochMillis,
                 )
             }
+        val latestChapter = feed.chapters.firstOrNull()
+        val homeCoverUrl = if (latestChapter != null && definition.homePageUrl != null) {
+            val homeFetch = htmlFetcher.fetch(definition.homePageUrl)
+            if (homeFetch is HtmlFetchResult.Success) {
+                val homePage = mundoHentaiHomePageParser.parse(homeFetch.document)
+                if (homePage is MundoHentaiHomePageResult.Success) {
+                    homePage.posts.firstOrNull { it.url == latestChapter.url }?.coverUrl
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+        val latestCoverUrl = homeCoverUrl
+            ?: latestChapter?.url?.let(feed.itemImageUrls::get)
+            ?: feed.channelImageUrl
         val finishedAt = clock()
         val attempt = CheckAttempt(
             id = idGenerator(),
@@ -88,6 +116,7 @@ class SecretSiteUpdateCoordinator(
                 isLatestChapterKnown = true,
             ),
             attempt = attempt,
+            latestCoverUrl = latestCoverUrl,
         )
         return SecretSiteCheckResult(sourceKey, syncResult.newChapterIds.size)
     }
@@ -116,6 +145,8 @@ class SecretSiteUpdateCoordinator(
     private data class SiteDefinition(
         val host: String,
         val feedUrl: String,
+        val allowedImageHosts: Set<String>,
+        val homePageUrl: String? = null,
     )
 
     private companion object {
@@ -129,6 +160,13 @@ class SecretSiteUpdateCoordinator(
             "bakai" to SiteDefinition(
                 host = "bakai.org",
                 feedUrl = "https://bakai.org/rss/1-bakai.xml/",
+                allowedImageHosts = setOf("bakai.org", "img.bakai.org"),
+            ),
+            "mundo-hentai" to SiteDefinition(
+                host = "mundohentaioficial.com",
+                feedUrl = "https://mundohentaioficial.com/feed/",
+                allowedImageHosts = setOf("mundohentaioficial.com"),
+                homePageUrl = "https://mundohentaioficial.com/",
             ),
         )
     }

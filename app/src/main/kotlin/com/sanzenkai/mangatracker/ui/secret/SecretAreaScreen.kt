@@ -1,9 +1,14 @@
 package com.sanzenkai.mangatracker.ui.secret
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,12 +17,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -42,14 +49,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
@@ -72,13 +86,42 @@ fun SecretAreaScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val activity = context as? Activity
+    val fragmentActivity = remember(context) { context.findFragmentActivity() }
+    val activity = fragmentActivity ?: context as? Activity
     var pin by remember { mutableStateOf("") }
     var pinConfirmation by remember { mutableStateOf("") }
     var backupPassword by remember { mutableStateOf("") }
+    var selectedSiteKey by remember { mutableStateOf<String?>(null) }
     var sitePendingRemoval by remember { mutableStateOf<SecretSiteUiState?>(null) }
     var showDeleteAllConfirmation by remember { mutableStateOf(false) }
     var showMutedReleases by remember { mutableStateOf(false) }
+    val biometricAvailable = remember(fragmentActivity) {
+        fragmentActivity != null &&
+            BiometricManager.from(fragmentActivity)
+                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+    }
+    val biometricPrompt = remember(fragmentActivity, viewModel) {
+        fragmentActivity?.let { host ->
+            BiometricPrompt(
+                host,
+                ContextCompat.getMainExecutor(host),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(
+                        result: BiometricPrompt.AuthenticationResult,
+                    ) {
+                        viewModel.unlockWithBiometric()
+                    }
+                },
+            )
+        }
+    }
+    val biometricPromptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle(stringResource(R.string.secret_area_biometric_title))
+        .setSubtitle(stringResource(R.string.secret_area_biometric_message))
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+        .setNegativeButtonText(stringResource(R.string.secret_area_biometric_use_pin))
+        .build()
 
     DisposableEffect(activity) {
         val window = activity?.window
@@ -93,14 +136,27 @@ fun SecretAreaScreen(
     }
 
     LaunchedEffect(state.isUnlocked) {
-        if (!state.isUnlocked) backupPassword = ""
+        if (!state.isUnlocked) {
+            backupPassword = ""
+            selectedSiteKey = null
+        }
         if (state.isUnlocked) {
             pin = ""
             pinConfirmation = ""
         }
     }
 
-    BackHandler(enabled = state.isUnlocked) {
+    LaunchedEffect(state.isUnlocked, state.hasPin, biometricAvailable) {
+        if (!state.isUnlocked && state.hasPin && biometricAvailable) {
+            biometricPrompt?.authenticate(biometricPromptInfo)
+        }
+    }
+
+    BackHandler(enabled = state.isUnlocked && selectedSiteKey != null) {
+        selectedSiteKey = null
+    }
+
+    BackHandler(enabled = state.isUnlocked && selectedSiteKey == null) {
         viewModel.lock()
         onBack()
     }
@@ -157,23 +213,17 @@ fun SecretAreaScreen(
                 title = { Text(stringResource(R.string.secret_area_title)) },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (state.isUnlocked) viewModel.lock()
-                        onBack()
+                        if (selectedSiteKey != null) {
+                            selectedSiteKey = null
+                        } else {
+                            if (state.isUnlocked) viewModel.lock()
+                            onBack()
+                        }
                     }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back_action),
                         )
-                    }
-                },
-                actions = {
-                    if (state.isUnlocked) {
-                        IconButton(onClick = viewModel::lock) {
-                            Icon(
-                                Icons.Filled.Lock,
-                                contentDescription = stringResource(R.string.secret_area_lock),
-                            )
-                        }
                     }
                 },
             )
@@ -220,6 +270,9 @@ fun SecretAreaScreen(
         } else {
             SecretContent(
                 state = state,
+                selectedSiteKey = selectedSiteKey,
+                onOpenSite = { selectedSiteKey = it },
+                onCloseSite = { selectedSiteKey = null },
                 contentPadding = contentPadding,
                 showMutedReleases = showMutedReleases,
                 onToggleMutedReleases = { showMutedReleases = !showMutedReleases },
@@ -330,6 +383,9 @@ private fun PinGate(
 @Composable
 private fun SecretContent(
     state: SecretAreaUiState,
+    selectedSiteKey: String?,
+    onOpenSite: (String) -> Unit,
+    onCloseSite: () -> Unit,
     contentPadding: PaddingValues,
     showMutedReleases: Boolean,
     onToggleMutedReleases: () -> Unit,
@@ -346,6 +402,34 @@ private fun SecretContent(
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
 ) {
+    val selectedSite = state.sites.firstOrNull { it.manga.secretSiteKey == selectedSiteKey }
+    if (selectedSite != null) {
+        SecretSiteDetails(
+            site = selectedSite,
+            contentPadding = contentPadding,
+            privateManga = state.secretManga.filter {
+                it.normalizedDomain == selectedSite.manga.normalizedDomain
+            },
+            isChecking = state.checkingSourceKey == selectedSite.manga.secretSiteKey,
+            showMutedReleases = showMutedReleases,
+            onBack = onCloseSite,
+            onCheck = {
+                selectedSite.manga.secretSiteKey?.let(onCheckSite)
+            },
+            onSetMonitoringEnabled = { enabled ->
+                selectedSite.manga.secretSiteKey?.let {
+                    onSetMonitoringEnabled(it, enabled)
+                }
+            },
+            onRemoveSite = { onRemoveSite(selectedSite) },
+            onMuteManga = onMuteManga,
+            onMuteChapter = onMuteChapter,
+            onMoveMangaToLibrary = onMoveMangaToLibrary,
+            onOpenRelease = onOpenRelease,
+            onToggleMutedReleases = onToggleMutedReleases,
+        )
+        return
+    }
     val visibleContent = state.sites.isNotEmpty() || state.secretManga.isNotEmpty()
     LazyColumn(
         modifier = Modifier
@@ -367,41 +451,8 @@ private fun SecretContent(
             items(state.sites, key = { "site:${it.manga.id}" }) { site ->
                 SecretSiteCard(
                     site = site,
-                    isChecking = state.checkingSourceKey == site.manga.secretSiteKey,
-                    onCheck = { site.manga.secretSiteKey?.let(onCheckSite) },
-                    onToggleMonitoring = { enabled ->
-                        site.manga.secretSiteKey?.let { onSetMonitoringEnabled(it, enabled) }
-                    },
-                    onRemove = { onRemoveSite(site) },
-                    onMute = { onMuteManga(site.manga.id, !site.manga.isMuted) },
+                    onClick = { site.manga.secretSiteKey?.let(onOpenSite) },
                 )
-            }
-            items(
-                state.sites.flatMap { site ->
-                    site.chapters
-                        .filter { !site.manga.isMuted && (showMutedReleases || !it.isMuted) }
-                        .map { chapter -> site.manga.id to chapter }
-                },
-                key = { (mangaId, chapter) -> "release:$mangaId:${chapter.id}" },
-            ) { (mangaId, chapter) ->
-                SecretReleaseCard(
-                    chapter = chapter,
-                    onOpen = { onOpenRelease(chapter.url) },
-                    onMute = { onMuteChapter(mangaId, chapter.id, !chapter.isMuted) },
-                )
-            }
-            item {
-                TextButton(onClick = onToggleMutedReleases) {
-                    Text(
-                        stringResource(
-                            if (showMutedReleases) {
-                                R.string.secret_area_hide_muted
-                            } else {
-                                R.string.secret_area_show_muted
-                            },
-                        ),
-                    )
-                }
             }
         }
         if (state.secretManga.isNotEmpty()) {
@@ -498,52 +549,92 @@ private fun SecretContent(
 @Composable
 private fun SecretSiteCard(
     site: SecretSiteUiState,
-    isChecking: Boolean,
-    onCheck: () -> Unit,
-    onToggleMonitoring: (Boolean) -> Unit,
-    onRemove: () -> Unit,
-    onMute: () -> Unit,
+    onClick: () -> Unit,
 ) {
-    val enabled = site.settings?.isEnabled == true
-    Card(Modifier.fillMaxWidth()) {
-        Column(
+    val latestRelease = site.chapters.firstOrNull()?.label
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(site.manga.title, style = MaterialTheme.typography.titleMedium)
-            site.latestAttempt?.let { attempt ->
-                if (attempt.outcome == "FAILURE") {
+            PrivateCoverImage(
+                title = site.manga.title,
+                imageUrl = site.manga.originalCoverUrl,
+                modifier = Modifier.width(64.dp).height(88.dp),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(site.manga.title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    latestRelease?.let {
+                        stringResource(R.string.secret_area_latest_release, it)
+                    } ?: stringResource(R.string.secret_area_source_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                )
+                if (site.latestAttempt?.outcome == "FAILURE") {
                     Text(
                         stringResource(
                             R.string.secret_area_error_code,
-                            attempt.errorCode ?: "UNKNOWN",
+                            site.latestAttempt.errorCode ?: "UNKNOWN",
                         ),
                         color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
-            if (!enabled) Text(stringResource(R.string.secret_area_site_paused))
-            if (!site.isSupported) {
-                Text(
-                    stringResource(R.string.secret_area_site_unsupported),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            TextButton(onClick = onMute) {
-                Text(
-                    stringResource(
-                        if (site.manga.isMuted) {
-                            R.string.secret_area_unmute_work
-                        } else {
-                            R.string.secret_area_mute_work
-                        },
-                    ),
-                )
-            }
+        }
+    }
+}
+
+@Composable
+private fun SecretSiteDetails(
+    site: SecretSiteUiState,
+    contentPadding: PaddingValues,
+    privateManga: List<MangaSummary>,
+    isChecking: Boolean,
+    showMutedReleases: Boolean,
+    onBack: () -> Unit,
+    onCheck: () -> Unit,
+    onSetMonitoringEnabled: (Boolean) -> Unit,
+    onRemoveSite: () -> Unit,
+    onMuteManga: (String, Boolean) -> Unit,
+    onMuteChapter: (String, String, Boolean) -> Unit,
+    onMoveMangaToLibrary: (String) -> Unit,
+    onOpenRelease: (String) -> Unit,
+    onToggleMutedReleases: () -> Unit,
+) {
+    val enabled = site.settings?.isEnabled == true
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(contentPadding),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                PrivateCoverImage(
+                    title = site.manga.title,
+                    imageUrl = site.manga.originalCoverUrl,
+                    modifier = Modifier.width(80.dp).height(112.dp),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(site.manga.title, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        site.manga.normalizedDomain ?: site.manga.title,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (site.isSupported) {
                     OutlinedButton(onClick = onCheck, enabled = !isChecking) {
                         if (isChecking) {
@@ -556,23 +647,103 @@ private fun SecretSiteCard(
                             )
                         }
                     }
-                    TextButton(onClick = { onToggleMonitoring(!enabled) }) {
+                    TextButton(onClick = { onSetMonitoringEnabled(!enabled) }) {
                         Text(
                             stringResource(
-                                if (enabled) {
-                                    R.string.secret_area_pause
-                                } else {
-                                    R.string.secret_area_resume
-                                },
+                                if (enabled) R.string.secret_area_pause
+                                else R.string.secret_area_resume,
                             ),
                         )
                     }
                 }
-                TextButton(onClick = onRemove) {
+            }
+            if (!enabled) Text(stringResource(R.string.secret_area_site_paused))
+            if (!site.isSupported) {
+                Text(
+                    stringResource(R.string.secret_area_site_unsupported),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            site.latestAttempt?.takeIf { it.outcome == "FAILURE" }?.let { attempt ->
+                Text(
+                    stringResource(
+                        R.string.secret_area_error_code,
+                        attempt.errorCode ?: "UNKNOWN",
+                    ),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = {
+                        onMuteManga(site.manga.id, !site.manga.isMuted)
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (site.manga.isMuted) R.string.secret_area_unmute_work
+                            else R.string.secret_area_mute_work,
+                        ),
+                    )
+                }
+                TextButton(onClick = onRemoveSite) {
                     Text(stringResource(R.string.secret_area_remove_site))
                 }
             }
         }
+        item {
+            Text(
+                stringResource(R.string.secret_area_site_releases),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        val visibleChapters = site.chapters.filter {
+            !site.manga.isMuted && (showMutedReleases || !it.isMuted)
+        }
+        if (visibleChapters.isEmpty()) {
+            item { Text(stringResource(R.string.secret_area_source_empty)) }
+        } else {
+            items(
+                visibleChapters,
+                key = { "release:${site.manga.id}:${it.id}" },
+            ) { chapter ->
+                SecretReleaseCard(
+                    chapter = chapter,
+                    onOpen = { onOpenRelease(chapter.url) },
+                    onMute = {
+                        onMuteChapter(site.manga.id, chapter.id, !chapter.isMuted)
+                    },
+                )
+            }
+        }
+        item {
+            TextButton(onClick = onToggleMutedReleases) {
+                Text(
+                    stringResource(
+                        if (showMutedReleases) R.string.secret_area_hide_muted
+                        else R.string.secret_area_show_muted,
+                    ),
+                )
+            }
+        }
+        item {
+            Text(
+                stringResource(R.string.secret_area_manga),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        if (privateManga.isEmpty()) {
+            item { Text(stringResource(R.string.secret_area_no_site_manga)) }
+        } else {
+            items(privateManga, key = { "manga:${it.id}" }) { manga ->
+                SecretMangaCard(
+                    manga = manga,
+                    onMute = { onMuteManga(manga.id, !manga.isMuted) },
+                    onMoveToLibrary = { onMoveMangaToLibrary(manga.id) },
+                )
+            }
+        }
+        item { TextButton(onClick = onBack) { Text(stringResource(R.string.back_action)) } }
     }
 }
 
@@ -610,24 +781,79 @@ private fun SecretMangaCard(
     onMoveToLibrary: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(manga.title, style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = onMute) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PrivateCoverImage(
+                title = manga.title,
+                imageUrl = manga.coverImageUri,
+                modifier = Modifier.width(64.dp).height(88.dp),
+            )
+            Column {
+                Text(manga.title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    stringResource(
-                        if (manga.isMuted) {
-                            R.string.secret_area_unmute_work
-                        } else {
-                            R.string.secret_area_mute_work
-                        },
-                    ),
+                    manga.latestChapterNumber?.let {
+                        stringResource(R.string.secret_area_latest_chapter, it)
+                    } ?: stringResource(R.string.secret_area_no_numbered_chapter),
+                    style = MaterialTheme.typography.bodySmall,
                 )
-            }
-            TextButton(onClick = onMoveToLibrary) {
-                Text(stringResource(R.string.secret_area_move_to_library))
+                TextButton(onClick = onMute) {
+                    Text(
+                        stringResource(
+                            if (manga.isMuted) R.string.secret_area_unmute_work
+                            else R.string.secret_area_mute_work,
+                        ),
+                    )
+                }
+                TextButton(onClick = onMoveToLibrary) {
+                    Text(stringResource(R.string.secret_area_move_to_library))
+                }
             }
         }
     }
 }
+
+@Composable
+private fun PrivateCoverImage(
+    title: String,
+    imageUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .padding(2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            title.take(1),
+            modifier = Modifier.widthIn(max = 64.dp),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (imageUrl != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(imageUrl)
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .build(),
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? =
+    when (this) {
+        is FragmentActivity -> this
+        is ContextWrapper -> baseContext.findFragmentActivity()
+        else -> null
+    }
 
 private const val PIN_LENGTH = 6

@@ -89,7 +89,7 @@ class SecretSiteUpdateCoordinatorTest {
     }
 
     @Test
-    fun unsupportedRobotsSourceIsNeverFetched() = runTest {
+    fun mundoHentaiUsesOnlyItsPublicFeedAndHomePageForTheLatestCover() = runTest {
         val source = Manga(
             id = "secret-site-mundo",
             title = "Mundo Hentai",
@@ -102,21 +102,55 @@ class SecretSiteUpdateCoordinatorTest {
             isSecret = true,
             secretSiteKey = "mundo-hentai",
         )
-        val repository = RecordingSecretRepository(source)
-        var requestCount = 0
+        val repository = RecordingSecretRepository(
+            source = source,
+            alreadyTrackedUrls = setOf(
+                "https://mundohentaioficial.com/hentai/already-in-library/",
+            ),
+        )
+        val requests = mutableListOf<String>()
         val coordinator = SecretSiteUpdateCoordinator(
             mangaRepository = repository,
-            htmlFetcher = HtmlDocumentFetcher {
-                requestCount++
-                error("An unsupported source must not be fetched.")
+            htmlFetcher = HtmlDocumentFetcher { url ->
+                requests += url
+                when (url) {
+                    "https://mundohentaioficial.com/feed/" -> HtmlFetchResult.Success(
+                        ParserDocument(
+                            pageUrl = url,
+                            contentType = "application/rss+xml",
+                            html = feed("mundohentaioficial.com"),
+                        ),
+                    )
+                    "https://mundohentaioficial.com/" -> HtmlFetchResult.Success(
+                        ParserDocument(
+                            pageUrl = url,
+                            contentType = "text/html",
+                            html = """
+                                <div class="lista"><ul><li>
+                                  <a href="https://mundohentaioficial.com/hentai/already-in-library/">
+                                    <span class="thumb-imagem"><img src="/covers/latest.jpg"></span>
+                                    <span class="thumb-titulo">New release</span>
+                                  </a>
+                                </li></ul></div>
+                            """.trimIndent(),
+                        ),
+                    )
+                    else -> error("Only the configured public feed and home page may be fetched.")
+                }
             },
+            clock = { 100L },
+            idGenerator = { "mundo-attempt" },
         )
 
         val result = coordinator.checkManually("mundo-hentai")
 
-        assertEquals("SOURCE_UNSUPPORTED", result.failureCode)
-        assertEquals(0, requestCount)
-        assertEquals(1, repository.failures.size)
+        assertEquals(1, result.newChapterCount)
+        assertEquals(listOf("https://mundohentaioficial.com/feed/", "https://mundohentaioficial.com/"), requests)
+        assertEquals(
+            "https://mundohentaioficial.com/covers/latest.jpg",
+            repository.latestCoverUrls.single(),
+        )
+        assertTrue(repository.failures.isEmpty())
     }
 
     private class RecordingSecretRepository(
@@ -127,6 +161,7 @@ class SecretSiteUpdateCoordinatorTest {
         val snapshots = mutableListOf<ValidatedChapterSnapshot>()
         val attempts = mutableListOf<CheckAttempt>()
         val failures = mutableListOf<CheckAttempt>()
+        val latestCoverUrls = mutableListOf<String?>()
 
         override fun observeSecretLibrary(): Flow<List<MangaSummary>> = flowOf(emptyList())
 
@@ -174,9 +209,11 @@ class SecretSiteUpdateCoordinatorTest {
             mangaId: String,
             snapshot: ValidatedChapterSnapshot,
             attempt: CheckAttempt,
+            latestCoverUrl: String?,
         ): ChapterSyncResult {
             snapshots += snapshot
             attempts += attempt
+            latestCoverUrls += latestCoverUrl
             val newIds = snapshot.chapters.mapIndexed { index, chapter ->
                 trackedUrls += chapter.url
                 "chapter-$index"

@@ -41,6 +41,12 @@ class SecretAreaSecurity(context: Context) {
         return matches
     }
 
+    fun unlockWithBiometric(): Boolean {
+        if (!hasPin) return false
+        unlockedState.value = true
+        return true
+    }
+
     fun lock() {
         unlockedState.value = false
     }

@@ -11,13 +11,21 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 
 sealed interface SecretReleaseFeedResult {
-    data class Success(val chapters: List<ParsedChapter>) : SecretReleaseFeedResult
+    data class Success(
+        val chapters: List<ParsedChapter>,
+        val itemImageUrls: Map<String, String>,
+        val channelImageUrl: String?,
+    ) : SecretReleaseFeedResult
 
     data class Failure(val reason: String) : SecretReleaseFeedResult
 }
 
 class SecretReleaseFeedParser {
-    fun parse(document: ParserDocument, expectedHost: String): SecretReleaseFeedResult {
+    fun parse(
+        document: ParserDocument,
+        expectedHost: String,
+        allowedImageHosts: Set<String> = setOf(expectedHost),
+    ): SecretReleaseFeedResult {
         if (document.html.length > MAX_FEED_CHARACTERS) {
             return failure("The release feed exceeds the parsing size limit.")
         }
@@ -31,7 +39,10 @@ class SecretReleaseFeedParser {
 
         val normalizedExpectedHost = DomainNormalizer.normalizedHostFromUrl("https://$expectedHost")
             ?: return failure("The configured release source host is invalid.")
-        if (DomainNormalizer.normalizedHostFromUrl(document.pageUrl) != normalizedExpectedHost) {
+        val normalizedAllowedImageHosts = allowedImageHosts.mapNotNull {
+            DomainNormalizer.normalizedHostFromUrl("https://$it")
+        }.toSet()
+        if (safeSiteUrl(document.pageUrl, document.pageUrl, normalizedExpectedHost) == null) {
             return failure("The release feed resolved outside its configured site.")
         }
 
@@ -59,6 +70,21 @@ class SecretReleaseFeedParser {
         }
 
         val chapters = mutableListOf<ParsedChapter>()
+        val itemImageUrls = linkedMapOf<String, String>()
+        val channelImageUrl = channel.children()
+            .firstOrNull { it.normalName() == "image" }
+            ?.children()
+            ?.firstOrNull { it.normalName() == "url" }
+            ?.text()
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+            ?.let {
+                safeImageUrl(
+                    rawUrl = it,
+                    baseUrl = document.pageUrl,
+                    allowedHosts = normalizedAllowedImageHosts,
+                )
+            }
         for (item in items) {
             val title = item.children()
                 .firstOrNull { it.normalName() == "title" }
@@ -71,13 +97,8 @@ class SecretReleaseFeedParser {
                 ?.text()
                 ?.trim()
                 ?.takeIf(String::isNotEmpty)
-                ?.let { PageMetadataExtractor.resolveHttpUrl(it, document.pageUrl) }
+                ?.let { safeSiteUrl(it, document.pageUrl, normalizedExpectedHost) }
                 ?: return failure("An RSS entry has a missing or invalid link.")
-            if (DomainNormalizer.normalizedHostFromUrl(itemUrl) != normalizedExpectedHost) {
-                return failure("An RSS entry links outside its configured site.")
-            }
-            val stableUrl = stableUrl(itemUrl)
-                ?: return failure("An RSS entry has an invalid canonical link.")
             val publishedAt = item.children()
                 .firstOrNull { it.normalName() == "pubdate" }
                 ?.text()
@@ -86,14 +107,70 @@ class SecretReleaseFeedParser {
                 ?.let(PageMetadataExtractor::parseEpochMillis)
 
             chapters += ParsedChapter(
-                sourceKey = stableUrl,
+                sourceKey = itemUrl,
                 label = title,
-                url = stableUrl,
+                url = itemUrl,
                 publishedAtEpochMillis = publishedAt,
             )
+            val enclosure = item.children()
+                .firstOrNull { it.normalName() == "enclosure" }
+                ?.takeIf { it.attr("type").substringBefore('/').equals("image", ignoreCase = true) }
+            enclosure?.attr("url")
+                ?.takeIf(String::isNotEmpty)
+                ?.let {
+                    safeImageUrl(
+                        rawUrl = it,
+                        baseUrl = document.pageUrl,
+                        allowedHosts = normalizedAllowedImageHosts,
+                    )
+                }
+                ?.let { itemImageUrls.putIfAbsent(itemUrl, it) }
         }
 
-        return SecretReleaseFeedResult.Success(chapters.distinctBy { it.sourceKey })
+        return SecretReleaseFeedResult.Success(
+            chapters = chapters.distinctBy { it.sourceKey },
+            itemImageUrls = itemImageUrls,
+            channelImageUrl = channelImageUrl,
+        )
+    }
+
+    private fun safeImageUrl(
+        rawUrl: String,
+        baseUrl: String,
+        allowedHosts: Set<String>,
+    ): String? {
+        val resolved = PageMetadataExtractor.resolveHttpUrl(rawUrl, baseUrl) ?: return null
+        val uri = try {
+            URI(resolved)
+        } catch (_: URISyntaxException) {
+            return null
+        }
+        if (!uri.scheme.equals("https", ignoreCase = true) ||
+            uri.userInfo != null ||
+            (uri.port != -1 && uri.port != 443)
+        ) {
+            return null
+        }
+        val host = DomainNormalizer.normalizedHostFromUrl(resolved) ?: return null
+        if (host !in allowedHosts) return null
+        return stableUrl(resolved)
+    }
+
+    private fun safeSiteUrl(rawUrl: String, baseUrl: String, expectedHost: String): String? {
+        val resolved = PageMetadataExtractor.resolveHttpUrl(rawUrl, baseUrl) ?: return null
+        val uri = try {
+            URI(resolved)
+        } catch (_: URISyntaxException) {
+            return null
+        }
+        if (!uri.scheme.equals("https", ignoreCase = true) ||
+            uri.userInfo != null ||
+            (uri.port != -1 && uri.port != 443) ||
+            DomainNormalizer.normalizedHostFromUrl(resolved) != expectedHost
+        ) {
+            return null
+        }
+        return stableUrl(resolved)
     }
 
     private fun stableUrl(rawUrl: String): String? {

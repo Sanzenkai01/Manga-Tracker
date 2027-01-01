@@ -6,9 +6,9 @@ import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.util.Log
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -32,7 +32,7 @@ import com.sanzenkai.mangatracker.update.AppUpdateInstallResult
 import com.sanzenkai.mangatracker.widget.UnreadMangaWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val sharedUrl = MutableStateFlow<String?>(null)
     private val widgetMangaId = MutableStateFlow<String?>(null)
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/unread_widget_background"
@@ -34,7 +35,8 @@
             android:contentDescription="@string/widget_refresh_description"
             android:padding="12dp"
             android:src="@android:drawable/ic_popup_sync"
-            android:tint="#FFFFFFFF" />
+            android:tint="#FFFFFFFF"
+            tools:ignore="UseAppTint" />
     </LinearLayout>
 
     <TextView
