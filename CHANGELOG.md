@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.12.0 — validação local concluída; publicação pendente — 2027-01-01
+## 0.12.0 — publicada — 2027-01-01
 
 ### Área privada com biometria e navegação por site
 
@@ -11,7 +11,8 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Sites privados agora aparecem em cards com capa e última publicação. Os detalhes agrupam mangás do domínio e mostram capa e último capítulo numerado quando disponível; imagens privadas não são mantidas em cache.
 - Mundo Hentai é acompanhado pelo RSS público oficial e pela página inicial pública somente para associar a capa do lançamento mais recente. A migration Room 10→11 reativa sua fonte sem apagar registros.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
-- Os testes instrumentados foram compilados, mas não executados: `adb` não está disponível no ambiente. A publicação assinada aguarda o workflow disparado pela tag `v0.12.0`.
+- Os testes instrumentados foram compilados, mas não executados: `adb` não está disponível no ambiente.
+- O workflow `Android Release` passou testes, lint, build release assinado e verificações de tag/versão/assinatura. A release completa `v0.12.0` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o SHA-256 do APK baixado corresponde: `f7a55a81d74b94c78531e545ed90e011a90bd99297b88828f4c63ebf83c215fd`.
 
 ## 0.11.0 — publicada — 2027-01-01
 

@@ -2,9 +2,9 @@
 
 ## Estado atual
 
-- Versão no código: `0.12.0` (`versionCode` 28); última release publicada: `v0.11.0`; a publicação de `v0.12.0` aguarda o workflow disparado pela tag.
+- Versão no código: `0.12.0` (`versionCode` 28); última release publicada: `v0.12.0`.
 - A versão `0.12.0` adiciona desbloqueio biométrico com fallback para PIN, navegação da área privada por sites com capas/detalhes, associação de mangás privados ao domínio e acompanhamento do feed público do Mundo Hentai. A migration Room 10→11 reativa essa fonte sem apagar dados; imagens privadas não ficam em cache persistente.
-- Passaram para `0.12.0`: suíte unitária de todos os módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. Os testes instrumentados não foram executados porque `adb` não está disponível. O workflow ainda precisa confirmar o build release assinado e os assets do atualizador.
+- Passaram para `0.12.0`: suíte unitária de todos os módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. Os testes instrumentados não foram executados porque `adb` não está disponível. O workflow `Android Release` passou testes, lint, build release assinado e verificação de versão/assinatura; a release completa foi publicada com os assets do atualizador. O SHA-256 do APK baixado corresponde: `f7a55a81d74b94c78531e545ed90e011a90bd99297b88828f4c63ebf83c215fd`.
 - A release `v0.7.0` está assinada e verificada pelo workflow do GitHub Actions; os dois assets do atualizador foram conferidos e o SHA-256 publicado corresponde ao APK baixado.
 - O Manga Tracker é um app Android local-first com interface Jetpack Compose, persistência Room, preferências locais e buscas adiáveis por WorkManager.
 - Compartilhar texto com link HTTP(S) abre o cadastro de mangá e preenche o campo após validação; a confirmação de cadastro continua manual.
