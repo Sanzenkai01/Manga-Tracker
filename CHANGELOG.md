@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.11.0 — preparada para publicação
+## 0.11.0 — publicada — 2027-01-01
 
 ### Acesso à área privada pelo cadastro
 
@@ -13,6 +13,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes instrumentados foram compilados, mas não executados: `adb` não está disponível no PATH deste ambiente.
 - `:app:assembleRelease` local chegou à etapa de empacotamento, mas não pôde assinar o APK sem as variáveis locais; a assinatura da publicação é feita pelo workflow com secrets protegidos.
+- O workflow `Android Release` passou testes, lint, build release assinado e verificações de tag, versão e assinatura. Release completa publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o SHA-256 do APK baixado corresponde: `a8bb86fcf31cebaefa96ffc5c1263b5a35cddb9a1abbf6c790f4d6337069f867`.
 
 ## 0.10.0 — publicada — 2027-01-01
 
