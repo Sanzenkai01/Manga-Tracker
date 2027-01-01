@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -43,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -58,6 +62,8 @@ import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfiguration
 fun SiteDiscoveryScreen(
     state: SiteDiscoveryUiState,
     onUrlChanged: (String) -> Unit,
+    onSaveInPrivateAreaChanged: (Boolean) -> Unit,
+    onOpenSecretArea: () -> Unit,
     onAnalyze: () -> Unit,
     onDynamicPageRendered: (String, String) -> Unit,
     onDynamicPageRenderFailed: () -> Unit,
@@ -110,6 +116,14 @@ fun SiteDiscoveryScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back_action),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenSecretArea) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = stringResource(R.string.secret_area_open_accessibility),
                         )
                     }
                 },
@@ -240,6 +254,36 @@ fun SiteDiscoveryScreen(
                                 }
                             },
                         )
+                    }
+                }
+            }
+
+            privateSiteShortcutForUrl(state.url)?.let { shortcut ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DiscoveryMessageCard(
+                        message = stringResource(
+                            when (shortcut) {
+                                PrivateSiteShortcut.BAKAI -> R.string.site_private_bakai_hint
+                                PrivateSiteShortcut.MUNDO_HENTAI ->
+                                    R.string.site_private_mundo_hentai_hint
+                            },
+                        ),
+                        containerColor = if (shortcut == PrivateSiteShortcut.MUNDO_HENTAI) {
+                            MaterialTheme.colorScheme.errorContainer
+                        } else {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        },
+                        contentColor = if (shortcut == PrivateSiteShortcut.MUNDO_HENTAI) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            MaterialTheme.colorScheme.onTertiaryContainer
+                        },
+                    )
+                    OutlinedButton(
+                        onClick = onOpenSecretArea,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.site_private_area_action))
                     }
                 }
             }
@@ -403,6 +447,34 @@ fun SiteDiscoveryScreen(
                 }
 
                 if (registrationCandidate != null) {
+                    if (state.sourceReplacementMangaId == null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.site_save_in_private_area),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    stringResource(R.string.site_save_in_private_area_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = state.saveInPrivateArea,
+                                onCheckedChange = onSaveInPrivateAreaChanged,
+                                modifier = Modifier.semantics {
+                                    contentDescription = context.getString(
+                                        R.string.site_save_in_private_area,
+                                    )
+                                },
+                            )
+                        }
+                    }
                     Button(
                         onClick = if (state.sourceReplacementMangaId != null) {
                             onReplaceMangaSource

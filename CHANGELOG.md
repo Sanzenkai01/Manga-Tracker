@@ -2,6 +2,18 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.11.0 — preparada para publicação
+
+### Acesso à área privada pelo cadastro
+
+- A área privada agora também tem um acesso visível nas ações da biblioteca; o atalho por toque longo foi mantido.
+- Ao informar `bakai.org` ou `mundohentaioficial.com`, o cadastro explica o tratamento da fonte e oferece acesso à área privada, sem tentar descobrir a página como um mangá comum.
+- Candidatos válidos podem ser salvos como privados. Seus dados permanecem na área privada e não recebem buscas automáticas nem notificações; qualquer busca automática anterior é cancelada.
+- Bakai continua limitado ao RSS oficial. Mundo Hentai permanece desativado porque `robots.txt` retornou HTTP 403; nenhum bloqueio é contornado.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes instrumentados foram compilados, mas não executados: `adb` não está disponível no PATH deste ambiente.
+- `:app:assembleRelease` local chegou à etapa de empacotamento, mas não pôde assinar o APK sem as variáveis locais; a assinatura da publicação é feita pelo workflow com secrets protegidos.
+
 ## 0.10.0 — publicada — 2027-01-01
 
 ### Área privada e acompanhamento de fontes

@@ -32,6 +32,9 @@ interface MonitoringSettingsDao {
     @Query("DELETE FROM monitoring_settings WHERE mangaId IN (:mangaIds)")
     suspend fun deleteForMangaIds(mangaIds: List<String>): Int
 
+    @Query("UPDATE monitoring_settings SET isEnabled = 0 WHERE mangaId = :mangaId")
+    suspend fun disableForManga(mangaId: String): Int
+
     @Upsert
     suspend fun upsert(settings: MonitoringSettingsEntity)
 

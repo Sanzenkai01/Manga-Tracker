@@ -6,6 +6,11 @@
     <string name="opening_downloading_update_indeterminate">Downloading update…</string>
     <string name="library_title">My library</string>
     <string name="secret_area_open_accessibility">Open private area</string>
+    <string name="site_private_bakai_hint">Bakai is monitored through its official RSS feed in the private area. Open it to set your PIN and view updates; the homepage itself is not a manga.</string>
+    <string name="site_private_mundo_hentai_hint">Mundo Hentai monitoring is disabled because robots.txt returned HTTP 403. The app will not access or bypass this block.</string>
+    <string name="site_private_area_action">Open private area</string>
+    <string name="site_save_in_private_area">Save in private area</string>
+    <string name="site_save_in_private_area_hint">Hidden from the normal library; automatic checks and notifications are disabled.</string>
     <string name="secret_area_title">Private area</string>
     <string name="secret_area_pin_setup_title">Set a private PIN</string>
     <string name="secret_area_pin_setup_message">Choose a six-digit PIN to protect private sites and manga.</string>

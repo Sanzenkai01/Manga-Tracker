@@ -115,11 +115,17 @@ class RoomMangaRepository(
         }
 
     override suspend fun setMangaSecret(mangaId: String, isSecret: Boolean): Boolean =
-        mangaDao.setSecret(
-            mangaId = mangaId,
-            isSecret = isSecret,
-            updatedAtEpochMillis = clock(),
-        ) > 0
+        database.withTransaction {
+            val updated = mangaDao.setSecret(
+                mangaId = mangaId,
+                isSecret = isSecret,
+                updatedAtEpochMillis = clock(),
+            ) > 0
+            if (updated && isSecret) {
+                monitoringSettingsDao.disableForManga(mangaId)
+            }
+            updated
+        }
 
     override suspend fun setSecretChapterMuted(
         mangaId: String,
@@ -236,7 +242,22 @@ class RoomMangaRepository(
         return database.withTransaction {
             val existing = findExistingManga(manga)
             if (existing != null) {
-                saveDiscoveredChaptersInternal(existing.id, initialChapters, detectedAtEpochMillis)
+                if (existing.isSecret != manga.isSecret) {
+                    mangaDao.setSecret(
+                        mangaId = existing.id,
+                        isSecret = manga.isSecret,
+                        updatedAtEpochMillis = detectedAtEpochMillis,
+                    )
+                    if (manga.isSecret) {
+                        monitoringSettingsDao.disableForManga(existing.id)
+                    }
+                }
+                saveDiscoveredChaptersInternal(
+                    mangaId = existing.id,
+                    chapters = initialChapters,
+                    detectedAtEpochMillis = detectedAtEpochMillis,
+                    allowSecret = manga.isSecret,
+                )
                 return@withTransaction MangaRegistrationResult.AlreadyTracked(existing.id)
             }
 
@@ -244,14 +265,19 @@ class RoomMangaRepository(
             if (insertRowId == -1L) {
                 val duplicate = findExistingManga(manga)
                     ?: error("Manga insert conflicted without a matching existing record.")
-                saveDiscoveredChaptersInternal(duplicate.id, initialChapters, detectedAtEpochMillis)
+                saveDiscoveredChaptersInternal(
+                    mangaId = duplicate.id,
+                    chapters = initialChapters,
+                    detectedAtEpochMillis = detectedAtEpochMillis,
+                    allowSecret = manga.isSecret,
+                )
                 return@withTransaction MangaRegistrationResult.AlreadyTracked(duplicate.id)
             }
 
             monitoringSettingsDao.upsert(
                 MonitoringSettingsEntity(
                     mangaId = manga.id,
-                    isEnabled = monitoringEnabled,
+                    isEnabled = monitoringEnabled && !manga.isSecret,
                     lastAttemptAtEpochMillis = null,
                     lastSuccessAtEpochMillis = null,
                     lastOutcome = null,
@@ -259,7 +285,12 @@ class RoomMangaRepository(
             )
 
             val syncResult =
-                saveDiscoveredChaptersInternal(manga.id, initialChapters, detectedAtEpochMillis)
+                saveDiscoveredChaptersInternal(
+                    mangaId = manga.id,
+                    chapters = initialChapters,
+                    detectedAtEpochMillis = detectedAtEpochMillis,
+                    allowSecret = manga.isSecret,
+                )
             MangaRegistrationResult.Added(
                 mangaId = manga.id,
                 chapterCount = syncResult.newChapterIds.size,

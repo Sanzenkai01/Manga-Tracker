@@ -63,6 +63,18 @@ private fun sourceReplacementError(): String = localizedMessage(
     portugueseBrazilian = "Não foi possível trocar o site. O mangá salvo e o histórico de leitura foram preservados.",
 )
 
+private fun privateSiteAnalysisMessage(shortcut: PrivateSiteShortcut): String =
+    when (shortcut) {
+        PrivateSiteShortcut.BAKAI -> localizedMessage(
+            english = "Bakai is tracked only through its official RSS feed in the private area. Page analysis is disabled.",
+            portugueseBrazilian = "O Bakai é acompanhado somente pelo feed RSS oficial na Área privada. A análise de páginas está desativada.",
+        )
+        PrivateSiteShortcut.MUNDO_HENTAI -> localizedMessage(
+            english = "Mundo Hentai is disabled because robots.txt returned HTTP 403. The app will not make requests to this site.",
+            portugueseBrazilian = "O Mundo Hentai está desativado porque robots.txt respondeu HTTP 403. O app não fará requisições para esse site.",
+        )
+    }
+
 private fun isSameSource(existingUrl: String?, candidateUrl: String): Boolean {
     if (existingUrl.isNullOrBlank()) return false
     val existingIdentity = sourceUrlIdentity(existingUrl) ?: return false
@@ -112,6 +124,7 @@ class SiteDiscoveryViewModel(
             ?.takeIf { it.normalizedHost == host }
         _uiState.value = _uiState.value.copy(
             url = url,
+            saveInPrivateArea = false,
             result = null,
             manualConfiguration = existingConfiguration,
             isManualConfigurationVisible = false,
@@ -140,6 +153,10 @@ class SiteDiscoveryViewModel(
         )
         currentDocument = null
         currentConfiguredParserId = null
+    }
+
+    fun setSaveInPrivateArea(saveInPrivateArea: Boolean) {
+        _uiState.value = _uiState.value.copy(saveInPrivateArea = saveInPrivateArea)
     }
 
     fun onManualConfigurationChanged(configuration: ManualSiteConfiguration) {
@@ -412,6 +429,17 @@ class SiteDiscoveryViewModel(
 
     fun onDynamicPageRendered(pageUrl: String, html: String) {
         val state = _uiState.value
+        val privateShortcut = privateSiteShortcutForUrl(state.url)
+        if (privateShortcut != null) {
+            _uiState.value = state.copy(
+                isLoading = false,
+                isDynamicRenderingPage = false,
+                dynamicRenderingAttempted = true,
+                result = null,
+                error = privateSiteAnalysisMessage(privateShortcut),
+            )
+            return
+        }
         val expectedHost = DomainNormalizer.normalizedHostFromUrl(state.url)
         val renderedHost = DomainNormalizer.normalizedHostFromUrl(pageUrl)
         if (expectedHost == null || renderedHost != expectedHost ||
@@ -609,13 +637,16 @@ class SiteDiscoveryViewModel(
             val now = clock()
             val configuration = state.manualConfiguration
                 ?.takeIf { state.manualTestPassed && it.normalizedHost == normalizedHost }
-            val monitoringEnabled =
+            val monitoringEnabled = !state.saveInPrivateArea &&
                 !state.dynamicContentRequiresForeground &&
                     (state.result as? SiteParseResult.RequiresConfiguration)?.issue !=
                     SiteParseIssue.UNSUPPORTED_DYNAMIC_CONTENT
             var registeredMangaId: String? = null
             try {
-                if (!skipSimilarTitleCheck && state.sourceReplacementMangaId == null) {
+                if (!skipSimilarTitleCheck &&
+                    !state.saveInPrivateArea &&
+                    state.sourceReplacementMangaId == null
+                ) {
                     val similarManga = mangaRepository.observeLibrary().first()
                         .firstOrNull { existing ->
                             !isSameSource(existing.siteConfigurationUrl, seriesUrl) &&
@@ -646,23 +677,30 @@ class SiteDiscoveryViewModel(
                         ),
                     )
                 }
-                when (
-                    val registration = mangaRepository.registerManga(
-                        manga = Manga(
-                            id = idGenerator(),
-                            title = title,
-                            originalCoverUrl = page.originalCoverUrl,
-                            seriesUrl = seriesUrl,
-                            entryChapterUrl = chapterSelection.entryChapter.url,
-                            normalizedDomain = normalizedHost,
-                            createdAtEpochMillis = now,
-                            updatedAtEpochMillis = now,
-                        ),
-                        initialChapters = chapters,
-                        detectedAtEpochMillis = now,
-                        monitoringEnabled = monitoringEnabled,
-                    )
-                ) {
+                val registration = mangaRepository.registerManga(
+                    manga = Manga(
+                        id = idGenerator(),
+                        title = title,
+                        originalCoverUrl = page.originalCoverUrl,
+                        seriesUrl = seriesUrl,
+                        entryChapterUrl = chapterSelection.entryChapter.url,
+                        normalizedDomain = normalizedHost,
+                        createdAtEpochMillis = now,
+                        updatedAtEpochMillis = now,
+                        isSecret = state.saveInPrivateArea,
+                    ),
+                    initialChapters = chapters,
+                    detectedAtEpochMillis = now,
+                    monitoringEnabled = monitoringEnabled,
+                )
+                val registeredId = when (registration) {
+                    is MangaRegistrationResult.Added -> registration.mangaId
+                    is MangaRegistrationResult.AlreadyTracked -> registration.mangaId
+                }
+                if (state.saveInPrivateArea) {
+                    monitoringScheduler.cancelAutomaticMangaCheck(registeredId)
+                }
+                when (registration) {
                     is MangaRegistrationResult.Added -> {
                         registeredMangaId = registration.mangaId
                         if (monitoringEnabled) {
@@ -751,6 +789,7 @@ class SiteDiscoveryViewModel(
 
     fun prepareSourceReplacement(mangaId: String) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(saveInPrivateArea = false)
             try {
                 val manga = mangaRepository.observeManga(mangaId).first()
                 if (manga == null) {
@@ -930,6 +969,20 @@ class SiteDiscoveryViewModel(
             )
             currentDocument = null
             currentConfiguredParserId = null
+            return
+        }
+        val privateShortcut = privateSiteShortcutForUrl(inputUrl)
+        if (privateShortcut != null) {
+            currentDocument = null
+            currentConfiguredParserId = null
+            _uiState.value = _uiState.value.copy(
+                result = null,
+                isLoading = false,
+                isDynamicRenderingPage = false,
+                dynamicRenderingAttempted = false,
+                dynamicContentRequiresForeground = false,
+                error = privateSiteAnalysisMessage(privateShortcut),
+            )
             return
         }
 

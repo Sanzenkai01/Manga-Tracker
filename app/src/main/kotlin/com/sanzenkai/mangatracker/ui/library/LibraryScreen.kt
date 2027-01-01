@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.FilterList
@@ -317,6 +318,16 @@ fun LibraryScreen(
                                     onClick = {
                                         isOverflowMenuExpanded = false
                                         onOpenSettings()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.secret_area_title)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Lock, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        isOverflowMenuExpanded = false
+                                        onOpenSecretArea()
                                     },
                                 )
                                 DropdownMenuItem(

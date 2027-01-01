@@ -6,6 +6,11 @@
     <string name="opening_downloading_update_indeterminate">Baixando atualização…</string>
     <string name="library_title">Minha biblioteca</string>
     <string name="secret_area_open_accessibility">Abrir área privada</string>
+    <string name="site_private_bakai_hint">O Bakai é acompanhado pelo feed RSS oficial na Área privada. Abra-a para definir o PIN e ver as atualizações; a página inicial não é um mangá.</string>
+    <string name="site_private_mundo_hentai_hint">O acompanhamento do Mundo Hentai está desativado porque robots.txt respondeu HTTP 403. O app não acessará nem contornará esse bloqueio.</string>
+    <string name="site_private_area_action">Abrir área privada</string>
+    <string name="site_save_in_private_area">Salvar na área privada</string>
+    <string name="site_save_in_private_area_hint">Fica oculto da biblioteca normal; buscas automáticas e notificações são desativadas.</string>
     <string name="secret_area_title">Área privada</string>
     <string name="secret_area_pin_setup_title">Defina um PIN privado</string>
     <string name="secret_area_pin_setup_message">Escolha um PIN de seis dígitos para proteger sites e mangás privados.</string>

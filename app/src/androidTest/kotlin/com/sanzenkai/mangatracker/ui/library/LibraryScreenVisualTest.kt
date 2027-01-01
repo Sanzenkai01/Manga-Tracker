@@ -411,6 +411,46 @@ class LibraryScreenVisualTest {
         ).assertIsDisplayed()
     }
 
+    @Test
+    fun privateAreaIsAvailableFromTheLibraryActions() {
+        var privateAreaOpened = false
+        composeRule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    state = LibraryUiState(isLoading = false, mangas = listOf(monitoredManga())),
+                    notificationsAvailable = true,
+                    onDiscoverSites = {},
+                    onOpenSettings = {},
+                    onOpenSiteHealth = {},
+                    onOpenNotificationSettings = {},
+                    onLayoutChanged = {},
+                    onReadFilterChanged = {},
+                    onSearchQueryChanged = {},
+                    onSortOrderChanged = {},
+                    onRefreshSummaryDismissed = {},
+                    onRefreshAll = {},
+                    onMangaClick = {},
+                    onMangaLongPress = {},
+                    onMangaSelectionToggle = {},
+                    onClearSelection = {},
+                    onMarkSelectedAsRead = {},
+                    onMarkSelectedAsUnread = {},
+                    onRemoveSelected = {},
+                    onOpenSecretArea = { privateAreaOpened = true },
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_more_actions),
+        ).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.secret_area_title))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(privateAreaOpened)
+    }
+
     private fun monitoredManga() = MangaSummary(
         id = "manga-1",
         title = "Test manga",

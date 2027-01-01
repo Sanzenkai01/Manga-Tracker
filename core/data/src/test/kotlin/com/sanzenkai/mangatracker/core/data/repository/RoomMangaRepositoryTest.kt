@@ -232,6 +232,67 @@ class RoomMangaRepositoryTest {
     }
 
     @Test
+    fun registeringAsPrivateMovesExistingMangaAndDisablesItsMonitoring() = runBlocking {
+        repository.registerManga(
+            manga = testManga,
+            initialChapters = listOf(testChapter("existing-chapter")),
+            detectedAtEpochMillis = 10L,
+            monitoringEnabled = true,
+        )
+        repository.saveMonitoringSettings(
+            MonitoringSettings(
+                mangaId = testManga.id,
+                isEnabled = true,
+                lastAttemptAtEpochMillis = 12L,
+                lastSuccessAtEpochMillis = 11L,
+                lastOutcome = "SUCCESS",
+            ),
+        )
+        val existingChapter = repository.observeChapters(testManga.id).first().single()
+        repository.setChapterReadState(
+            chapterId = existingChapter.id,
+            action = ReadingAction.READ,
+            origin = ReadingActionOrigin.DETAIL_SCREEN,
+            occurredAtEpochMillis = 13L,
+        )
+
+        val result = repository.registerManga(
+            manga = testManga.copy(isSecret = true),
+            initialChapters = listOf(testChapter("existing-chapter"), testChapter("new-chapter")),
+            detectedAtEpochMillis = 20L,
+            monitoringEnabled = true,
+        )
+
+        assertEquals(MangaRegistrationResult.AlreadyTracked(testManga.id), result)
+        assertTrue(repository.observeLibrary().first().isEmpty())
+        assertTrue(repository.observeSecretManga(testManga.id).first()?.isSecret == true)
+        val secretChapters = repository.observeSecretChapters(testManga.id).first()
+        assertEquals(2, secretChapters.size)
+        assertTrue(secretChapters.single { it.isRead }.isRead)
+        assertFalse(repository.observeSecretMonitoringSettings(testManga.id).first()?.isEnabled == true)
+    }
+
+    @Test
+    fun registeringNewPrivateMangaStoresItsChaptersOnlyInThePrivateLibrary() = runBlocking {
+        val privateManga = testManga.copy(id = "new-private-manga", isSecret = true)
+
+        val result = repository.registerManga(
+            manga = privateManga,
+            initialChapters = listOf(testChapter("private-first-chapter")),
+            detectedAtEpochMillis = 10L,
+            monitoringEnabled = true,
+        )
+
+        assertEquals(MangaRegistrationResult.Added(privateManga.id, 1), result)
+        assertTrue(repository.observeLibrary().first().isEmpty())
+        assertTrue(repository.observeManga(privateManga.id).first() == null)
+        assertEquals(1, repository.observeSecretChapters(privateManga.id).first().size)
+        assertFalse(
+            repository.observeSecretMonitoringSettings(privateManga.id).first()?.isEnabled == true,
+        )
+    }
+
+    @Test
     fun privateBackupIncludesSecretDataWhileNormalRestoreRejectsIt() = runBlocking {
         repository.registerManga(
             manga = testManga,

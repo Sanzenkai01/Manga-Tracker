@@ -359,6 +359,94 @@ class SiteDiscoveryViewModelTest {
     }
 
     @Test
+    fun mangaCanBeAddedToPrivateAreaWithoutSchedulingChecksOrNotifications() = runTest {
+        val repository = RecordingMangaRepository()
+        val scheduler = RecordingMonitoringScheduler()
+        val document = ParserDocument(
+            pageUrl = "https://example.test/manga/private/chapter-1",
+            contentType = "text/html",
+            html = "<html><body>sample</body></html>",
+        )
+        val chapter = ParsedChapter(
+            sourceKey = "private-chapter-1",
+            label = "Chapter 1",
+            url = document.pageUrl,
+            publishedAtEpochMillis = 1234L,
+        )
+        val parser = object : SiteParser {
+            override val id = "test.private"
+
+            override fun match(document: ParserDocument) = ParserMatch(100, "private test parser")
+
+            override fun parse(document: ParserDocument) = SiteParseResult.Success(
+                ParsedSitePage(
+                    title = "Private Manga",
+                    originalCoverUrl = null,
+                    seriesUrl = "https://example.test/manga/private",
+                    currentChapter = chapter,
+                    chapters = listOf(chapter),
+                    isChapterListComplete = true,
+                ),
+            )
+        }
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = repository,
+            htmlFetcher = HtmlDocumentFetcher { HtmlFetchResult.Success(document) },
+            discoveryEngine = SiteDiscoveryEngine(ParserRegistry(setOf(parser))),
+            clock = { 1234L },
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            idGenerator = { "private-manga-id" },
+            monitoringScheduler = scheduler,
+        )
+        val store = ViewModelStore().apply { put("private-discovery", viewModel) }
+        try {
+            viewModel.onUrlChanged(document.pageUrl)
+            viewModel.analyzePage()
+            advanceUntilIdle()
+            viewModel.setSaveInPrivateArea(true)
+            viewModel.registerManga()
+            advanceUntilIdle()
+
+            assertTrue(repository.registeredManga?.isSecret == true)
+            assertEquals(false, repository.registeredMonitoringEnabled)
+            assertFalse(viewModel.uiState.value.shouldPromptForNotificationPermission)
+            assertEquals(listOf("private-manga-id"), scheduler.cancelledMangaIds)
+            assertTrue(scheduler.enqueuedMangaIds.isEmpty())
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
+    fun builtInPrivateSiteDomainsAreNeverFetchedByMangaDiscovery() = runTest {
+        val viewModel = SiteDiscoveryViewModel(
+            mangaRepository = RecordingMangaRepository(),
+            htmlFetcher = HtmlDocumentFetcher {
+                error("Built-in private sources must not be fetched as manga pages.")
+            },
+            discoveryEngine = SiteDiscoveryEngine(ParserRegistry(setOf(HtmlMetadataParser()))),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val store = ViewModelStore().apply { put("private-site-block", viewModel) }
+        try {
+            listOf(
+                "https://bakai.org/",
+                "https://mundohentaioficial.com/",
+            ).forEach { url ->
+                viewModel.onUrlChanged(url)
+                viewModel.analyzePage()
+                advanceUntilIdle()
+
+                assertFalse(viewModel.uiState.value.isLoading)
+                assertFalse(viewModel.uiState.value.isDynamicRenderingPage)
+                assertNotNull(viewModel.uiState.value.error)
+            }
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
     fun sourceReplacementUsesValidatedPreviewWithoutRegisteringAnotherManga() = runTest {
         val repository = RecordingMangaRepository().apply {
             observedManga = Manga(
@@ -1077,6 +1165,7 @@ class SiteDiscoveryViewModelTest {
 
     private class RecordingMonitoringScheduler : MonitoringScheduler {
         val enqueuedMangaIds = mutableListOf<String>()
+        val cancelledMangaIds = mutableListOf<String>()
 
         override fun ensurePeriodicMonitoring() = Unit
 
@@ -1084,7 +1173,9 @@ class SiteDiscoveryViewModelTest {
             enqueuedMangaIds += mangaId
         }
 
-        override fun cancelAutomaticMangaCheck(mangaId: String) = Unit
+        override fun cancelAutomaticMangaCheck(mangaId: String) {
+            cancelledMangaIds += mangaId
+        }
     }
 
     class MainDispatcherRule : TestWatcher() {

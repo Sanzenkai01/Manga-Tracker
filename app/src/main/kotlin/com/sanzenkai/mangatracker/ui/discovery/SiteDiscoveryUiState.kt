@@ -6,9 +6,23 @@ import com.sanzenkai.mangatracker.core.parser.api.SiteParseResult
 import com.sanzenkai.mangatracker.core.parser.engine.ManualSiteConfiguration
 import com.sanzenkai.mangatracker.core.parser.engine.ManualChapterSelectorSuggestion
 import com.sanzenkai.mangatracker.core.parser.engine.SiteParserModelCandidate
+import com.sanzenkai.mangatracker.core.parser.engine.DomainNormalizer
+
+enum class PrivateSiteShortcut {
+    BAKAI,
+    MUNDO_HENTAI,
+}
+
+fun privateSiteShortcutForUrl(url: String): PrivateSiteShortcut? =
+    when (DomainNormalizer.normalizedHostFromUrl(url)?.removePrefix("www.")) {
+        "bakai.org" -> PrivateSiteShortcut.BAKAI
+        "mundohentaioficial.com" -> PrivateSiteShortcut.MUNDO_HENTAI
+        else -> null
+    }
 
 data class SiteDiscoveryUiState(
     val url: String = "",
+    val saveInPrivateArea: Boolean = false,
     val isLoading: Boolean = false,
     val isDynamicRenderingPage: Boolean = false,
     val dynamicRenderingAttempted: Boolean = false,

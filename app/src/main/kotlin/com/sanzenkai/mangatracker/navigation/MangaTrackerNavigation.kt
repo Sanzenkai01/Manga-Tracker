@@ -130,6 +130,13 @@ fun MangaTrackerNavigation(
         }
     }
 
+    fun navigateToSecretArea() {
+        navController.navigate(SECRET_AREA_ROUTE) {
+            popUpTo(LIBRARY_ROUTE) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
     LaunchedEffect(widgetMangaIdUpdates) {
         widgetMangaIdUpdates.collect { mangaId ->
             if (mangaId != null) {
@@ -207,7 +214,7 @@ fun MangaTrackerNavigation(
                 onMangaClick = { mangaId ->
                     navController.navigate("manga/${Uri.encode(mangaId)}")
                 },
-                onOpenSecretArea = { navController.navigate(SECRET_AREA_ROUTE) },
+                onOpenSecretArea = ::navigateToSecretArea,
             )
         }
         composable(SECRET_AREA_ROUTE) {
@@ -469,6 +476,8 @@ fun MangaTrackerNavigation(
             SiteDiscoveryScreen(
                 state = state.value,
                 onUrlChanged = viewModel::onUrlChanged,
+                onSaveInPrivateAreaChanged = viewModel::setSaveInPrivateArea,
+                onOpenSecretArea = ::navigateToSecretArea,
                 onAnalyze = viewModel::analyzePage,
                 onDynamicPageRendered = viewModel::onDynamicPageRendered,
                 onDynamicPageRenderFailed = viewModel::onDynamicPageRenderFailed,
@@ -505,18 +514,24 @@ fun MangaTrackerNavigation(
                 },
                 onDismissNotificationPermissionRationale = ::finishPendingRegistration,
                 onMangaRegistered = { mangaId ->
-                    val shouldExplainPermission =
-                        state.value.shouldPromptForNotificationPermission &&
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-                            PackageManager.PERMISSION_GRANTED &&
-                            !notificationPromptStore.hasPrompted()
-                    if (shouldExplainPermission) {
-                        notificationPromptStore.markPrompted()
-                        pendingRegistrationMangaId = mangaId
-                        showNotificationPermissionRationale = true
+                    if (state.value.saveInPrivateArea) {
+                        container.chapterNotificationPublisher
+                            .cancelMangaNotifications(setOf(mangaId))
+                        navigateToSecretArea()
                     } else {
-                        navigateToManga(mangaId)
+                        val shouldExplainPermission =
+                            state.value.shouldPromptForNotificationPermission &&
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                                PackageManager.PERMISSION_GRANTED &&
+                                !notificationPromptStore.hasPrompted()
+                        if (shouldExplainPermission) {
+                            notificationPromptStore.markPrompted()
+                            pendingRegistrationMangaId = mangaId
+                            showNotificationPermissionRationale = true
+                        } else {
+                            navigateToManga(mangaId)
+                        }
                     }
                 },
                 onSourceReplaced = { navController.popBackStack() },

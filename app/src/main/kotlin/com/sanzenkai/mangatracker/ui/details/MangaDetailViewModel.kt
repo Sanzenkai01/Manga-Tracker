@@ -286,6 +286,7 @@ class MangaDetailViewModel(
         viewModelScope.launch {
             try {
                 if (secretMangaRepository.setMangaSecret(mangaId, true)) {
+                    monitoringScheduler.cancelAutomaticMangaCheck(mangaId)
                     onMoved()
                 } else {
                     operations.value = DetailOperationState(error = privateMoveError())
