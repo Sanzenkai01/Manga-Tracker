@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.13.0 — validada localmente — release pendente
+## 0.13.0 — publicada — 2027-01-02
 
 ### Capas e grade na área privada
 
@@ -10,6 +10,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Capítulos usam a capa já salva da fonte ou, se ausente, de um mangá privado associado ao domínio; nenhuma requisição ou persistência de imagem foi adicionada.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose foram compilados, mas não executados: `adb devices -l` não listou dispositivo e o executável do emulador Android não está instalado neste ambiente.
+- O workflow `Android Release` passou testes, lint, build release assinado e validações de versão/assinatura. A release completa `v0.13.0` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o SHA-256 do APK baixado corresponde: `b565f454ea5fe02feb18de50f2bc55fcab9afa5fab759aa8daa933462e5d47ff`.
 
 ## 0.12.1 — publicada — 2027-01-02
 

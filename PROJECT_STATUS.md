@@ -2,9 +2,10 @@
 
 ## Estado atual
 
-- Versão no código: `0.13.0` (`versionCode` 30); última release publicada: `v0.12.1`; a release `v0.13.0` ainda depende da validação do workflow.
+- Versão no código: `0.13.0` (`versionCode` 30); última release publicada: `v0.13.0`.
 - A área privada permite alternar localmente entre lista e grade para sites, mangás e capítulos. Os cartões de capítulo reutilizam a capa existente da fonte ou de um mangá privado do domínio, sem novas requisições ou cache persistente.
 - Passou para `0.13.0`: suíte unitária de todos os módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. Os testes Compose não foram executados porque `adb devices -l` não listou dispositivo conectado e o executável do emulador não está instalado.
+- O workflow `Android Release` passou testes, lint, `:app:assembleRelease` assinado e verificações de tag/versão/assinatura. A release completa `v0.13.0` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o APK baixado teve assinatura verificada e SHA-256 correspondente: `b565f454ea5fe02feb18de50f2bc55fcab9afa5fab759aa8daa933462e5d47ff`.
 - A versão `0.12.1` reconhece o redirecionamento HTTP 307 para a mesma URL acompanhado do cookie vShield como bloqueio à verificação automática, sem reenviar ou persistir o cookie. As buscas automáticas do mangá aguardam 24 horas; a tentativa manual continua disponível. Detalhes e Saúde dos sites oferecem abertura no navegador sem sugerir configuração manual. A falha mantém capítulos, status, nota e histórico.
 - Passaram para `0.12.1`: suíte unitária de todos os módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. `adb devices -l` não listou dispositivo conectado; portanto, os testes instrumentados não foram executados nem houve confirmação visual em aparelho.
 - O workflow `Android Release` passou testes, lint, `:app:assembleRelease` assinado e verificações de tag/versão/assinatura. A release completa `v0.12.1` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o SHA-256 do APK baixado corresponde: `64a87e043c975e502cf46d15125736b9286c6fce4ba028ae2dda85747f8b3dc1`.
