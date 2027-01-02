@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.14.1 — validação local concluída
+## 0.14.1 — publicada — 2027-01-02
 
 ### Ícones e destaque nas ações
 
@@ -10,7 +10,9 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - O menu da biblioteca agora mostra ícones em “Novidades” e “Abrir configurações de notificações”.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível neste ambiente.
-- `:app:assembleRelease` local chegou ao empacotamento, mas requer credenciais locais de assinatura; o workflow `Android Release` fará o build assinado após a tag.
+- O workflow `Android Release` passou testes, lint, build release assinado e verificações de tag, versão e assinatura; publicou a release completa `v0.14.1` com `manga-tracker.apk` e `manga-tracker.apk.sha256`.
+- A assinatura do APK baixado e o SHA-256 do asset foram verificados; hash: `0a62fbd9debd9da1fc55016d9c55a1907ca751ad77556ebc1ac72449c03d899d`.
+- `:app:assembleRelease` local não empacotou por falta das credenciais locais de assinatura; a release assinada foi gerada e verificada pelo workflow.
 
 ## 0.14.0 — publicada — 2027-01-02
 
