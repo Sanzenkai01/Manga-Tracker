@@ -2,13 +2,15 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.14.4 - não publicada - 2027-01-02
+## 0.14.4 — publicada — 2027-01-02
 
 ### Fotos dos mangás privados do Mundo Hentai
 
 - Corrigido o parser da página inicial para escolher o link do lançamento em vez do primeiro link de categoria/paródia.
 - Capas lazy-loaded são reconhecidas por `src`, `data-src`, `data-lazy-src` e `data-original`.
 - Mangás privados associados ao domínio usam a prévia do lançamento correspondente como fallback visual.
+- Passou: testes, lint e `:app:assembleRelease` assinado no workflow `Android Release`; a release completa `v0.14.4` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`.
+- A assinatura v2 do APK baixado foi verificada e o SHA-256 corresponde ao asset: `2b36576d13ffc00f4830ffcd4a096765ac4b4257b41b621d80c292f1c4637a88`.
 
 ## 0.14.3 - não publicada - 2027-01-02
 
