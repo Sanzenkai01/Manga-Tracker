@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.14.0 — validação local concluída
+## 0.14.0 — publicada — 2027-01-02
 
 ### Previews individuais para lançamentos de sites privados
 
@@ -11,7 +11,8 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Os controles de busca, pausa, silenciamento e remoção usam linhas com largura distribuída para evitar sobreposição.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível neste ambiente.
-- A publicação assinada aguarda a validação do workflow `Android Release` após a criação da tag.
+- `:app:assembleRelease` local não pôde empacotar sem as credenciais locais de assinatura. O workflow `Android Release` passou testes, lint, build assinado e verificações; publicou `Manga Tracker v0.14.0` com `manga-tracker.apk` e `manga-tracker.apk.sha256`.
+- A assinatura do APK publicado e o SHA-256 do asset baixado foram verificados; hash: `1613a7173078aecdf1e80025530f18580bddcac9a6ccf66874dc02fc570cc12a`.
 
 ## 0.13.0 — publicada — 2027-01-02
 
