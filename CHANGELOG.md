@@ -2,7 +2,7 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
-## 0.12.1 — em preparação
+## 0.12.1 — publicada — 2027-01-02
 
 ### Tratamento de bloqueio à verificação automática
 
@@ -11,6 +11,7 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - Detalhes e Saúde dos sites informam “Este site bloqueou a verificação automática” e oferecem “Abrir no navegador”; esse motivo não oferece configuração manual.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
 - Os testes Compose instrumentados foram compilados, mas não executados: `adb devices -l` não listou dispositivo conectado.
+- O workflow `Android Release` passou testes, lint, build release assinado e validações de versão/assinatura. A release completa `v0.12.1` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o SHA-256 do APK baixado corresponde: `64a87e043c975e502cf46d15125736b9286c6fce4ba028ae2dda85747f8b3dc1`.
 
 ## 0.12.0 — publicada — 2027-01-01
 
