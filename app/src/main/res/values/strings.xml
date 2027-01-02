@@ -45,6 +45,7 @@
     <string name="secret_area_check_complete">Private site check complete.</string>
     <string name="secret_area_operation_failed">The private data could not be updated.</string>
     <string name="secret_area_content_error">Private content could not be loaded.</string>
+    <string name="secret_area_layout_save_failed">The private area layout could not be saved.</string>
     <string name="secret_area_backup_title">Encrypted private backup</string>
     <string name="secret_area_backup_message">Private content is excluded from normal backups. Use a password of at least 8 characters to export or restore it.</string>
     <string name="secret_area_backup_password">Backup password</string>

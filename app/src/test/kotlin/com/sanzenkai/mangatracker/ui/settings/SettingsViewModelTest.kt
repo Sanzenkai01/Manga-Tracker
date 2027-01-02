@@ -408,6 +408,7 @@ class SettingsViewModelTest {
 
     private class FakeLibraryPreferencesRepository : LibraryPreferencesRepository {
         val layout = MutableStateFlow(LibraryLayout.LIST)
+        val secretAreaLayout = MutableStateFlow(LibraryLayout.LIST)
         val themeMode = MutableStateFlow(AppThemeMode.SYSTEM)
         val monitoringInterval = MutableStateFlow(MonitoringInterval.DEFAULT)
         val unmeteredOnly = MutableStateFlow(false)
@@ -417,6 +418,12 @@ class SettingsViewModelTest {
 
         override suspend fun setLayout(layout: LibraryLayout) {
             this.layout.value = layout
+        }
+
+        override fun observeSecretAreaLayout(): Flow<LibraryLayout> = secretAreaLayout
+
+        override suspend fun setSecretAreaLayout(layout: LibraryLayout) {
+            secretAreaLayout.value = layout
         }
 
         override fun observeSortOrder(): Flow<LibrarySortOrder> =

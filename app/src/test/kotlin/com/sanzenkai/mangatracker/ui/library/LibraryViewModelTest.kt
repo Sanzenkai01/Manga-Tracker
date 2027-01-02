@@ -519,6 +519,10 @@ class LibraryViewModelTest {
 
         override suspend fun setLayout(layout: LibraryLayout) = Unit
 
+        override fun observeSecretAreaLayout(): Flow<LibraryLayout> = flowOf(LibraryLayout.LIST)
+
+        override suspend fun setSecretAreaLayout(layout: LibraryLayout) = Unit
+
         override fun observeSortOrder(): Flow<LibrarySortOrder> =
             flowOf(LibrarySortOrder.TITLE)
 

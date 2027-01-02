@@ -45,6 +45,7 @@
     <string name="secret_area_check_complete">Verificação do site privado concluída.</string>
     <string name="secret_area_operation_failed">Não foi possível atualizar os dados privados.</string>
     <string name="secret_area_content_error">Não foi possível carregar o conteúdo privado.</string>
+    <string name="secret_area_layout_save_failed">Não foi possível salvar a visualização da área privada.</string>
     <string name="secret_area_backup_title">Backup privado criptografado</string>
     <string name="secret_area_backup_message">O conteúdo privado fica fora dos backups comuns. Use uma senha de pelo menos 8 caracteres para exportar ou restaurar.</string>
     <string name="secret_area_backup_password">Senha do backup</string>

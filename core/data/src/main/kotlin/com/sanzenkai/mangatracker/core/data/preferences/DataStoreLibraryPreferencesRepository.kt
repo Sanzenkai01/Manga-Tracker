@@ -41,6 +41,21 @@ class DataStoreLibraryPreferencesRepository(
         }
     }
 
+    override fun observeSecretAreaLayout(): Flow<LibraryLayout> =
+        dataStore.data.map { preferences ->
+            if (preferences[SECRET_AREA_GRID_LAYOUT_KEY] == true) {
+                LibraryLayout.GRID
+            } else {
+                LibraryLayout.LIST
+            }
+        }
+
+    override suspend fun setSecretAreaLayout(layout: LibraryLayout) {
+        dataStore.edit { preferences ->
+            preferences[SECRET_AREA_GRID_LAYOUT_KEY] = layout == LibraryLayout.GRID
+        }
+    }
+
     override fun observeSortOrder(): Flow<LibrarySortOrder> =
         dataStore.data.map { preferences ->
             preferences[LIBRARY_SORT_ORDER_KEY]
@@ -159,6 +174,7 @@ class DataStoreLibraryPreferencesRepository(
 
     private companion object {
         val GRID_LAYOUT_KEY = booleanPreferencesKey("library_grid_layout")
+        val SECRET_AREA_GRID_LAYOUT_KEY = booleanPreferencesKey("secret_area_grid_layout")
         val LIBRARY_SORT_ORDER_KEY = stringPreferencesKey("library_sort_order")
         val THEME_MODE_KEY = stringPreferencesKey("app_theme_mode")
         val MONITORING_INTERVAL_HOURS_KEY = intPreferencesKey("monitoring_interval_hours")

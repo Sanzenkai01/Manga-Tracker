@@ -189,6 +189,7 @@ class AppContainer(context: Context) {
     val secretAreaViewModelFactory: ViewModelProvider.Factory =
         SecretAreaViewModelFactory(
             repository = secretMangaRepository,
+            preferencesRepository = libraryPreferencesRepository,
             security = secretAreaSecurity,
             updateCoordinator = secretSiteUpdateCoordinator,
             backupExporter = secretMangaBackupExporter,

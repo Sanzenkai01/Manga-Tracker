@@ -12,6 +12,10 @@ interface LibraryPreferencesRepository {
 
     suspend fun setLayout(layout: LibraryLayout)
 
+    fun observeSecretAreaLayout(): Flow<LibraryLayout>
+
+    suspend fun setSecretAreaLayout(layout: LibraryLayout)
+
     fun observeSortOrder(): Flow<LibrarySortOrder>
 
     suspend fun setSortOrder(sortOrder: LibrarySortOrder)

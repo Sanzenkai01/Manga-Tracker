@@ -6,10 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
+import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
+import com.sanzenkai.mangatracker.core.domain.repository.LibraryPreferencesRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaRepository
 import com.sanzenkai.mangatracker.data.backup.SecretMangaBackupExporter
 import com.sanzenkai.mangatracker.data.backup.SecretMangaBackupImporter
@@ -46,6 +48,8 @@ data class SecretAreaUiState(
     val isPinBusy: Boolean = false,
     val pinError: Boolean = false,
     val contentError: Boolean = false,
+    val privateAreaLayout: LibraryLayout = LibraryLayout.LIST,
+    val layoutPreferenceError: Boolean = false,
     val operationBusy: Boolean = false,
     val operationError: Boolean = false,
     val secretManga: List<MangaSummary> = emptyList(),
@@ -60,6 +64,7 @@ data class SecretAreaUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class SecretAreaViewModel(
     private val secretMangaRepository: SecretMangaRepository,
+    private val preferencesRepository: LibraryPreferencesRepository,
     private val security: SecretAreaSecurity,
     private val updateCoordinator: SecretSiteUpdateCoordinator,
     private val backupExporter: SecretMangaBackupExporter,
@@ -116,6 +121,24 @@ class SecretAreaViewModel(
 
     init {
         viewModelScope.launch {
+            preferencesRepository.observeSecretAreaLayout()
+                .catch { error ->
+                    if (error is IOException) {
+                        mutableUiState.update { it.copy(layoutPreferenceError = true) }
+                    } else {
+                        throw error
+                    }
+                }
+                .collect { layout ->
+                    mutableUiState.update {
+                        it.copy(
+                            privateAreaLayout = layout,
+                            layoutPreferenceError = false,
+                        )
+                    }
+                }
+        }
+        viewModelScope.launch {
             security.isUnlocked.collect { unlocked ->
                 mutableUiState.update {
                     it.copy(
@@ -168,6 +191,22 @@ class SecretAreaViewModel(
     }
 
     fun lock() = security.lock()
+
+    fun setPrivateAreaLayout(layout: LibraryLayout) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setSecretAreaLayout(layout)
+                mutableUiState.update {
+                    it.copy(
+                        privateAreaLayout = layout,
+                        layoutPreferenceError = false,
+                    )
+                }
+            } catch (_: IOException) {
+                mutableUiState.update { it.copy(layoutPreferenceError = true) }
+            }
+        }
+    }
 
     fun unlockWithBiometric() {
         if (security.unlockWithBiometric()) {
@@ -319,6 +358,7 @@ class SecretAreaViewModel(
 
 class SecretAreaViewModelFactory(
     private val repository: SecretMangaRepository,
+    private val preferencesRepository: LibraryPreferencesRepository,
     private val security: SecretAreaSecurity,
     private val updateCoordinator: SecretSiteUpdateCoordinator,
     private val backupExporter: SecretMangaBackupExporter,
@@ -328,11 +368,12 @@ class SecretAreaViewModelFactory(
         if (modelClass.isAssignableFrom(SecretAreaViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return SecretAreaViewModel(
-                repository,
-                security,
-                updateCoordinator,
-                backupExporter,
-                backupImporter,
+                secretMangaRepository = repository,
+                preferencesRepository = preferencesRepository,
+                security = security,
+                updateCoordinator = updateCoordinator,
+                backupExporter = backupExporter,
+                backupImporter = backupImporter,
             ) as T
         }
         throw IllegalArgumentException("Unsupported ViewModel: ${modelClass.name}")

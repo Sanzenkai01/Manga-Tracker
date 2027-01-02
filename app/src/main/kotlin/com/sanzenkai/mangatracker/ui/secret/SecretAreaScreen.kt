@@ -59,7 +59,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
@@ -78,6 +77,7 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.sanzenkai.mangatracker.R
+import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 
@@ -105,7 +105,7 @@ fun SecretAreaScreen(
     var pinConfirmation by remember { mutableStateOf("") }
     var backupPassword by remember { mutableStateOf("") }
     var selectedSiteKey by remember { mutableStateOf<String?>(null) }
-    var isGridLayout by rememberSaveable { mutableStateOf(false) }
+    val isGridLayout = state.privateAreaLayout == LibraryLayout.GRID
     var sitePendingRemoval by remember { mutableStateOf<SecretSiteUiState?>(null) }
     var showDeleteAllConfirmation by remember { mutableStateOf(false) }
     var showMutedReleases by remember { mutableStateOf(false) }
@@ -229,7 +229,11 @@ fun SecretAreaScreen(
                     if (state.isUnlocked && !state.isLoading && !state.contentError) {
                         SecretAreaLayoutAction(
                             isGridLayout = isGridLayout,
-                            onLayoutChanged = { isGridLayout = it },
+                            onLayoutChanged = { isGrid ->
+                                viewModel.setPrivateAreaLayout(
+                                    if (isGrid) LibraryLayout.GRID else LibraryLayout.LIST,
+                                )
+                            },
                         )
                     }
                 },
@@ -292,7 +296,6 @@ fun SecretAreaScreen(
         } else {
             SecretContent(
                 state = state,
-                isGridLayout = isGridLayout,
                 selectedSiteKey = selectedSiteKey,
                 onOpenSite = { selectedSiteKey = it },
                 onCloseSite = { selectedSiteKey = null },
@@ -406,7 +409,6 @@ private fun PinGate(
 @Composable
 internal fun SecretContent(
     state: SecretAreaUiState,
-    isGridLayout: Boolean,
     selectedSiteKey: String?,
     onOpenSite: (String) -> Unit,
     onCloseSite: () -> Unit,
@@ -426,11 +428,13 @@ internal fun SecretContent(
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
 ) {
+    val isGridLayout = state.privateAreaLayout == LibraryLayout.GRID
     val selectedSite = state.sites.firstOrNull { it.manga.secretSiteKey == selectedSiteKey }
     if (selectedSite != null) {
         SecretSiteDetails(
             site = selectedSite,
             isGridLayout = isGridLayout,
+            layoutPreferenceError = state.layoutPreferenceError,
             contentPadding = contentPadding,
             privateManga = state.secretManga.filter {
                 it.normalizedDomain == selectedSite.manga.normalizedDomain
@@ -469,6 +473,14 @@ internal fun SecretContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (state.layoutPreferenceError) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.secret_area_layout_save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
         if (!visibleContent) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(stringResource(R.string.secret_area_empty))
@@ -651,6 +663,7 @@ private fun SecretSiteCardText(site: SecretSiteUiState) {
 private fun SecretSiteDetails(
     site: SecretSiteUiState,
     isGridLayout: Boolean,
+    layoutPreferenceError: Boolean,
     contentPadding: PaddingValues,
     privateManga: List<MangaSummary>,
     isChecking: Boolean,
@@ -677,6 +690,14 @@ private fun SecretSiteDetails(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (layoutPreferenceError) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.secret_area_layout_save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -2,6 +2,15 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.14.2 - publicada - 2027-01-02
+
+### Persistência da grade na área privada
+
+- A preferência de lista ou grade da área privada agora usa uma chave separada no DataStore e permanece após fechar e reabrir o aplicativo.
+- A biblioteca normal continua mantendo sua própria preferência de apresentação.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas nao executados: `adb` nao esta disponivel neste ambiente.
+
 ## 0.14.1 — publicada — 2027-01-02
 
 ### Ícones e destaque nas ações

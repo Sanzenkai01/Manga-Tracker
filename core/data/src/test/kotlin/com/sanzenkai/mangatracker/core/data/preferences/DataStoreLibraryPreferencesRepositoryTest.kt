@@ -2,6 +2,7 @@ package com.sanzenkai.mangatracker.core.data.preferences
 
 import com.sanzenkai.mangatracker.core.domain.model.AppThemeMode
 import com.sanzenkai.mangatracker.core.domain.model.AutomaticBackupStatus
+import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.LibrarySortOrder
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringInterval
 import com.sanzenkai.mangatracker.core.domain.model.QuietHours
@@ -15,6 +16,21 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class DataStoreLibraryPreferencesRepositoryTest {
+    @Test
+    fun secretAreaLayoutDefaultsToListAndPersistsSeparatelyFromLibraryLayout() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val repository = DataStoreLibraryPreferencesRepository(context)
+
+        assertEquals(LibraryLayout.LIST, repository.observeSecretAreaLayout().first())
+
+        repository.setLayout(LibraryLayout.LIST)
+        repository.setSecretAreaLayout(LibraryLayout.GRID)
+
+        val reopenedRepository = DataStoreLibraryPreferencesRepository(context)
+        assertEquals(LibraryLayout.GRID, reopenedRepository.observeSecretAreaLayout().first())
+        assertEquals(LibraryLayout.LIST, reopenedRepository.observeLayout().first())
+    }
+
     @Test
     fun themeModeDefaultsToSystemAndPersistsAcrossRepositoryInstances() = runBlocking {
         val context = RuntimeEnvironment.getApplication()

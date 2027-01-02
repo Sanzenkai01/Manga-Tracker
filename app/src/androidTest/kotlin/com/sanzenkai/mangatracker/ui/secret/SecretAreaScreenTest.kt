@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
+import com.sanzenkai.mangatracker.core.domain.model.LibraryLayout
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
@@ -43,17 +44,26 @@ class SecretAreaScreenTest {
             privateManga("private-2", "Secret two", coverUrl(context.packageName)),
         )
         composeRule.setContent {
-            var isGridLayout by remember { mutableStateOf(false) }
+            var state by remember {
+                mutableStateOf(SecretAreaUiState(secretManga = manga))
+            }
             MaterialTheme {
                 Column(Modifier.fillMaxSize()) {
                     SecretAreaLayoutAction(
-                        isGridLayout = isGridLayout,
-                        onLayoutChanged = { isGridLayout = it },
+                        isGridLayout = state.privateAreaLayout == LibraryLayout.GRID,
+                        onLayoutChanged = { isGrid ->
+                            state = state.copy(
+                                privateAreaLayout = if (isGrid) {
+                                    LibraryLayout.GRID
+                                } else {
+                                    LibraryLayout.LIST
+                                },
+                            )
+                        },
                     )
                     Box(Modifier.weight(1f)) {
                         SecretContent(
-                            state = SecretAreaUiState(secretManga = manga),
-                            isGridLayout = isGridLayout,
+                            state = state,
                             selectedSiteKey = null,
                             onOpenSite = {},
                             onCloseSite = {},
@@ -134,6 +144,7 @@ class SecretAreaScreenTest {
             MaterialTheme {
                 SecretContent(
                     state = SecretAreaUiState(
+                        privateAreaLayout = LibraryLayout.GRID,
                         sites = listOf(
                             SecretSiteUiState(
                                 manga = source,
@@ -144,7 +155,6 @@ class SecretAreaScreenTest {
                             ),
                         ),
                     ),
-                    isGridLayout = true,
                     selectedSiteKey = source.secretSiteKey,
                     onOpenSite = {},
                     onCloseSite = {},
@@ -201,7 +211,6 @@ class SecretAreaScreenTest {
             MaterialTheme {
                 SecretContent(
                     state = SecretAreaUiState(sites = listOf(site)),
-                    isGridLayout = false,
                     selectedSiteKey = site.manga.secretSiteKey,
                     onOpenSite = {},
                     onCloseSite = {},
@@ -265,8 +274,10 @@ class SecretAreaScreenTest {
         composeRule.setContent {
             MaterialTheme {
                 SecretContent(
-                    state = SecretAreaUiState(sites = sites),
-                    isGridLayout = true,
+                    state = SecretAreaUiState(
+                        sites = sites,
+                        privateAreaLayout = LibraryLayout.GRID,
+                    ),
                     selectedSiteKey = null,
                     onOpenSite = {},
                     onCloseSite = {},
