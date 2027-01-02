@@ -52,10 +52,18 @@ class SecretSiteUpdateCoordinatorTest {
         assertEquals(1, firstCheck.newChapterCount)
         assertEquals(0, secondCheck.newChapterCount)
         assertEquals(2, repository.snapshots.size)
-        assertEquals(1, repository.snapshots.first().chapters.size)
+        assertEquals(2, repository.snapshots.first().chapters.size)
         assertEquals(
             "https://bakai.org/hentai/new-release/",
-            repository.snapshots.first().chapters.single().url,
+            repository.snapshots.first().chapters.last().url,
+        )
+        assertEquals(
+            "https://bakai.org/covers/new-release.jpg",
+            repository.snapshots.first().chapters.last().previewImageUrl,
+        )
+        assertEquals(
+            "https://bakai.org/covers/site-cover.jpg",
+            repository.latestCoverUrls.first(),
         )
         assertEquals(2, repository.attempts.size)
         assertTrue(repository.failures.isEmpty())
@@ -89,7 +97,7 @@ class SecretSiteUpdateCoordinatorTest {
     }
 
     @Test
-    fun mundoHentaiUsesOnlyItsPublicFeedAndHomePageForTheLatestCover() = runTest {
+    fun mundoHentaiKeepsSiteCoverSeparateAndMatchesPreviewsToEachRelease() = runTest {
         val source = Manga(
             id = "secret-site-mundo",
             title = "Mundo Hentai",
@@ -126,12 +134,16 @@ class SecretSiteUpdateCoordinatorTest {
                             pageUrl = url,
                             contentType = "text/html",
                             html = """
-                                <div class="lista"><ul><li>
-                                  <a href="https://mundohentaioficial.com/hentai/already-in-library/">
-                                    <span class="thumb-imagem"><img src="/covers/latest.jpg"></span>
+                                <div class="lista"><ul>
+                                  <li><a href="https://mundohentaioficial.com/hentai/already-in-library/">
+                                    <span class="thumb-imagem"><img src="/covers/existing.jpg"></span>
+                                    <span class="thumb-titulo">Existing release</span>
+                                  </a></li>
+                                  <li><a href="https://mundohentaioficial.com/hentai/new-release/">
+                                    <span class="thumb-imagem"><img src="/covers/new.jpg"></span>
                                     <span class="thumb-titulo">New release</span>
-                                  </a>
-                                </li></ul></div>
+                                  </a></li>
+                                </ul></div>
                             """.trimIndent(),
                         ),
                     )
@@ -147,8 +159,20 @@ class SecretSiteUpdateCoordinatorTest {
         assertEquals(1, result.newChapterCount)
         assertEquals(listOf("https://mundohentaioficial.com/feed/", "https://mundohentaioficial.com/"), requests)
         assertEquals(
-            "https://mundohentaioficial.com/covers/latest.jpg",
+            "https://mundohentaioficial.com/covers/site-cover.jpg",
             repository.latestCoverUrls.single(),
+        )
+        val previews = repository.snapshots.single().chapters.associate {
+            it.url to it.previewImageUrl
+        }
+        assertEquals(
+            mapOf(
+                "https://mundohentaioficial.com/hentai/already-in-library/" to
+                    "https://mundohentaioficial.com/covers/existing.jpg",
+                "https://mundohentaioficial.com/hentai/new-release/" to
+                    "https://mundohentaioficial.com/covers/new.jpg",
+            ),
+            previews,
         )
         assertTrue(repository.failures.isEmpty())
     }
@@ -214,9 +238,8 @@ class SecretSiteUpdateCoordinatorTest {
             snapshots += snapshot
             attempts += attempt
             latestCoverUrls += latestCoverUrl
-            val newIds = snapshot.chapters.mapIndexed { index, chapter ->
-                trackedUrls += chapter.url
-                "chapter-$index"
+            val newIds = snapshot.chapters.mapNotNull { chapter ->
+                if (trackedUrls.add(chapter.url)) "chapter-${trackedUrls.size}" else null
             }
             return ChapterSyncResult(newIds)
         }
@@ -243,10 +266,13 @@ class SecretSiteUpdateCoordinatorTest {
         <?xml version="1.0" encoding="UTF-8"?>
         <rss version="2.0"><channel>
           <title>Public releases</title>
+          <image><url>https://$host/covers/site-cover.jpg</url></image>
           <item><title>Existing library item</title>
-            <link>https://$host/hentai/already-in-library/</link></item>
+            <link>https://$host/hentai/already-in-library/</link>
+            <enclosure url="https://$host/covers/existing.jpg" type="image/jpeg"/></item>
           <item><title>New release</title>
-            <link>https://$host/hentai/new-release/</link></item>
+            <link>https://$host/hentai/new-release/</link>
+            <enclosure url="https://$host/covers/new-release.jpg" type="image/jpeg"/></item>
         </channel></rss>
     """.trimIndent()
 }

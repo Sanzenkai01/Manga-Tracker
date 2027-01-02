@@ -70,6 +70,7 @@ internal fun DiscoveredChapter.toEntity(
     notificationPostedAtEpochMillis = null,
     isForecastEligible = isForecastEligible,
     isMuted = false,
+    previewImageUrl = previewImageUrl,
 )
 
 internal fun ChapterEntity.toDomain(isRead: Boolean) =
@@ -87,6 +88,7 @@ internal fun ChapterEntity.toDomain(isRead: Boolean) =
         isRead = isRead,
         isForecastEligible = isForecastEligible,
         isMuted = isMuted,
+        previewImageUrl = previewImageUrl,
     )
 
 internal fun TrackedChapter.toEntity() =
@@ -103,6 +105,7 @@ internal fun TrackedChapter.toEntity() =
         notificationPostedAtEpochMillis = notificationPostedAtEpochMillis,
         isForecastEligible = isForecastEligible,
         isMuted = isMuted,
+        previewImageUrl = previewImageUrl,
     )
 
 internal fun SiteConfiguration.toEntity() =

@@ -157,6 +157,11 @@ object MangaBackupJsonCodec {
                 !isNull("isForecastEligible") &&
                 requiredBoolean("isForecastEligible"),
             isMuted = has("isMuted") && !isNull("isMuted") && requiredBoolean("isMuted"),
+            previewImageUrl = if (has("previewImageUrl")) {
+                nullableString("previewImageUrl").also { it?.requireWebUrl() }
+            } else {
+                null
+            },
         )
 
     private fun JSONObject.toReadingHistoryEntry() =
@@ -330,7 +335,8 @@ object MangaBackupJsonCodec {
                                 )
                                 .put("isRead", chapter.isRead)
                                 .put("isForecastEligible", chapter.isForecastEligible)
-                                .put("isMuted", chapter.isMuted),
+                                .put("isMuted", chapter.isMuted)
+                                .putNullable("previewImageUrl", chapter.previewImageUrl),
                         )
                     }
                 },

@@ -211,6 +211,13 @@ val MIGRATION_10_11 =
         }
     }
 
+val MIGRATION_11_12 =
+    object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `chapter` ADD COLUMN `previewImageUrl` TEXT")
+        }
+    }
+
 internal fun seedSecretSources(
     db: SupportSQLiteDatabase,
     mundoHentaiMonitoringEnabled: Boolean = true,

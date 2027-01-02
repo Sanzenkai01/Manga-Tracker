@@ -660,8 +660,6 @@ private fun SecretSiteDetails(
     onToggleMutedReleases: () -> Unit,
 ) {
     val enabled = site.settings?.isEnabled == true
-    val chapterCoverImageUrl = site.manga.coverImageUri
-        ?: privateManga.firstNotNullOfOrNull { it.coverImageUri }
     LazyVerticalGrid(
         columns = if (isGridLayout) {
             GridCells.Adaptive(minSize = PRIVATE_GRID_MIN_SIZE)
@@ -694,60 +692,82 @@ private fun SecretSiteDetails(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (site.isSupported) {
-                    OutlinedButton(onClick = onCheck, enabled = !isChecking) {
-                        if (isChecking) {
-                            CircularProgressIndicator()
-                        } else {
-                            Icon(Icons.Filled.Refresh, contentDescription = null)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = onCheck,
+                            enabled = !isChecking,
+                        ) {
+                            if (isChecking) {
+                                CircularProgressIndicator()
+                            } else {
+                                Icon(Icons.Filled.Refresh, contentDescription = null)
+                                Text(
+                                    stringResource(R.string.secret_area_refresh),
+                                    modifier = Modifier.padding(start = 6.dp),
+                                )
+                            }
+                        }
+                        TextButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSetMonitoringEnabled(!enabled) },
+                        ) {
                             Text(
-                                stringResource(R.string.secret_area_refresh),
-                                modifier = Modifier.padding(start = 6.dp),
+                                stringResource(
+                                    if (enabled) R.string.secret_area_pause
+                                    else R.string.secret_area_resume,
+                                ),
                             )
                         }
                     }
-                    TextButton(onClick = { onSetMonitoringEnabled(!enabled) }) {
+                }
+                if (!enabled) Text(stringResource(R.string.secret_area_site_paused))
+                if (!site.isSupported) {
+                    Text(
+                        stringResource(R.string.secret_area_site_unsupported),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                site.latestAttempt?.takeIf { it.outcome == "FAILURE" }?.let { attempt ->
+                    Text(
+                        stringResource(
+                            R.string.secret_area_error_code,
+                            attempt.errorCode ?: "UNKNOWN",
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            onMuteManga(site.manga.id, !site.manga.isMuted)
+                        },
+                    ) {
                         Text(
                             stringResource(
-                                if (enabled) R.string.secret_area_pause
-                                else R.string.secret_area_resume,
+                                if (site.manga.isMuted) R.string.secret_area_unmute_work
+                                else R.string.secret_area_mute_work,
                             ),
                         )
                     }
-                }
-            }
-            if (!enabled) Text(stringResource(R.string.secret_area_site_paused))
-            if (!site.isSupported) {
-                Text(
-                    stringResource(R.string.secret_area_site_unsupported),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            site.latestAttempt?.takeIf { it.outcome == "FAILURE" }?.let { attempt ->
-                Text(
-                    stringResource(
-                        R.string.secret_area_error_code,
-                        attempt.errorCode ?: "UNKNOWN",
-                    ),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = {
-                        onMuteManga(site.manga.id, !site.manga.isMuted)
-                    },
-                ) {
-                    Text(
-                        stringResource(
-                            if (site.manga.isMuted) R.string.secret_area_unmute_work
-                            else R.string.secret_area_mute_work,
-                        ),
-                    )
-                }
-                TextButton(onClick = onRemoveSite) {
-                    Text(stringResource(R.string.secret_area_remove_site))
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = onRemoveSite,
+                    ) {
+                        Text(stringResource(R.string.secret_area_remove_site))
+                    }
                 }
             }
         }
@@ -771,7 +791,6 @@ private fun SecretSiteDetails(
             ) { chapter ->
                 SecretReleaseCard(
                     chapter = chapter,
-                    coverImageUrl = chapterCoverImageUrl,
                     isGridLayout = isGridLayout,
                     onOpen = { onOpenRelease(chapter.url) },
                     onMute = {
@@ -819,7 +838,6 @@ private fun SecretSiteDetails(
 @Composable
 private fun SecretReleaseCard(
     chapter: TrackedChapter,
-    coverImageUrl: String?,
     isGridLayout: Boolean,
     onOpen: () -> Unit,
     onMute: () -> Unit,
@@ -829,7 +847,7 @@ private fun SecretReleaseCard(
             Column {
                 PrivateCoverImage(
                     title = chapter.label,
-                    imageUrl = coverImageUrl,
+                    imageUrl = chapter.previewImageUrl,
                     modifier = Modifier.fillMaxWidth().aspectRatio(PRIVATE_COVER_ASPECT_RATIO),
                 )
                 SecretReleaseCardActions(chapter, onOpen, onMute)
@@ -842,7 +860,7 @@ private fun SecretReleaseCard(
             ) {
                 PrivateCoverImage(
                     title = chapter.label,
-                    imageUrl = coverImageUrl,
+                    imageUrl = chapter.previewImageUrl,
                     modifier = Modifier.width(64.dp).height(88.dp),
                 )
                 SecretReleaseCardActions(chapter, onOpen, onMute)

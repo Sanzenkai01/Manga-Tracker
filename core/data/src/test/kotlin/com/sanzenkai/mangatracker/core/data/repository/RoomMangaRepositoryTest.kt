@@ -20,10 +20,12 @@ import com.sanzenkai.mangatracker.core.data.local.MIGRATION_7_8
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_8_9
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_9_10
 import com.sanzenkai.mangatracker.core.data.local.MIGRATION_10_11
+import com.sanzenkai.mangatracker.core.data.local.MIGRATION_11_12
 import com.sanzenkai.mangatracker.core.data.local.seedSecretSources
 import com.sanzenkai.mangatracker.core.data.local.MangaTrackerDatabase
 import com.sanzenkai.mangatracker.core.data.local.entity.ChapterEntity
 import com.sanzenkai.mangatracker.core.data.local.entity.MonitoringSettingsEntity
+import com.sanzenkai.mangatracker.core.data.local.entity.ReadingStateEntity
 import com.sanzenkai.mangatracker.core.domain.model.CheckAttempt
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
 import com.sanzenkai.mangatracker.core.domain.model.Manga
@@ -331,6 +333,7 @@ class RoomMangaRepositoryTest {
             normalizedNumber = null,
             url = "https://bakai.org/hentai/release-1/",
             publishedAtEpochMillis = null,
+            previewImageUrl = "https://img.bakai.org/release-1.jpg",
         )
         val snapshot = ValidatedChapterSnapshot.fromParserSuccess(
             chapters = listOf(discovered),
@@ -359,14 +362,142 @@ class RoomMangaRepositoryTest {
             coverUrl,
             repository.observeSecretSites().first().single { it.id == site.id }.originalCoverUrl,
         )
-        assertEquals(0, repository.recordSecretSiteCheck(site.id, snapshot, attempt.copy(id = "repeat")).newChapterIds.size)
+        val chapterId = repository.observeSecretChapters(site.id).first().single().id
+        assertEquals(
+            "https://img.bakai.org/release-1.jpg",
+            repository.observeSecretChapters(site.id).first().single().previewImageUrl,
+        )
+        database.readingStateDao().upsert(
+            ReadingStateEntity(
+                chapterId = chapterId,
+                isRead = true,
+                changedAtEpochMillis = 12L,
+            ),
+        )
+        repository.setSecretChapterMuted(site.id, chapterId, true)
+        val refreshedSnapshot = ValidatedChapterSnapshot.fromParserSuccess(
+            chapters = listOf(
+                discovered.copy(
+                    previewImageUrl = "https://img.bakai.org/release-1-updated.jpg",
+                ),
+            ),
+            isComplete = true,
+        )
+        assertEquals(
+            0,
+            repository.recordSecretSiteCheck(
+                site.id,
+                refreshedSnapshot,
+                attempt.copy(id = "repeat"),
+                latestCoverUrl = coverUrl,
+            ).newChapterIds.size,
+        )
         assertEquals(
             coverUrl,
             repository.observeSecretSites().first().single { it.id == site.id }.originalCoverUrl,
         )
         assertTrue(repository.getPendingChapterNotifications(site.id).isEmpty())
-        assertEquals(1, repository.observeSecretChapters(site.id).first().size)
+        val refreshedChapter = repository.observeSecretChapters(site.id).first().single()
+        assertEquals("https://img.bakai.org/release-1-updated.jpg", refreshedChapter.previewImageUrl)
+        assertTrue(refreshedChapter.isRead)
+        assertTrue(refreshedChapter.isMuted)
         assertTrue(repository.observeLibrary().first().isEmpty())
+    }
+
+    @Test
+    fun migrationFromVersionElevenAddsNullablePreviewWithoutChangingSavedReadState() {
+        val migrationDatabaseName = "migration-11.db"
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(migrationDatabaseName)
+                .callback(
+                    object : SupportSQLiteOpenHelper.Callback(11) {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            db.execSQL(
+                                """
+                                CREATE TABLE `chapter` (
+                                    `id` TEXT NOT NULL,
+                                    `mangaId` TEXT NOT NULL,
+                                    `sourceChapterKey` TEXT NOT NULL,
+                                    `label` TEXT NOT NULL,
+                                    `chapterKind` TEXT NOT NULL,
+                                    `normalizedNumber` TEXT,
+                                    `url` TEXT NOT NULL,
+                                    `publishedAtEpochMillis` INTEGER,
+                                    `firstDetectedAtEpochMillis` INTEGER NOT NULL,
+                                    `notificationPostedAtEpochMillis` INTEGER,
+                                    `isForecastEligible` INTEGER NOT NULL DEFAULT 0,
+                                    `isMuted` INTEGER NOT NULL DEFAULT 0,
+                                    PRIMARY KEY(`id`)
+                                )
+                                """.trimIndent(),
+                            )
+                            db.execSQL(
+                                """
+                                CREATE TABLE `reading_state` (
+                                    `chapterId` TEXT NOT NULL PRIMARY KEY,
+                                    `isRead` INTEGER NOT NULL,
+                                    `changedAtEpochMillis` INTEGER NOT NULL
+                                )
+                                """.trimIndent(),
+                            )
+                            db.execSQL(
+                                """
+                                INSERT INTO `chapter`
+                                (`id`, `mangaId`, `sourceChapterKey`, `label`, `chapterKind`,
+                                 `normalizedNumber`, `url`, `publishedAtEpochMillis`,
+                                 `firstDetectedAtEpochMillis`, `notificationPostedAtEpochMillis`,
+                                 `isForecastEligible`, `isMuted`)
+                                VALUES ('chapter-1', 'manga-1', 'chapter-1', 'Chapter 1',
+                                        'NUMBERED', '1', 'https://example.org/chapter/1',
+                                        NULL, 10, NULL, 1, 1)
+                                """.trimIndent(),
+                            )
+                            db.execSQL(
+                                """
+                                INSERT INTO `reading_state`
+                                (`chapterId`, `isRead`, `changedAtEpochMillis`)
+                                VALUES ('chapter-1', 1, 20)
+                                """.trimIndent(),
+                            )
+                        }
+
+                        override fun onUpgrade(
+                            db: SupportSQLiteDatabase,
+                            oldVersion: Int,
+                            newVersion: Int,
+                        ) = Unit
+                    },
+                )
+                .build(),
+        )
+        try {
+            val db = helper.writableDatabase
+            MIGRATION_11_12.migrate(db)
+
+            db.query(
+                "SELECT `id`, `label`, `isForecastEligible`, `isMuted`, `previewImageUrl` " +
+                    "FROM `chapter` WHERE `id` = 'chapter-1'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("chapter-1", cursor.getString(0))
+                assertEquals("Chapter 1", cursor.getString(1))
+                assertEquals(1, cursor.getInt(2))
+                assertEquals(1, cursor.getInt(3))
+                assertTrue(cursor.isNull(4))
+            }
+            db.query(
+                "SELECT `isRead`, `changedAtEpochMillis` FROM `reading_state` " +
+                    "WHERE `chapterId` = 'chapter-1'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1, cursor.getInt(0))
+                assertEquals(20L, cursor.getLong(1))
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(migrationDatabaseName)
+        }
     }
 
     @Test
@@ -1747,6 +1878,7 @@ class RoomMangaRepositoryTest {
             normalizedNumber = "152",
             url = chapter.url,
             publishedAtEpochMillis = null,
+            previewImageUrl = null,
         )
         val historyBeforeMigration = repository.observeReadingHistory(chapter.id).first()
 
@@ -2513,6 +2645,7 @@ class RoomMangaRepositoryTest {
             MIGRATION_8_9,
             MIGRATION_9_10,
             MIGRATION_10_11,
+            MIGRATION_11_12,
         )
             .addCallback(
                 object : RoomDatabase.Callback() {

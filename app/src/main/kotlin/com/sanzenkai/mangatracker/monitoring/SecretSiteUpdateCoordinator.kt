@@ -68,37 +68,35 @@ class SecretSiteUpdateCoordinator(
         }
         val feed = parsed as SecretReleaseFeedResult.Success
 
-        val chapters = feed.chapters
-            .filterNot { mangaRepository.isUrlTracked(it.url) }
-            .map { chapter ->
-                DiscoveredChapter(
-                    sourceChapterKey = chapter.sourceKey,
-                    label = chapter.label,
-                    chapterKind = "SPECIAL",
-                    normalizedNumber = null,
-                    url = chapter.url,
-                    publishedAtEpochMillis = chapter.publishedAtEpochMillis,
-                )
-            }
-        val latestChapter = feed.chapters.firstOrNull()
-        val homeCoverUrl = if (latestChapter != null && definition.homePageUrl != null) {
+        val homePagePreviewUrls = if (feed.chapters.isNotEmpty() && definition.homePageUrl != null) {
             val homeFetch = htmlFetcher.fetch(definition.homePageUrl)
             if (homeFetch is HtmlFetchResult.Success) {
                 val homePage = mundoHentaiHomePageParser.parse(homeFetch.document)
                 if (homePage is MundoHentaiHomePageResult.Success) {
-                    homePage.posts.firstOrNull { it.url == latestChapter.url }?.coverUrl
+                    homePage.posts.mapNotNull { post ->
+                        post.coverUrl?.let { post.url to it }
+                    }.toMap()
                 } else {
-                    null
+                    emptyMap()
                 }
             } else {
-                null
+                emptyMap()
             }
         } else {
-            null
+            emptyMap()
         }
-        val latestCoverUrl = homeCoverUrl
-            ?: latestChapter?.url?.let(feed.itemImageUrls::get)
-            ?: feed.channelImageUrl
+        val chapters = feed.chapters.map { chapter ->
+            DiscoveredChapter(
+                sourceChapterKey = chapter.sourceKey,
+                label = chapter.label,
+                chapterKind = "SPECIAL",
+                normalizedNumber = null,
+                url = chapter.url,
+                publishedAtEpochMillis = chapter.publishedAtEpochMillis,
+                previewImageUrl = homePagePreviewUrls[chapter.url]
+                    ?: feed.itemImageUrls[chapter.url],
+            )
+        }
         val finishedAt = clock()
         val attempt = CheckAttempt(
             id = idGenerator(),
@@ -116,7 +114,7 @@ class SecretSiteUpdateCoordinator(
                 isLatestChapterKnown = true,
             ),
             attempt = attempt,
-            latestCoverUrl = latestCoverUrl,
+            latestCoverUrl = feed.channelImageUrl,
         )
         return SecretSiteCheckResult(sourceKey, syncResult.newChapterIds.size)
     }

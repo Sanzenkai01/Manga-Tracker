@@ -450,6 +450,7 @@ class RoomMangaRepository(
                         normalizedNumber = discovered.normalizedNumber,
                         url = discovered.url,
                         publishedAtEpochMillis = discovered.publishedAtEpochMillis,
+                        previewImageUrl = discovered.previewImageUrl,
                     )
                 } else {
                     val chapter = ChapterEntity(
@@ -463,6 +464,7 @@ class RoomMangaRepository(
                         publishedAtEpochMillis = discovered.publishedAtEpochMillis,
                         firstDetectedAtEpochMillis = detectedAtEpochMillis,
                         notificationPostedAtEpochMillis = null,
+                        previewImageUrl = discovered.previewImageUrl,
                     )
                     check(chapterDao.insertIfMissing(chapter) != -1L) {
                         "A chapter could not be inserted during source replacement."
@@ -803,6 +805,7 @@ class RoomMangaRepository(
                     normalizedNumber = discovered.normalizedNumber,
                     url = discovered.url,
                     publishedAtEpochMillis = discovered.publishedAtEpochMillis,
+                    previewImageUrl = discovered.previewImageUrl,
                 )
             } else {
                 val newChapter = discovered.toEntity(
@@ -824,6 +827,7 @@ class RoomMangaRepository(
                         normalizedNumber = discovered.normalizedNumber,
                         url = discovered.url,
                         publishedAtEpochMillis = discovered.publishedAtEpochMillis,
+                        previewImageUrl = discovered.previewImageUrl,
                     )
                 } else {
                     readingStateDao.insertIfMissing(

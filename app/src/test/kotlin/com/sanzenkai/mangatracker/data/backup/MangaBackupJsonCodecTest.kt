@@ -15,6 +15,7 @@ import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,6 +78,7 @@ class MangaBackupJsonCodecTest {
                             notificationPostedAtEpochMillis = null,
                             isRead = true,
                             isForecastEligible = true,
+                            previewImageUrl = "https://cdn.example.test/previews/chapter-1.jpg",
                         ),
                     ),
                     readingHistory = listOf(
@@ -135,6 +137,10 @@ class MangaBackupJsonCodecTest {
         assertEquals(4, mangaEntry.getJSONObject("manga").getInt("rating"))
         assertTrue(chapter.getBoolean("isRead"))
         assertTrue(chapter.getBoolean("isForecastEligible"))
+        assertEquals(
+            "https://cdn.example.test/previews/chapter-1.jpg",
+            chapter.getString("previewImageUrl"),
+        )
         assertEquals("READ", mangaEntry.getJSONArray("readingHistory").getJSONObject(0).getString("action"))
         assertTrue(mangaEntry.getJSONObject("monitoringSettings").getBoolean("isEnabled"))
         assertEquals("manual-css", configuration.getString("parserId"))
@@ -150,6 +156,21 @@ class MangaBackupJsonCodecTest {
         assertThrows(IllegalArgumentException::class.java) {
             MangaBackupJsonCodec.decode(MangaBackupJsonCodec.encode(unsafeUrlBackup))
         }
+    }
+
+    @Test
+    fun decodeAcceptsBackupsCreatedBeforeChapterPreviewsWereAdded() {
+        val encoded = MangaBackupJsonCodec.encode(backupWithForecastChapter())
+        val json = JSONObject(encoded)
+        json.getJSONArray("mangas")
+            .getJSONObject(0)
+            .getJSONArray("chapters")
+            .getJSONObject(0)
+            .remove("previewImageUrl")
+
+        val restored = MangaBackupJsonCodec.decode(json.toString())
+
+        assertNull(restored.mangas.single().chapters.single().previewImageUrl)
     }
 
     @Test

@@ -35,4 +35,5 @@ data class ChapterEntity(
     val isForecastEligible: Boolean = false,
     @androidx.room.ColumnInfo(defaultValue = "0")
     val isMuted: Boolean = false,
+    val previewImageUrl: String? = null,
 )

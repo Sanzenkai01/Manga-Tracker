@@ -2,6 +2,17 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.14.0 — validação local concluída
+
+### Previews individuais para lançamentos de sites privados
+
+- Imagens de cada item do feed/home page agora são associadas ao respectivo lançamento por URL; a imagem do canal continua sendo a capa do site.
+- Itens já salvos são reprocessados para preencher previews ausentes sem alterar leitura ou silenciamento. A migration Room 11→12 apenas adiciona uma coluna nullable; backups antigos continuam importáveis.
+- Os controles de busca, pausa, silenciamento e remoção usam linhas com largura distribuída para evitar sobreposição.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível neste ambiente.
+- A publicação assinada aguarda a validação do workflow `Android Release` após a criação da tag.
+
 ## 0.13.0 — publicada — 2027-01-02
 
 ### Capas e grade na área privada

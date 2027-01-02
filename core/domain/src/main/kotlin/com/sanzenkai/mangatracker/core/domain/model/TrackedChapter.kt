@@ -7,6 +7,7 @@ data class DiscoveredChapter(
     val normalizedNumber: String?,
     val url: String,
     val publishedAtEpochMillis: Long?,
+    val previewImageUrl: String? = null,
 )
 
 data class TrackedChapter(
@@ -23,6 +24,7 @@ data class TrackedChapter(
     val isRead: Boolean,
     val isForecastEligible: Boolean = false,
     val isMuted: Boolean = false,
+    val previewImageUrl: String? = null,
 )
 
 data class ChapterSyncResult(

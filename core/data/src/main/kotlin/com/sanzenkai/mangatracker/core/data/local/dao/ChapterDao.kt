@@ -195,7 +195,8 @@ interface ChapterDao {
             chapterKind = :chapterKind,
             normalizedNumber = :normalizedNumber,
             url = :url,
-            publishedAtEpochMillis = COALESCE(:publishedAtEpochMillis, publishedAtEpochMillis)
+            publishedAtEpochMillis = COALESCE(:publishedAtEpochMillis, publishedAtEpochMillis),
+            previewImageUrl = COALESCE(:previewImageUrl, previewImageUrl)
         WHERE id = :chapterId
         """,
     )
@@ -206,6 +207,7 @@ interface ChapterDao {
         normalizedNumber: String?,
         url: String,
         publishedAtEpochMillis: Long?,
+        previewImageUrl: String?,
     )
 
     @Query("UPDATE chapter SET isForecastEligible = 1 WHERE id = :chapterId")
@@ -219,7 +221,8 @@ interface ChapterDao {
             chapterKind = :chapterKind,
             normalizedNumber = :normalizedNumber,
             url = :url,
-            publishedAtEpochMillis = COALESCE(:publishedAtEpochMillis, publishedAtEpochMillis)
+            publishedAtEpochMillis = COALESCE(:publishedAtEpochMillis, publishedAtEpochMillis),
+            previewImageUrl = COALESCE(:previewImageUrl, previewImageUrl)
         WHERE id = :chapterId
         """,
     )
@@ -231,6 +234,7 @@ interface ChapterDao {
         normalizedNumber: String?,
         url: String,
         publishedAtEpochMillis: Long?,
+        previewImageUrl: String?,
     )
 
     @Query("UPDATE chapter SET sourceChapterKey = :sourceChapterKey WHERE id = :chapterId")

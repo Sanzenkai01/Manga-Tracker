@@ -159,6 +159,7 @@ internal class RoomMangaBackupStore(
                             normalizedNumber = repairedChapter.normalizedNumber,
                             url = repairedChapter.url,
                             publishedAtEpochMillis = repairedChapter.publishedAtEpochMillis,
+                            previewImageUrl = repairedChapter.previewImageUrl,
                         )
                         if (repairedChapter.isForecastEligible) {
                             chapterDao.markForecastEligible(existing.id)

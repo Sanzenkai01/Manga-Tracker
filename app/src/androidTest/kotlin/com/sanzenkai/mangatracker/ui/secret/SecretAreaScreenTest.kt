@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.sanzenkai.mangatracker.R
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
+import com.sanzenkai.mangatracker.core.domain.model.MonitoringSettings
 import com.sanzenkai.mangatracker.core.domain.model.TrackedChapter
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -125,6 +127,7 @@ class SecretAreaScreenTest {
             firstDetectedAtEpochMillis = 0L,
             notificationPostedAtEpochMillis = null,
             isRead = false,
+            previewImageUrl = previewUrl(context.packageName),
         )
         composeRule.setContent {
             MaterialTheme {
@@ -164,6 +167,78 @@ class SecretAreaScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("Chapter 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun privateSiteActionsDoNotOverlapInDetails() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val site = SecretSiteUiState(
+            manga = Manga(
+                id = "private-source",
+                title = "Private source",
+                originalCoverUrl = coverUrl(context.packageName),
+                seriesUrl = null,
+                entryChapterUrl = "https://example.org/",
+                normalizedDomain = "example.org",
+                createdAtEpochMillis = 0L,
+                updatedAtEpochMillis = 0L,
+                isSecret = true,
+                secretSiteKey = "private-source",
+            ),
+            settings = MonitoringSettings(
+                mangaId = "private-source",
+                isEnabled = true,
+                lastAttemptAtEpochMillis = null,
+                lastSuccessAtEpochMillis = null,
+                lastOutcome = null,
+            ),
+            chapters = emptyList(),
+            latestAttempt = null,
+            isSupported = true,
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                SecretContent(
+                    state = SecretAreaUiState(sites = listOf(site)),
+                    isGridLayout = false,
+                    selectedSiteKey = site.manga.secretSiteKey,
+                    onOpenSite = {},
+                    onCloseSite = {},
+                    contentPadding = PaddingValues(0.dp),
+                    showMutedReleases = false,
+                    onToggleMutedReleases = {},
+                    onCheckSite = {},
+                    onSetMonitoringEnabled = { _, _ -> },
+                    onRemoveSite = {},
+                    onMuteChapter = { _, _, _ -> },
+                    onMuteManga = { _, _ -> },
+                    onMoveMangaToLibrary = {},
+                    onDeleteAll = {},
+                    onOpenRelease = {},
+                    backupPassword = "",
+                    onBackupPasswordChanged = {},
+                    onExportBackup = {},
+                    onImportBackup = {},
+                )
+            }
+        }
+
+        val search = composeRule.onNodeWithText(
+            context.getString(R.string.secret_area_refresh),
+        ).fetchSemanticsNode().boundsInRoot
+        val pause = composeRule.onNodeWithText(
+            context.getString(R.string.secret_area_pause),
+        ).fetchSemanticsNode().boundsInRoot
+        val mute = composeRule.onNodeWithText(
+            context.getString(R.string.secret_area_mute_work),
+        ).fetchSemanticsNode().boundsInRoot
+        val remove = composeRule.onNodeWithText(
+            context.getString(R.string.secret_area_remove_site),
+        ).fetchSemanticsNode().boundsInRoot
+
+        assertTrue("Search and pause controls must not overlap", search.right <= pause.left)
+        assertTrue("Mute and remove controls must not overlap", mute.right <= remove.left)
+        assertTrue("Action rows must be vertically separated", search.bottom <= mute.top)
     }
 
     @Test
@@ -240,4 +315,7 @@ class SecretAreaScreenTest {
 
     private fun coverUrl(packageName: String) =
         "android.resource://$packageName/${R.drawable.ic_launcher}"
+
+    private fun previewUrl(packageName: String) =
+        "android.resource://$packageName/${R.drawable.ic_launcher_foreground}"
 }

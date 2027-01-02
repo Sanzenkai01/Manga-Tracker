@@ -2,7 +2,10 @@
 
 ## Estado atual
 
-- Versão no código: `0.13.0` (`versionCode` 30); última release publicada: `v0.13.0`.
+- Versão no código: `0.14.0` (`versionCode` 31); última release publicada: `v0.13.0`; publicação assinada de `v0.14.0` aguarda validação do workflow.
+- Lançamentos privados agora persistem o preview próprio de cada item do feed/home page, separado da capa do site. Reprocessar itens existentes preenche previews sem alterar leitura ou silenciamento. A migration 11→12 adiciona somente uma coluna opcional e backups anteriores permanecem importáveis.
+- Os botões de busca, pausa, silenciamento e remoção nos detalhes do site foram organizados em linhas de largura distribuída; há teste instrumentado de não sobreposição.
+- Passou localmente para `0.14.0`: testes unitários de todos os módulos, compilação de testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. `adb` não está disponível, portanto os testes instrumentados não foram executados.
 - A área privada permite alternar localmente entre lista e grade para sites, mangás e capítulos. Os cartões de capítulo reutilizam a capa existente da fonte ou de um mangá privado do domínio, sem novas requisições ou cache persistente.
 - Passou para `0.13.0`: suíte unitária de todos os módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. Os testes Compose não foram executados porque `adb devices -l` não listou dispositivo conectado e o executável do emulador não está instalado.
 - O workflow `Android Release` passou testes, lint, `:app:assembleRelease` assinado e verificações de tag/versão/assinatura. A release completa `v0.13.0` foi publicada com `manga-tracker.apk` e `manga-tracker.apk.sha256`; o APK baixado teve assinatura verificada e SHA-256 correspondente: `b565f454ea5fe02feb18de50f2bc55fcab9afa5fab759aa8daa933462e5d47ff`.
