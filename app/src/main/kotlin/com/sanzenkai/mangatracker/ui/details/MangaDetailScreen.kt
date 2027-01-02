@@ -129,6 +129,7 @@ fun MangaDetailScreen(
     onTrackingStateChanged: (MangaStatus, Boolean) -> Unit = { _, _ -> },
     onRatingChanged: (Int?) -> Unit = {},
     onMoveToPrivateArea: () -> Unit = {},
+    onOpenSiteInBrowser: (String) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -355,6 +356,7 @@ fun MangaDetailScreen(
                         onRatingChanged(rating)
                     }
                 },
+                onOpenSiteInBrowser = onOpenSiteInBrowser,
             )
         }
     }
@@ -375,6 +377,7 @@ private fun MangaDetailsContent(
     onStatusChanged: (MangaStatus) -> Unit,
     onFavoriteChanged: (Boolean) -> Unit,
     onRatingChanged: (Int?) -> Unit,
+    onOpenSiteInBrowser: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -418,7 +421,22 @@ private fun MangaDetailsContent(
                 )
             }
         }
-        if (state.isMonitoringProblem) {
+        if (state.isAutomaticVerificationBlocked) {
+            item {
+                Text(
+                    text = stringResource(R.string.automatic_verification_blocked_message),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val siteUrl = manga.seriesUrl ?: manga.entryChapterUrl
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onOpenSiteInBrowser(siteUrl) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.open_site_in_browser))
+                }
+            }
+        } else if (state.isMonitoringProblem) {
             item {
                 Text(
                     text = stringResource(R.string.monitoring_problem_explanation),
@@ -457,7 +475,7 @@ private fun MangaDetailsContent(
                 )
             }
         }
-        state.error?.let { error ->
+        state.error?.takeUnless { state.isAutomaticVerificationBlocked }?.let { error ->
             item {
                 Text(
                     text = error,

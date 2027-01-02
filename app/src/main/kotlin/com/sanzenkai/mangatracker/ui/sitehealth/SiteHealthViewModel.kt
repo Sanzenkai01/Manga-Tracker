@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.sanzenkai.mangatracker.core.domain.model.MangaSummary
 import com.sanzenkai.mangatracker.core.localization.localizedMessage
 import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
+import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -28,13 +29,21 @@ class SiteHealthViewModel(
     val uiState = combine(
         observeLibrary().map { mangas ->
             mangas
-                .filter { it.monitoringEnabled && it.isMonitoringProblem }
+                .filter {
+                    it.monitoringEnabled &&
+                        (
+                            it.isMonitoringProblem ||
+                                it.latestSiteFailureErrorCode ==
+                                MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED
+                            )
+                }
                 .map { manga ->
                     SiteHealthManga(
                         id = manga.id,
                         title = manga.title,
                         lastSuccessfulCheckAtEpochMillis = manga.lastSuccessAtEpochMillis,
                         reason = SiteHealthReason.fromErrorCode(manga.latestSiteFailureErrorCode),
+                        siteUrl = manga.siteConfigurationUrl,
                         configurationUrl = manga.siteConfigurationUrl,
                     )
                 }

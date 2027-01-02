@@ -43,6 +43,7 @@ fun SiteHealthScreen(
     onBack: () -> Unit,
     onRetry: (String) -> Unit,
     onConfigureSite: (String) -> Unit,
+    onOpenBrowser: (String) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -121,6 +122,7 @@ fun SiteHealthScreen(
                         retryEnabled = state.retryingMangaId == null,
                         onRetry = { onRetry(manga.id) },
                         onConfigureSite = { manga.configurationUrl?.let(onConfigureSite) },
+                        onOpenBrowser = { manga.siteUrl?.let(onOpenBrowser) },
                     )
                 }
             }
@@ -135,6 +137,7 @@ private fun SiteHealthCard(
     retryEnabled: Boolean,
     onRetry: () -> Unit,
     onConfigureSite: () -> Unit,
+    onOpenBrowser: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -156,6 +159,20 @@ private fun SiteHealthCard(
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (manga.reason == SiteHealthReason.AUTOMATIC_VERIFICATION_BLOCKED) {
+                Text(
+                    text = stringResource(R.string.automatic_verification_blocked_message),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(
+                    onClick = onOpenBrowser,
+                    enabled = manga.siteUrl != null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.open_site_in_browser))
+                }
+            }
             Button(
                 onClick = onRetry,
                 enabled = retryEnabled,
@@ -175,12 +192,14 @@ private fun SiteHealthCard(
                     ),
                 )
             }
-            OutlinedButton(
-                onClick = onConfigureSite,
-                enabled = manga.configurationUrl != null,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.site_health_configure))
+            if (manga.reason != SiteHealthReason.AUTOMATIC_VERIFICATION_BLOCKED) {
+                OutlinedButton(
+                    onClick = onConfigureSite,
+                    enabled = manga.configurationUrl != null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.site_health_configure))
+                }
             }
         }
     }
@@ -204,6 +223,8 @@ private fun SiteHealthCenteredContent(
 
 private fun SiteHealthReason.labelResource(): Int =
     when (this) {
+        SiteHealthReason.AUTOMATIC_VERIFICATION_BLOCKED ->
+            R.string.site_health_reason_verification_blocked
         SiteHealthReason.ACCESS_BLOCKED -> R.string.site_health_reason_access
         SiteHealthReason.RATE_LIMITED -> R.string.site_health_reason_rate_limited
         SiteHealthReason.SERVER_ERROR -> R.string.site_health_reason_server

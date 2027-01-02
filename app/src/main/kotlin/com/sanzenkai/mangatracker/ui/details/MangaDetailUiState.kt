@@ -10,6 +10,7 @@ data class MangaDetailUiState(
     val chapters: List<TrackedChapter> = emptyList(),
     val monitoringSettings: MonitoringSettings? = null,
     val isMonitoringProblem: Boolean = false,
+    val isAutomaticVerificationBlocked: Boolean = false,
     val isRefreshing: Boolean = false,
     val undoReadChapterIds: List<String> = emptyList(),
     val error: String? = null,

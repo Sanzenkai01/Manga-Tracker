@@ -12,6 +12,7 @@ import com.sanzenkai.mangatracker.core.domain.repository.MangaRepository
 import com.sanzenkai.mangatracker.core.domain.repository.SecretMangaRepository
 import com.sanzenkai.mangatracker.monitoring.MangaCheckCoordinator
 import com.sanzenkai.mangatracker.monitoring.MangaCheckResult
+import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED
 import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_ERROR_INCOMPLETE_CHAPTER_LIST
 import com.sanzenkai.mangatracker.monitoring.MonitoringScheduler
 import com.sanzenkai.mangatracker.monitoring.NoOpMonitoringScheduler
@@ -47,6 +48,9 @@ class MangaDetailViewModel(
             monitoringSettings = monitoringSettings,
             isMonitoringProblem = monitoringSettings?.isEnabled == true &&
                 problemSignals.isProblem(System.currentTimeMillis()),
+            isAutomaticVerificationBlocked = operation.isAutomaticVerificationBlocked ||
+                problemSignals.latestSiteFailureErrorCode ==
+                MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED,
             isRefreshing = operation.isRefreshing,
             undoReadChapterIds = operation.undoReadChapterIds,
             error = operation.error,
@@ -326,6 +330,15 @@ class MangaDetailViewModel(
         )
     }
 
+    fun reportOpenSiteFailure() {
+        operations.value = operations.value.copy(
+            error = localizedMessage(
+                english = "No installed app can open this site link.",
+                portugueseBrazilian = "Nenhum aplicativo instalado pode abrir este link do site.",
+            ),
+        )
+    }
+
     fun refreshManually() {
         if (operations.value.isRefreshing) return
         viewModelScope.launch {
@@ -358,7 +371,12 @@ class MangaDetailViewModel(
                     ) {
                         DetailOperationState(message = result.message)
                     } else {
-                        DetailOperationState(error = result.message)
+                        DetailOperationState(
+                            error = result.message,
+                            isAutomaticVerificationBlocked =
+                                result.errorCode ==
+                                    MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED,
+                        )
                     }
                 }
                 is MangaCheckResult.Skipped -> {
@@ -373,6 +391,7 @@ class MangaDetailViewModel(
         val undoReadChapterIds: List<String> = emptyList(),
         val error: String? = null,
         val message: String? = null,
+        val isAutomaticVerificationBlocked: Boolean = false,
     )
 
     private fun coverUpdateError() = localizedMessage(

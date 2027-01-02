@@ -380,6 +380,22 @@ fun MangaTrackerNavigation(
                     pendingSiteConfigurationUrl = url
                     navController.navigate(SITE_DISCOVERY_ROUTE)
                 },
+                onOpenBrowser = { url ->
+                    try {
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                url.toUri(),
+                            ).addCategory(Intent.CATEGORY_BROWSABLE),
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(
+                            context,
+                            R.string.open_site_in_browser_unavailable,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
             )
         }
         composable(DETAIL_ROUTE) { backStackEntry ->
@@ -436,6 +452,18 @@ fun MangaTrackerNavigation(
                     } catch (_: ActivityNotFoundException) {
                         viewModel.reportOpenFailure()
                         false
+                    }
+                },
+                onOpenSiteInBrowser = { url ->
+                    try {
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                url.toUri(),
+                            ).addCategory(Intent.CATEGORY_BROWSABLE),
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        viewModel.reportOpenSiteFailure()
                     }
                 },
                 onTrackingStateChanged = viewModel::updateTrackingState,

@@ -243,6 +243,7 @@
     <string name="site_health_last_success">Last successful check: %1$s</string>
     <string name="site_health_never_succeeded">No successful check yet</string>
     <string name="site_health_reason_access">The site blocked or redirected the check.</string>
+    <string name="site_health_reason_verification_blocked">The site blocked automatic verification.</string>
     <string name="site_health_reason_rate_limited">The site asked us to slow down.</string>
     <string name="site_health_reason_server">The site returned an error.</string>
     <string name="site_health_reason_page_changed">The page changed or no longer matches the parser.</string>
@@ -250,6 +251,9 @@
     <string name="site_health_retry">Try again</string>
     <string name="site_health_retrying">Trying again…</string>
     <string name="site_health_configure">Configure site</string>
+    <string name="automatic_verification_blocked_message">This site blocked automatic verification</string>
+    <string name="open_site_in_browser">Open in browser</string>
+    <string name="open_site_in_browser_unavailable">No installed app can open this site link.</string>
     <string name="chapter_list_title">Chapters</string>
     <string name="chapter_list_empty">No saved chapters were found.</string>
     <string name="chapter_status_read">Already read</string>
@@ -338,7 +342,7 @@
     <string name="notification_channel_monitoring_problem_name">Site monitoring problems</string>
     <string name="notification_channel_monitoring_problem_description">Alerts when a page from a monitored site may have changed and automatic checks are failing.</string>
     <string name="notification_monitoring_problem_title">Monitoring needs attention: %1$s</string>
-    <string name="notification_monitoring_problem_body">The page may have changed. Open the manga and try configuring the site manually.</string>
+    <string name="notification_monitoring_problem_body">Recent checks did not complete. Open the manga to review its site.</string>
     <string name="notification_chapter_content">%1$s • %2$s • Detected at %3$s</string>
     <string name="notification_open_chapter">Open chapter</string>
     <string name="notification_open_latest_chapter">Open latest</string>

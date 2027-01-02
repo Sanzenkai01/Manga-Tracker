@@ -119,6 +119,20 @@ class MangaCheckCoordinator(
             )
         }
 
+        if (
+            requireMonitoringEnabled &&
+            trigger == TRIGGER_AUTOMATIC &&
+            isAutomaticVerificationCooldownActive(mangaId, clock())
+        ) {
+            return@withLock MangaCheckResult.Skipped(
+                mangaId,
+                localizedMessage(
+                    "Automatic checks for this manga are temporarily reduced after the site blocked automatic verification.",
+                    "As buscas automáticas deste mangá foram reduzidas temporariamente após o site bloquear a verificação automática.",
+                ),
+            )
+        }
+
         val startedAt = clock()
         try {
             waitForHostSlot(manga.normalizedDomain)
@@ -443,6 +457,29 @@ class MangaCheckCoordinator(
     private suspend fun isMonitoringEnabled(mangaId: String): Boolean =
         mangaRepository.observeMonitoringSettings(mangaId).first()?.isEnabled == true
 
+    private suspend fun isAutomaticVerificationCooldownActive(
+        mangaId: String,
+        nowEpochMillis: Long,
+    ): Boolean {
+        val attempts = mangaRepository.observeCheckAttempts(mangaId).first()
+        val latestSuccessAt = attempts.asSequence()
+            .filter { it.outcome == OUTCOME_SUCCESS }
+            .map { it.finishedAtEpochMillis ?: it.startedAtEpochMillis }
+            .maxOrNull()
+        val latestVerificationBlockAt = attempts.asSequence()
+            .filter {
+                it.outcome == OUTCOME_FAILURE &&
+                    it.errorCode == MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED
+            }
+            .map { it.finishedAtEpochMillis ?: it.startedAtEpochMillis }
+            .maxOrNull()
+            ?: return false
+
+        return (latestSuccessAt == null || latestVerificationBlockAt > latestSuccessAt) &&
+            nowEpochMillis >= latestVerificationBlockAt &&
+            nowEpochMillis - latestVerificationBlockAt < AUTOMATIC_VERIFICATION_COOLDOWN_MILLIS
+    }
+
     private suspend fun publishPendingChapterNotifications(
         manga: Manga,
         postedAtEpochMillis: Long,
@@ -669,8 +706,10 @@ class MangaCheckCoordinator(
         const val ERROR_LOCAL_STORAGE = "LOCAL_STORAGE"
         const val ERROR_HOST_MISMATCH = "HOST_MISMATCH"
         const val ERROR_CONFIGURATION = "INVALID_SAVED_CONFIGURATION"
+        const val TRIGGER_AUTOMATIC = "AUTOMATIC"
         const val MANUAL_CONFIGURATION_FORMAT_VERSION = 1
         const val NOTIFICATION_RETRY_DELAY_MILLIS = 5 * 60 * 1000L
         const val DEFAULT_HOST_REQUEST_INTERVAL_MILLIS = 2_000L
+        const val AUTOMATIC_VERIFICATION_COOLDOWN_MILLIS = 24L * 60 * 60 * 1000
     }
 }

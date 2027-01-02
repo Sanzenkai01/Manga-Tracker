@@ -37,6 +37,7 @@ enum class HtmlFetchFailureCode {
     TOO_MANY_REDIRECTS,
     NETWORK_ERROR,
     ACCESS_BLOCKED,
+    AUTOMATIC_VERIFICATION_BLOCKED,
     RATE_LIMITED,
     PAGE_UNAVAILABLE,
     SERVER_ERROR,
@@ -250,6 +251,22 @@ class SafeHtmlFetcher(
                                 ),
                                 HtmlFetchFailureCode.REDIRECT_BLOCKED,
                             )
+                        if (
+                            isAutomaticVerificationRedirect(
+                                statusCode = openResponse.code,
+                                setCookies = openResponse.headers.values("Set-Cookie"),
+                                currentUrl = currentUrl,
+                                destination = destination,
+                            )
+                        ) {
+                            return failure(
+                                localizedMessage(
+                                    "This site blocked automatic verification.",
+                                    "Este site bloqueou a verificação automática.",
+                                ),
+                                HtmlFetchFailureCode.AUTOMATIC_VERIFICATION_BLOCKED,
+                            )
+                        }
                         if (!isAllowedRedirect(currentUrl, destination)) {
                             return failure(
                                 localizedMessage(
@@ -453,6 +470,21 @@ class SafeHtmlFetcher(
             isAllowedPort(destination.port) &&
             !(current.scheme == "https" && destination.scheme != "https")
 
+    private fun isAutomaticVerificationRedirect(
+        statusCode: Int,
+        setCookies: List<String>,
+        currentUrl: HttpUrl,
+        destination: HttpUrl,
+    ): Boolean =
+        statusCode == 307 &&
+            destination == currentUrl &&
+            setCookies.any { cookie ->
+                cookie.substringBefore(';')
+                    .substringBefore('=')
+                    .trim()
+                    .equals(VSHIELD_VERIFICATION_COOKIE_NAME, ignoreCase = true)
+            }
+
     private fun failure(reason: String, code: HtmlFetchFailureCode) =
         HtmlFetchResult.Failure(reason, code)
 
@@ -467,6 +499,7 @@ class SafeHtmlFetcher(
         )
         const val DEFAULT_MAX_RESPONSE_BYTES = 2L * 1024 * 1024
         const val DEFAULT_MAX_REDIRECTS = 5
+        const val VSHIELD_VERIFICATION_COOKIE_NAME = "_1__vShield_v"
 
         fun defaultClient() = OkHttpClient.Builder()
             .followRedirects(false)

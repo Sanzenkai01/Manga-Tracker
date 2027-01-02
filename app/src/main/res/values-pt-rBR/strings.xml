@@ -246,6 +246,7 @@
     <string name="site_health_last_success">Última busca bem-sucedida: %1$s</string>
     <string name="site_health_never_succeeded">Nenhuma busca bem-sucedida ainda</string>
     <string name="site_health_reason_access">O site bloqueou ou redirecionou a verificação.</string>
+    <string name="site_health_reason_verification_blocked">O site bloqueou a verificação automática.</string>
     <string name="site_health_reason_rate_limited">O site pediu para reduzirmos as verificações.</string>
     <string name="site_health_reason_server">O site retornou um erro.</string>
     <string name="site_health_reason_page_changed">A página mudou ou não corresponde mais ao parser.</string>
@@ -253,6 +254,9 @@
     <string name="site_health_retry">Tentar de novo</string>
     <string name="site_health_retrying">Tentando de novo…</string>
     <string name="site_health_configure">Configurar site</string>
+    <string name="automatic_verification_blocked_message">Este site bloqueou a verificação automática</string>
+    <string name="open_site_in_browser">Abrir no navegador</string>
+    <string name="open_site_in_browser_unavailable">Nenhum aplicativo instalado pode abrir este link do site.</string>
     <string name="chapter_list_title">Capítulos</string>
     <string name="chapter_list_empty">Nenhum capítulo salvo foi encontrado.</string>
     <string name="chapter_status_read">Já lido</string>
@@ -346,7 +350,7 @@
     <string name="notification_channel_monitoring_problem_name">Problemas no monitoramento de sites</string>
     <string name="notification_channel_monitoring_problem_description">Avisos quando a página de um site monitorado pode ter mudado e as buscas automáticas falham.</string>
     <string name="notification_monitoring_problem_title">O monitoramento precisa de atenção: %1$s</string>
-    <string name="notification_monitoring_problem_body">A página pode ter mudado. Abra o mangá e tente configurar o site manualmente.</string>
+    <string name="notification_monitoring_problem_body">As verificações recentes não foram concluídas. Abra o mangá para conferir o site.</string>
     <string name="notification_chapter_content">%1$s • %2$s • Detectado em %3$s</string>
     <string name="notification_open_chapter">Abrir capítulo</string>
     <string name="notification_open_latest_chapter">Abrir o mais recente</string>

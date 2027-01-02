@@ -82,6 +82,48 @@ class SiteHealthViewModelTest {
         }
     }
 
+    @Test
+    fun classifiesAutomaticVerificationBlockWithoutLosingBrowserUrlOrRetry() = runTest {
+        val library = MutableStateFlow(
+            listOf(
+                summary(
+                    id = "blocked-manga",
+                    isProblem = false,
+                    errorCode = "AUTOMATIC_VERIFICATION_BLOCKED",
+                ),
+            ),
+        )
+        val retriedIds = mutableListOf<String>()
+        val viewModel = SiteHealthViewModel(
+            observeLibrary = { library },
+            retryCheck = { mangaId ->
+                retriedIds += mangaId
+                MangaCheckResult.Skipped(mangaId, "Manual retry was requested.")
+            },
+        )
+        val viewModelStore = ViewModelStore().apply { put("health", viewModel) }
+        var collection: Job? = null
+        try {
+            collection = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect()
+            }
+            advanceUntilIdle()
+
+            val blockedManga = viewModel.uiState.value.mangas.single()
+            assertEquals(SiteHealthReason.AUTOMATIC_VERIFICATION_BLOCKED, blockedManga.reason)
+            assertEquals("https://example.test/series/blocked-manga", blockedManga.siteUrl)
+            assertEquals(blockedManga.siteUrl, blockedManga.configurationUrl)
+
+            viewModel.retry(blockedManga.id)
+            advanceUntilIdle()
+
+            assertEquals(listOf(blockedManga.id), retriedIds)
+        } finally {
+            collection?.cancel()
+            viewModelStore.clear()
+        }
+    }
+
     private fun summary(
         id: String,
         isProblem: Boolean,

@@ -1457,6 +1457,15 @@ class RoomMangaRepositoryTest {
         )
         repository.recordCheckAttempt(
             checkAttempt(
+                "automatic-verification-block",
+                175L,
+                176L,
+                "FAILURE",
+                "AUTOMATIC_VERIFICATION_BLOCKED",
+            ),
+        )
+        repository.recordCheckAttempt(
+            checkAttempt(
                 id = "network-only",
                 startedAt = 120L,
                 finishedAt = 130L,
@@ -1469,17 +1478,17 @@ class RoomMangaRepositoryTest {
         val problemSignals = repository.observeMonitoringProblem(testManga.id).first()
         val networkSignals = repository.observeMonitoringProblem(networkOnlyManga.id).first()
 
-        assertEquals(4, problemSignals.siteFailureCount)
+        assertEquals(5, problemSignals.siteFailureCount)
         assertEquals(110L, problemSignals.lastSuccessAtEpochMillis)
         assertEquals("server-failure-1", problemSignals.episodeId)
         assertEquals(141L, problemSignals.firstSiteFailureAtEpochMillis)
-        assertEquals("INCOMPLETE_CHAPTER_LIST", problemSignals.latestSiteFailureErrorCode)
+        assertEquals("AUTOMATIC_VERIFICATION_BLOCKED", problemSignals.latestSiteFailureErrorCode)
         assertEquals(0, networkSignals.siteFailureCount)
         assertNull(networkSignals.episodeId)
         assertNull(networkSignals.latestSiteFailureErrorCode)
 
         repository.recordCheckAttempt(checkAttempt("server-failure-3", 180L, 181L, "FAILURE", "NO_MATCH"))
-        assertEquals(5, repository.observeMonitoringProblem(testManga.id).first().siteFailureCount)
+        assertEquals(6, repository.observeMonitoringProblem(testManga.id).first().siteFailureCount)
         assertEquals(
             "NO_MATCH",
             repository.observeMonitoringProblem(testManga.id).first().latestSiteFailureErrorCode,

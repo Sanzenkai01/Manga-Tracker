@@ -66,6 +66,7 @@ interface CheckAttemptDao {
             WHERE attempt.outcome IN ('FAILURE', 'INCOMPLETE_LIST')
                 AND attempt.errorCode IN (
                     'ACCESS_BLOCKED',
+                    'AUTOMATIC_VERIFICATION_BLOCKED',
                     'RATE_LIMITED',
                     'PAGE_UNAVAILABLE',
                     'SERVER_ERROR',

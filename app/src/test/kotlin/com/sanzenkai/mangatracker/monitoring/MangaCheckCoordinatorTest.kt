@@ -8,6 +8,7 @@ import com.sanzenkai.mangatracker.core.domain.model.ChapterSyncResult
 import com.sanzenkai.mangatracker.core.domain.model.DiscoveredChapter
 import com.sanzenkai.mangatracker.core.domain.model.Manga
 import com.sanzenkai.mangatracker.core.domain.model.MangaMetadataUpdate
+import com.sanzenkai.mangatracker.core.domain.model.MangaStatus
 import com.sanzenkai.mangatracker.core.domain.model.MangaBackupSnapshot
 import com.sanzenkai.mangatracker.core.domain.model.MangaRegistrationResult
 import com.sanzenkai.mangatracker.core.domain.model.MangaSourceReplacementResult
@@ -89,6 +90,150 @@ class MangaCheckCoordinatorTest {
         assertFalse((result as MangaCheckResult.Failure).retryable)
         assertTrue(repository.savedSnapshots.isEmpty())
         assertEquals(MANGA_CHECK_OUTCOME_INCOMPLETE_LIST, repository.attempts.single().outcome)
+    }
+
+    @Test
+    fun automaticVerificationBlockPreservesExistingMangaAndReadingData() = runTest {
+        val manga = testManga().copy(status = MangaStatus.COMPLETED, rating = 5)
+        val repository = RecordingMangaRepository(manga).apply {
+            seedExistingChapter(
+                parsedChapter("chapter-8", 8, "https://example.test/manga/sample/chapter-8"),
+                isRead = true,
+            )
+        }
+        val coordinator = coordinator(
+            repository = repository,
+            document = testDocument(manga),
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = parsedChapter("chapter-8", 8, manga.entryChapterUrl),
+                chapters = emptyList(),
+                isChapterListComplete = false,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            fetchResult = HtmlFetchResult.Failure(
+                reason = "Este site bloqueou a verificação automática.",
+                code = HtmlFetchFailureCode.AUTOMATIC_VERIFICATION_BLOCKED,
+            ),
+        )
+
+        val result = coordinator.check(
+            mangaId = manga.id,
+            trigger = "MANUAL",
+            requireMonitoringEnabled = false,
+        )
+
+        assertTrue(result is MangaCheckResult.Failure)
+        assertEquals(
+            HtmlFetchFailureCode.AUTOMATIC_VERIFICATION_BLOCKED.name,
+            (result as MangaCheckResult.Failure).errorCode,
+        )
+        assertFalse(result.retryable)
+        assertEquals(manga, repository.manga)
+        assertTrue(repository.savedSnapshots.isEmpty())
+        assertEquals(1, repository.chapters.size)
+        assertEquals("existing-chapter-8", repository.chapters.single().id)
+        assertTrue(repository.chapters.single().isRead)
+        assertEquals(1, repository.attempts.size)
+    }
+
+    @Test
+    fun automaticChecksBackOffAfterVerificationBlockButManualRetryStillRuns() = runTest {
+        val manga = testManga()
+        val repository = RecordingMangaRepository(manga).apply {
+            attempts += CheckAttempt(
+                id = "verification-block",
+                mangaId = manga.id,
+                trigger = "AUTOMATIC",
+                startedAtEpochMillis = 100L,
+                finishedAtEpochMillis = 100L,
+                outcome = "FAILURE",
+                errorCode = HtmlFetchFailureCode.AUTOMATIC_VERIFICATION_BLOCKED.name,
+            )
+        }
+        val requestedUrls = mutableListOf<String>()
+        val document = testDocument(manga)
+        val coordinator = coordinator(
+            repository = repository,
+            document = document,
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = parsedChapter("chapter-1", 1, manga.entryChapterUrl),
+                chapters = listOf(parsedChapter("chapter-1", 1, manga.entryChapterUrl)),
+                isChapterListComplete = true,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            onFetch = requestedUrls::add,
+            clock = { 100L + 60L * 60L * 1000L },
+        )
+
+        val automaticResult = coordinator.check(
+            mangaId = manga.id,
+            trigger = "AUTOMATIC",
+            requireMonitoringEnabled = true,
+        )
+
+        assertTrue(automaticResult is MangaCheckResult.Skipped)
+        assertTrue(requestedUrls.isEmpty())
+        assertEquals(1, repository.attempts.size)
+        assertTrue(repository.savedSnapshots.isEmpty())
+
+        val manualResult = coordinator.check(
+            mangaId = manga.id,
+            trigger = "MANUAL",
+            requireMonitoringEnabled = false,
+        )
+
+        assertTrue(manualResult is MangaCheckResult.Success)
+        assertEquals(listOf(manga.seriesUrl), requestedUrls)
+        assertEquals(1, repository.savedSnapshots.size)
+        assertEquals("SUCCESS", repository.attempts.last().outcome)
+    }
+
+    @Test
+    fun automaticChecksResumeAfterVerificationCooldownExpires() = runTest {
+        val manga = testManga()
+        val repository = RecordingMangaRepository(manga).apply {
+            attempts += CheckAttempt(
+                id = "verification-block",
+                mangaId = manga.id,
+                trigger = "AUTOMATIC",
+                startedAtEpochMillis = 100L,
+                finishedAtEpochMillis = 100L,
+                outcome = "FAILURE",
+                errorCode = MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED,
+            )
+        }
+        val requestedUrls = mutableListOf<String>()
+        val coordinator = coordinator(
+            repository = repository,
+            document = testDocument(manga),
+            page = ParsedSitePage(
+                title = manga.title,
+                originalCoverUrl = null,
+                seriesUrl = manga.seriesUrl,
+                currentChapter = parsedChapter("chapter-1", 1, manga.entryChapterUrl),
+                chapters = listOf(parsedChapter("chapter-1", 1, manga.entryChapterUrl)),
+                isChapterListComplete = true,
+            ),
+            parserDispatcher = StandardTestDispatcher(testScheduler),
+            onFetch = { requestedUrls += it },
+            clock = { 100L + 24L * 60L * 60L * 1000L },
+        )
+
+        val result = coordinator.check(
+            mangaId = manga.id,
+            trigger = "AUTOMATIC",
+            requireMonitoringEnabled = true,
+        )
+
+        assertTrue(result is MangaCheckResult.Success)
+        assertEquals(listOf(manga.seriesUrl), requestedUrls)
+        assertEquals("SUCCESS", repository.attempts.last().outcome)
     }
 
     @Test
@@ -1260,7 +1405,8 @@ class MangaCheckCoordinatorTest {
         override suspend fun setMonitoringEnabled(mangaId: String, isEnabled: Boolean) =
             error("Not used in this test")
 
-        override fun observeCheckAttempts(mangaId: String): Flow<List<CheckAttempt>> = emptyFlow()
+        override fun observeCheckAttempts(mangaId: String): Flow<List<CheckAttempt>> =
+            flowOf(attempts.toList())
 
         override fun observeMonitoringProblem(mangaId: String): Flow<MonitoringProblemSignals> {
             val latestSuccessAt = attempts
@@ -1283,6 +1429,7 @@ class MangaCheckCoordinatorTest {
                     episodeId = firstFailure?.id,
                     firstSiteFailureAtEpochMillis =
                         firstFailure?.finishedAtEpochMillis ?: firstFailure?.startedAtEpochMillis,
+                    latestSiteFailureErrorCode = siteFailures.lastOrNull()?.errorCode,
                 ),
             )
         }
@@ -1293,6 +1440,7 @@ class MangaCheckCoordinatorTest {
 
         private companion object {
             val SITE_FAILURE_CODES = setOf(
+                HtmlFetchFailureCode.AUTOMATIC_VERIFICATION_BLOCKED.name,
                 HtmlFetchFailureCode.PAGE_UNAVAILABLE.name,
                 "INVALID_HTML",
                 "INCOMPLETE_CHAPTER_LIST",

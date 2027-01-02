@@ -93,6 +93,29 @@ class SafeHtmlFetcherTest {
     }
 
     @Test
+    fun blocksVortexVerificationRedirectWithoutReplayingItsCookie() = runBlocking {
+        val url = server.url("/series/cleric-of-decay").toString()
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(307)
+                .setHeader("Location", url)
+                .addHeader(
+                    "Set-Cookie",
+                    "_1__vShield_v=verification-cookie-value; SameSite=Lax; Path=/; Secure",
+                ),
+        )
+
+        val result = fetcher().fetch(url)
+
+        assertEquals(
+            HtmlFetchFailureCode.AUTOMATIC_VERIFICATION_BLOCKED,
+            (result as HtmlFetchResult.Failure).code,
+        )
+        assertEquals(1, server.requestCount)
+        assertEquals(null, server.takeRequest().getHeader("Cookie"))
+    }
+
+    @Test
     fun surfacesAccessFailuresAndOversizedResponses() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(403).setBody("denied"))
         val denied = fetcher().fetch(server.url("/blocked").toString())

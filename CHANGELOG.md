@@ -2,6 +2,16 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.12.1 — em preparação
+
+### Tratamento de bloqueio à verificação automática
+
+- Uma resposta HTTP 307 para a mesma URL com o cookie de desafio vShield agora gera uma falha específica; o cookie não é reenviado nem armazenado.
+- Após esse bloqueio, buscas automáticas do mangá ficam em espera por 24 horas. A ação manual “Tentar de novo” continua disponível; capítulos, status, nota e histórico não são substituídos pela falha.
+- Detalhes e Saúde dos sites informam “Este site bloqueou a verificação automática” e oferecem “Abrir no navegador”; esse motivo não oferece configuração manual.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas não executados: `adb devices -l` não listou dispositivo conectado.
+
 ## 0.12.0 — publicada — 2027-01-01
 
 ### Área privada com biometria e navegação por site

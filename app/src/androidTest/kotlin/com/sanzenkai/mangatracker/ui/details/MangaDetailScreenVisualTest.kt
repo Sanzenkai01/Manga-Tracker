@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -145,6 +146,44 @@ class MangaDetailScreenVisualTest {
                     },
                 )
             }
+        }
+
+        @Test
+        fun blockedVerificationShowsBrowserActionWithoutManualConfigurationAdvice() {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val openedUrls = mutableListOf<String>()
+            composeRule.setContent {
+                MaterialTheme {
+                    MangaDetailScreen(
+                        state = detailState(
+                            chapters = emptyList(),
+                            automaticVerificationBlocked = true,
+                        ),
+                        onBack = {},
+                        onRefresh = {},
+                        onMonitoringChanged = {},
+                        onChapterReadChanged = { _, _ -> },
+                        onMarkReadThrough = {},
+                        onUndoReadThrough = {},
+                        onDismissReadThroughUndo = {},
+                        onOpenChapter = {},
+                        onChangeCover = {},
+                        onOpenSiteInBrowser = openedUrls::add,
+                    )
+                }
+            }
+
+            composeRule.onNodeWithText(
+                context.getString(R.string.automatic_verification_blocked_message),
+            ).performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText(
+                context.getString(R.string.open_site_in_browser),
+            ).performScrollTo().performClick()
+            composeRule.onAllNodesWithText(
+                context.getString(R.string.monitoring_problem_explanation),
+            ).assertCountEquals(0)
+
+            assertEquals(listOf("https://example.test/chapter/1"), openedUrls)
         }
 
         composeRule.onNodeWithContentDescription(
@@ -433,6 +472,7 @@ class MangaDetailScreenVisualTest {
         lastSuccessAtEpochMillis: Long = System.currentTimeMillis() - 10 * 60_000L,
         rating: Int? = null,
         isFavorite: Boolean = false,
+        automaticVerificationBlocked: Boolean = false,
     ) = MangaDetailUiState(
         isLoading = false,
         manga = Manga(
@@ -456,6 +496,7 @@ class MangaDetailScreenVisualTest {
             lastSuccessAtEpochMillis = lastSuccessAtEpochMillis,
             lastOutcome = outcome,
         ),
+        isAutomaticVerificationBlocked = automaticVerificationBlocked,
     )
 
     private fun trackedChapter(

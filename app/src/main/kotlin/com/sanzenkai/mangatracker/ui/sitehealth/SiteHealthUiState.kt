@@ -1,5 +1,7 @@
 package com.sanzenkai.mangatracker.ui.sitehealth
 
+import com.sanzenkai.mangatracker.monitoring.MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED
+
 data class SiteHealthUiState(
     val isLoading: Boolean = true,
     val mangas: List<SiteHealthManga> = emptyList(),
@@ -14,10 +16,12 @@ data class SiteHealthManga(
     val title: String,
     val lastSuccessfulCheckAtEpochMillis: Long?,
     val reason: SiteHealthReason,
+    val siteUrl: String?,
     val configurationUrl: String?,
 )
 
 enum class SiteHealthReason {
+    AUTOMATIC_VERIFICATION_BLOCKED,
     ACCESS_BLOCKED,
     RATE_LIMITED,
     SERVER_ERROR,
@@ -27,6 +31,8 @@ enum class SiteHealthReason {
     companion object {
         fun fromErrorCode(errorCode: String?): SiteHealthReason =
             when (errorCode) {
+                MANGA_CHECK_ERROR_AUTOMATIC_VERIFICATION_BLOCKED ->
+                    AUTOMATIC_VERIFICATION_BLOCKED
                 "ACCESS_BLOCKED", "REDIRECT_BLOCKED", "TOO_MANY_REDIRECTS" ->
                     ACCESS_BLOCKED
                 "RATE_LIMITED" -> RATE_LIMITED

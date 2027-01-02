@@ -5,6 +5,7 @@ object CheckAttemptRetention {
 
     private val siteProblemErrorCodes = setOf(
         "ACCESS_BLOCKED",
+        "AUTOMATIC_VERIFICATION_BLOCKED",
         "RATE_LIMITED",
         "PAGE_UNAVAILABLE",
         "SERVER_ERROR",
