@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -89,6 +90,65 @@ class LibraryScreenVisualTest {
         ).performClick()
         composeRule.onAllNodesWithText(context.getString(R.string.library_search_label))
             .assertCountEquals(0)
+    }
+
+    @Test
+    fun overflowMenuShowsIconsForNoveltiesAndNotificationSettings() {
+        var noveltiesOpened = false
+        var notificationSettingsOpened = false
+        composeRule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    state = LibraryUiState(isLoading = false, mangas = listOf(monitoredManga())),
+                    notificationsAvailable = true,
+                    onDiscoverSites = {},
+                    onOpenSettings = {},
+                    onOpenSiteHealth = {},
+                    onOpenNotificationSettings = { notificationSettingsOpened = true },
+                    onLayoutChanged = {},
+                    onReadFilterChanged = {},
+                    onSearchQueryChanged = {},
+                    onSortOrderChanged = {},
+                    onRefreshSummaryDismissed = {},
+                    onRefreshAll = {},
+                    onMangaClick = {},
+                    onMangaLongPress = {},
+                    onMangaSelectionToggle = {},
+                    onClearSelection = {},
+                    onMarkSelectedAsRead = {},
+                    onMarkSelectedAsUnread = {},
+                    onRemoveSelected = {},
+                    onOpenNovelties = { noveltiesOpened = true },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_more_actions),
+        ).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.novelties_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "library_novelties_menu_icon",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.novelties_title)).performClick()
+        assertTrue(noveltiesOpened)
+
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.library_more_actions),
+        ).performClick()
+        composeRule.onNodeWithText(
+            context.getString(R.string.settings_open_notification_settings),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "library_notification_settings_menu_icon",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(R.string.settings_open_notification_settings),
+        ).performClick()
+        assertTrue(notificationSettingsOpened)
     }
 
     @Test

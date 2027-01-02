@@ -2,6 +2,16 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.14.1 — validação local concluída
+
+### Ícones e destaque nas ações
+
+- “Pausar/Retomar buscas”, “Silenciar/Exibir obra” e “Remover site” agora seguem o estilo contornado do botão “Buscar agora”, com ícones; remover site usa a cor de erro.
+- O menu da biblioteca agora mostra ícones em “Novidades” e “Abrir configurações de notificações”.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível neste ambiente.
+- `:app:assembleRelease` local chegou ao empacotamento, mas requer credenciais locais de assinatura; o workflow `Android Release` fará o build assinado após a tag.
+
 ## 0.14.0 — publicada — 2027-01-02
 
 ### Previews individuais para lançamentos de sites privados

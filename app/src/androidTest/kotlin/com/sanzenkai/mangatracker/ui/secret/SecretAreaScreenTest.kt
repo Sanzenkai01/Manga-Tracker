@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -239,6 +240,18 @@ class SecretAreaScreenTest {
         assertTrue("Search and pause controls must not overlap", search.right <= pause.left)
         assertTrue("Mute and remove controls must not overlap", mute.right <= remove.left)
         assertTrue("Action rows must be vertically separated", search.bottom <= mute.top)
+        composeRule.onNodeWithTag(
+            "secret_site_monitoring_action_icon",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "secret_site_mute_action_icon",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "secret_site_remove_action_icon",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
     }
 
     @Test

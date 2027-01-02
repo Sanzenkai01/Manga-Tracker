@@ -29,11 +29,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -716,15 +722,25 @@ private fun SecretSiteDetails(
                                 )
                             }
                         }
-                        TextButton(
+                        OutlinedButton(
                             modifier = Modifier.weight(1f),
                             onClick = { onSetMonitoringEnabled(!enabled) },
                         ) {
+                            Icon(
+                                imageVector = if (enabled) {
+                                    Icons.Filled.Pause
+                                } else {
+                                    Icons.Filled.PlayArrow
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.testTag("secret_site_monitoring_action_icon"),
+                            )
                             Text(
                                 stringResource(
                                     if (enabled) R.string.secret_area_pause
                                     else R.string.secret_area_resume,
                                 ),
+                                modifier = Modifier.padding(start = 6.dp),
                             )
                         }
                     }
@@ -749,24 +765,45 @@ private fun SecretSiteDetails(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextButton(
+                    OutlinedButton(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             onMuteManga(site.manga.id, !site.manga.isMuted)
                         },
                     ) {
+                        Icon(
+                            imageVector = if (site.manga.isMuted) {
+                                Icons.AutoMirrored.Filled.VolumeUp
+                            } else {
+                                Icons.AutoMirrored.Filled.VolumeOff
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.testTag("secret_site_mute_action_icon"),
+                        )
                         Text(
                             stringResource(
                                 if (site.manga.isMuted) R.string.secret_area_unmute_work
                                 else R.string.secret_area_mute_work,
                             ),
+                            modifier = Modifier.padding(start = 6.dp),
                         )
                     }
-                    TextButton(
+                    OutlinedButton(
                         modifier = Modifier.weight(1f),
                         onClick = onRemoveSite,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
                     ) {
-                        Text(stringResource(R.string.secret_area_remove_site))
+                        Icon(
+                            imageVector = Icons.Filled.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.testTag("secret_site_remove_action_icon"),
+                        )
+                        Text(
+                            stringResource(R.string.secret_area_remove_site),
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
                     }
                 }
             }

@@ -2,7 +2,9 @@
 
 ## Estado atual
 
-- Versão no código: `0.14.0` (`versionCode` 31); última release publicada: `v0.14.0`.
+- Versão no código: `0.14.1` (`versionCode` 32); última release publicada: `v0.14.0`; publicação assinada de `v0.14.1` aguarda validação do workflow.
+- Ações de pausa/retomada, silenciamento e remoção de sites privados receberam ícones e destaque contornado; remoção usa cor de erro. “Novidades” e “Abrir configurações de notificações” agora também têm ícones no menu da biblioteca.
+- Passou localmente para `0.14.1`: testes unitários de todos os módulos, compilação de testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. `adb` não está disponível; os testes instrumentados não foram executados. `:app:assembleRelease` local não empacotou porque as credenciais locais de assinatura não estão configuradas.
 - Lançamentos privados agora persistem o preview próprio de cada item do feed/home page, separado da capa do site. Reprocessar itens existentes preenche previews sem alterar leitura ou silenciamento. A migration 11→12 adiciona somente uma coluna opcional e backups anteriores permanecem importáveis.
 - Os botões de busca, pausa, silenciamento e remoção nos detalhes do site foram organizados em linhas de largura distribuída; há teste instrumentado de não sobreposição.
 - Passou localmente para `0.14.0`: testes unitários de todos os módulos, compilação de testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. `adb` não está disponível, portanto os testes instrumentados não foram executados.

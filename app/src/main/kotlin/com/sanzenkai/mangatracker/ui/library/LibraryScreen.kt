@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -73,6 +75,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -292,6 +295,13 @@ fun LibraryScreen(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.novelties_title)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.NewReleases,
+                                            contentDescription = null,
+                                            modifier = Modifier.testTag("library_novelties_menu_icon"),
+                                        )
+                                    },
                                     onClick = {
                                         isOverflowMenuExpanded = false
                                         onOpenNovelties()
@@ -333,6 +343,15 @@ fun LibraryScreen(
                                 DropdownMenuItem(
                                     text = {
                                         Text(stringResource(R.string.settings_open_notification_settings))
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.NotificationsActive,
+                                            contentDescription = null,
+                                            modifier = Modifier.testTag(
+                                                "library_notification_settings_menu_icon",
+                                            ),
+                                        )
                                     },
                                     onClick = {
                                         isOverflowMenuExpanded = false
