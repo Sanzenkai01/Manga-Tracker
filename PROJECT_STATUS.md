@@ -2,9 +2,10 @@
 
 ## Estado atual
 
-- Versão no código: `0.14.2` (`versionCode` 33); última release publicada: `v0.14.1`.
+- Versão no código: `0.14.2` (`versionCode` 33); última release publicada: `v0.14.2`.
 - A configuração de lista/grade da área privada usa uma preferência DataStore própria e separada da biblioteca normal; ela permanece após fechar e reabrir o app.
 - Passou localmente para `0.14.2`: suíte unitária de todos os módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. `adb` não está disponível; os testes instrumentados não foram executados.
+- O workflow `Android Release` passou testes, lint, build assinado e verificações; publicou `Manga Tracker v0.14.2` com os dois assets do atualizador. A assinatura v2 foi verificada e o SHA-256 corresponde ao arquivo publicado: `79081770d5418e1395bbae01855d0df02e7fef4bf81c2400ed1afff16a5837c2`.
 - Ações de pausa/retomada, silenciamento e remoção de sites privados receberam ícones e destaque contornado; remoção usa cor de erro. “Novidades” e “Abrir configurações de notificações” agora também têm ícones no menu da biblioteca.
 - Passou localmente para `0.14.1`: testes unitários de todos os módulos, compilação de testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. `adb` não está disponível; os testes instrumentados não foram executados. `:app:assembleRelease` local não empacotou porque as credenciais locais de assinatura não estão configuradas.
 - O workflow `Android Release` passou testes, lint, build release assinado e verificações; publicou `Manga Tracker v0.14.1` com `manga-tracker.apk` e `manga-tracker.apk.sha256`. A assinatura do APK baixado e o checksum foram verificados: `0a62fbd9debd9da1fc55016d9c55a1907ca751ad77556ebc1ac72449c03d899d`.

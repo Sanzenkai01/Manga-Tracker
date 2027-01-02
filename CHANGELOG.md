@@ -9,7 +9,9 @@ Project changes are recorded here. Entries describe repository changes, not plan
 - A preferência de lista ou grade da área privada agora usa uma chave separada no DataStore e permanece após fechar e reabrir o aplicativo.
 - A biblioteca normal continua mantendo sua própria preferência de apresentação.
 - Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
-- Os testes Compose instrumentados foram compilados, mas nao executados: `adb` nao esta disponivel neste ambiente.
+- Os testes Compose instrumentados foram compilados, mas não executados: `adb` não está disponível neste ambiente.
+- O workflow `Android Release` passou testes, lint, build release assinado e verificações. Publicou `Manga Tracker v0.14.2` como release completa com `manga-tracker.apk` e `manga-tracker.apk.sha256`.
+- A assinatura v2 do APK baixado foi verificada e o SHA-256 correspondeu ao asset: `79081770d5418e1395bbae01855d0df02e7fef4bf81c2400ed1afff16a5837c2`.
 
 ## 0.14.1 — publicada — 2027-01-02
 
