@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,11 +21,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -48,12 +53,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -92,6 +99,7 @@ fun SecretAreaScreen(
     var pinConfirmation by remember { mutableStateOf("") }
     var backupPassword by remember { mutableStateOf("") }
     var selectedSiteKey by remember { mutableStateOf<String?>(null) }
+    var isGridLayout by rememberSaveable { mutableStateOf(false) }
     var sitePendingRemoval by remember { mutableStateOf<SecretSiteUiState?>(null) }
     var showDeleteAllConfirmation by remember { mutableStateOf(false) }
     var showMutedReleases by remember { mutableStateOf(false) }
@@ -211,6 +219,14 @@ fun SecretAreaScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.secret_area_title)) },
+                actions = {
+                    if (state.isUnlocked && !state.isLoading && !state.contentError) {
+                        SecretAreaLayoutAction(
+                            isGridLayout = isGridLayout,
+                            onLayoutChanged = { isGridLayout = it },
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (selectedSiteKey != null) {
@@ -270,6 +286,7 @@ fun SecretAreaScreen(
         } else {
             SecretContent(
                 state = state,
+                isGridLayout = isGridLayout,
                 selectedSiteKey = selectedSiteKey,
                 onOpenSite = { selectedSiteKey = it },
                 onCloseSite = { selectedSiteKey = null },
@@ -381,8 +398,9 @@ private fun PinGate(
 }
 
 @Composable
-private fun SecretContent(
+internal fun SecretContent(
     state: SecretAreaUiState,
+    isGridLayout: Boolean,
     selectedSiteKey: String?,
     onOpenSite: (String) -> Unit,
     onCloseSite: () -> Unit,
@@ -406,6 +424,7 @@ private fun SecretContent(
     if (selectedSite != null) {
         SecretSiteDetails(
             site = selectedSite,
+            isGridLayout = isGridLayout,
             contentPadding = contentPadding,
             privateManga = state.secretManga.filter {
                 it.normalizedDomain == selectedSite.manga.normalizedDomain
@@ -431,18 +450,26 @@ private fun SecretContent(
         return
     }
     val visibleContent = state.sites.isNotEmpty() || state.secretManga.isNotEmpty()
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = if (isGridLayout) {
+            GridCells.Adaptive(minSize = PRIVATE_GRID_MIN_SIZE)
+        } else {
+            GridCells.Fixed(1)
+        },
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!visibleContent) {
-            item { Text(stringResource(R.string.secret_area_empty)) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.secret_area_empty))
+            }
         }
         if (state.sites.isNotEmpty()) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     stringResource(R.string.secret_area_sources),
                     style = MaterialTheme.typography.titleLarge,
@@ -451,12 +478,13 @@ private fun SecretContent(
             items(state.sites, key = { "site:${it.manga.id}" }) { site ->
                 SecretSiteCard(
                     site = site,
+                    isGridLayout = isGridLayout,
                     onClick = { site.manga.secretSiteKey?.let(onOpenSite) },
                 )
             }
         }
         if (state.secretManga.isNotEmpty()) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     stringResource(R.string.secret_area_manga),
                     style = MaterialTheme.typography.titleLarge,
@@ -465,13 +493,14 @@ private fun SecretContent(
             items(state.secretManga, key = { "manga:${it.id}" }) { manga ->
                 SecretMangaCard(
                     manga = manga,
+                    isGridLayout = isGridLayout,
                     onMute = { onMuteManga(manga.id, !manga.isMuted) },
                     onMoveToLibrary = { onMoveMangaToLibrary(manga.id) },
                 )
             }
         }
         if (state.operationError || state.lastCheckResult?.failureCode != null) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     stringResource(
                         if (state.operationError) {
@@ -484,9 +513,11 @@ private fun SecretContent(
                 )
             }
         } else if (state.lastCheckResult != null) {
-            item { Text(stringResource(R.string.secret_area_check_complete)) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.secret_area_check_complete))
+            }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             OutlinedButton(
                 onClick = onDeleteAll,
                 enabled = !state.operationBusy && state.checkingSourceKey == null,
@@ -499,7 +530,7 @@ private fun SecretContent(
                 )
             }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HorizontalDivider()
                 Text(
@@ -549,43 +580,63 @@ private fun SecretContent(
 @Composable
 private fun SecretSiteCard(
     site: SecretSiteUiState,
+    isGridLayout: Boolean,
     onClick: () -> Unit,
 ) {
-    val latestRelease = site.chapters.firstOrNull()?.label
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(SECRET_SITE_CARD_TAG),
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PrivateCoverImage(
-                title = site.manga.title,
-                imageUrl = site.manga.originalCoverUrl,
-                modifier = Modifier.width(64.dp).height(88.dp),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(site.manga.title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    latestRelease?.let {
-                        stringResource(R.string.secret_area_latest_release, it)
-                    } ?: stringResource(R.string.secret_area_source_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
+        if (isGridLayout) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PrivateCoverImage(
+                    title = site.manga.title,
+                    imageUrl = site.manga.coverImageUri,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(PRIVATE_COVER_ASPECT_RATIO),
                 )
-                if (site.latestAttempt?.outcome == "FAILURE") {
-                    Text(
-                        stringResource(
-                            R.string.secret_area_error_code,
-                            site.latestAttempt.errorCode ?: "UNKNOWN",
-                        ),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+                SecretSiteCardText(site)
             }
+        } else {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PrivateCoverImage(
+                    title = site.manga.title,
+                    imageUrl = site.manga.coverImageUri,
+                    modifier = Modifier.width(64.dp).height(88.dp),
+                )
+                SecretSiteCardText(site)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SecretSiteCardText(site: SecretSiteUiState) {
+    val latestRelease = site.chapters.firstOrNull()?.label
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(site.manga.title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            latestRelease?.let {
+                stringResource(R.string.secret_area_latest_release, it)
+            } ?: stringResource(R.string.secret_area_source_empty),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 2,
+        )
+        if (site.latestAttempt?.outcome == "FAILURE") {
+            Text(
+                stringResource(
+                    R.string.secret_area_error_code,
+                    site.latestAttempt.errorCode ?: "UNKNOWN",
+                ),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -593,6 +644,7 @@ private fun SecretSiteCard(
 @Composable
 private fun SecretSiteDetails(
     site: SecretSiteUiState,
+    isGridLayout: Boolean,
     contentPadding: PaddingValues,
     privateManga: List<MangaSummary>,
     isChecking: Boolean,
@@ -608,12 +660,20 @@ private fun SecretSiteDetails(
     onToggleMutedReleases: () -> Unit,
 ) {
     val enabled = site.settings?.isEnabled == true
-    LazyColumn(
+    val chapterCoverImageUrl = site.manga.coverImageUri
+        ?: privateManga.firstNotNullOfOrNull { it.coverImageUri }
+    LazyVerticalGrid(
+        columns = if (isGridLayout) {
+            GridCells.Adaptive(minSize = PRIVATE_GRID_MIN_SIZE)
+        } else {
+            GridCells.Fixed(1)
+        },
         modifier = Modifier.fillMaxSize().padding(contentPadding),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -621,7 +681,7 @@ private fun SecretSiteDetails(
             ) {
                 PrivateCoverImage(
                     title = site.manga.title,
-                    imageUrl = site.manga.originalCoverUrl,
+                    imageUrl = site.manga.coverImageUri,
                     modifier = Modifier.width(80.dp).height(112.dp),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -633,7 +693,7 @@ private fun SecretSiteDetails(
                 }
             }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (site.isSupported) {
                     OutlinedButton(onClick = onCheck, enabled = !isChecking) {
@@ -691,7 +751,7 @@ private fun SecretSiteDetails(
                 }
             }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 stringResource(R.string.secret_area_site_releases),
                 style = MaterialTheme.typography.titleMedium,
@@ -701,7 +761,9 @@ private fun SecretSiteDetails(
             !site.manga.isMuted && (showMutedReleases || !it.isMuted)
         }
         if (visibleChapters.isEmpty()) {
-            item { Text(stringResource(R.string.secret_area_source_empty)) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.secret_area_source_empty))
+            }
         } else {
             items(
                 visibleChapters,
@@ -709,6 +771,8 @@ private fun SecretSiteDetails(
             ) { chapter ->
                 SecretReleaseCard(
                     chapter = chapter,
+                    coverImageUrl = chapterCoverImageUrl,
+                    isGridLayout = isGridLayout,
                     onOpen = { onOpenRelease(chapter.url) },
                     onMute = {
                         onMuteChapter(site.manga.id, chapter.id, !chapter.isMuted)
@@ -716,7 +780,7 @@ private fun SecretSiteDetails(
                 )
             }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             TextButton(onClick = onToggleMutedReleases) {
                 Text(
                     stringResource(
@@ -726,50 +790,88 @@ private fun SecretSiteDetails(
                 )
             }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 stringResource(R.string.secret_area_manga),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
         if (privateManga.isEmpty()) {
-            item { Text(stringResource(R.string.secret_area_no_site_manga)) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.secret_area_no_site_manga))
+            }
         } else {
             items(privateManga, key = { "manga:${it.id}" }) { manga ->
                 SecretMangaCard(
                     manga = manga,
+                    isGridLayout = isGridLayout,
                     onMute = { onMuteManga(manga.id, !manga.isMuted) },
                     onMoveToLibrary = { onMoveMangaToLibrary(manga.id) },
                 )
             }
         }
-        item { TextButton(onClick = onBack) { Text(stringResource(R.string.back_action)) } }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back_action)) }
+        }
     }
 }
 
 @Composable
 private fun SecretReleaseCard(
     chapter: TrackedChapter,
+    coverImageUrl: String?,
+    isGridLayout: Boolean,
     onOpen: () -> Unit,
     onMute: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            TextButton(onClick = onOpen, contentPadding = PaddingValues(0.dp)) {
-                Text(chapter.label, modifier = Modifier.fillMaxWidth())
-            }
-            HorizontalDivider()
-            TextButton(onClick = onMute) {
-                Text(
-                    stringResource(
-                        if (chapter.isMuted) {
-                            R.string.secret_area_unmute
-                        } else {
-                            R.string.secret_area_mute
-                        },
-                    ),
+        if (isGridLayout) {
+            Column {
+                PrivateCoverImage(
+                    title = chapter.label,
+                    imageUrl = coverImageUrl,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(PRIVATE_COVER_ASPECT_RATIO),
                 )
+                SecretReleaseCardActions(chapter, onOpen, onMute)
             }
+        } else {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PrivateCoverImage(
+                    title = chapter.label,
+                    imageUrl = coverImageUrl,
+                    modifier = Modifier.width(64.dp).height(88.dp),
+                )
+                SecretReleaseCardActions(chapter, onOpen, onMute)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SecretReleaseCardActions(
+    chapter: TrackedChapter,
+    onOpen: () -> Unit,
+    onMute: () -> Unit,
+) {
+    Column(Modifier.padding(12.dp)) {
+        TextButton(onClick = onOpen, contentPadding = PaddingValues(0.dp)) {
+            Text(chapter.label, modifier = Modifier.fillMaxWidth())
+        }
+        HorizontalDivider()
+        TextButton(onClick = onMute) {
+            Text(
+                stringResource(
+                    if (chapter.isMuted) {
+                        R.string.secret_area_unmute
+                    } else {
+                        R.string.secret_area_mute
+                    },
+                ),
+            )
         }
     }
 }
@@ -777,41 +879,92 @@ private fun SecretReleaseCard(
 @Composable
 private fun SecretMangaCard(
     manga: MangaSummary,
+    isGridLayout: Boolean,
     onMute: () -> Unit,
     onMoveToLibrary: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PrivateCoverImage(
-                title = manga.title,
-                imageUrl = manga.coverImageUri,
-                modifier = Modifier.width(64.dp).height(88.dp),
-            )
-            Column {
-                Text(manga.title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    manga.latestChapterNumber?.let {
-                        stringResource(R.string.secret_area_latest_chapter, it)
-                    } ?: stringResource(R.string.secret_area_no_numbered_chapter),
-                    style = MaterialTheme.typography.bodySmall,
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .testTag(SECRET_MANGA_CARD_TAG),
+    ) {
+        if (isGridLayout) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PrivateCoverImage(
+                    title = manga.title,
+                    imageUrl = manga.coverImageUri,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(PRIVATE_COVER_ASPECT_RATIO),
                 )
-                TextButton(onClick = onMute) {
-                    Text(
-                        stringResource(
-                            if (manga.isMuted) R.string.secret_area_unmute_work
-                            else R.string.secret_area_mute_work,
-                        ),
-                    )
-                }
-                TextButton(onClick = onMoveToLibrary) {
-                    Text(stringResource(R.string.secret_area_move_to_library))
-                }
+                SecretMangaCardDetails(manga, onMute, onMoveToLibrary)
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PrivateCoverImage(
+                    title = manga.title,
+                    imageUrl = manga.coverImageUri,
+                    modifier = Modifier.width(64.dp).height(88.dp),
+                )
+                SecretMangaCardDetails(manga, onMute, onMoveToLibrary)
             }
         }
+    }
+}
+
+@Composable
+private fun SecretMangaCardDetails(
+    manga: MangaSummary,
+    onMute: () -> Unit,
+    onMoveToLibrary: () -> Unit,
+) {
+    Column {
+        Text(manga.title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            manga.latestChapterNumber?.let {
+                stringResource(R.string.secret_area_latest_chapter, it)
+            } ?: stringResource(R.string.secret_area_no_numbered_chapter),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        TextButton(onClick = onMute) {
+            Text(
+                stringResource(
+                    if (manga.isMuted) R.string.secret_area_unmute_work
+                    else R.string.secret_area_mute_work,
+                ),
+            )
+        }
+        TextButton(onClick = onMoveToLibrary) {
+            Text(stringResource(R.string.secret_area_move_to_library))
+        }
+    }
+}
+
+@Composable
+internal fun SecretAreaLayoutAction(
+    isGridLayout: Boolean,
+    onLayoutChanged: (Boolean) -> Unit,
+) {
+    IconButton(onClick = { onLayoutChanged(!isGridLayout) }) {
+        Icon(
+            imageVector = if (isGridLayout) {
+                Icons.AutoMirrored.Filled.ViewList
+            } else {
+                Icons.Filled.GridView
+            },
+            contentDescription = stringResource(
+                if (isGridLayout) {
+                    R.string.library_layout_switch_to_list
+                } else {
+                    R.string.library_layout_switch_to_grid
+                },
+            ),
+        )
     }
 }
 
@@ -857,3 +1010,7 @@ private tailrec fun Context.findFragmentActivity(): FragmentActivity? =
     }
 
 private const val PIN_LENGTH = 6
+internal const val SECRET_MANGA_CARD_TAG = "secret_manga_card"
+internal const val SECRET_SITE_CARD_TAG = "secret_site_card"
+private val PRIVATE_GRID_MIN_SIZE = 150.dp
+private const val PRIVATE_COVER_ASPECT_RATIO = 0.72f

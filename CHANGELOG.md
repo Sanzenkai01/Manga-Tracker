@@ -2,6 +2,15 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.13.0 — validada localmente — release pendente
+
+### Capas e grade na área privada
+
+- Sites, mangás e capítulos privados podem ser exibidos em lista ou grade adaptável, com capas.
+- Capítulos usam a capa já salva da fonte ou, se ausente, de um mangá privado associado ao domínio; nenhuma requisição ou persistência de imagem foi adicionada.
+- Passou: `.\gradlew.bat --no-daemon --max-workers=1 :app:testDebugUnitTest :core:data:testDebugUnitTest :core:domain:test :core:localization:test :core:parser-api:test :core:parser-engine:test :parsers:site-adapters:test :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug`.
+- Os testes Compose foram compilados, mas não executados: `adb devices -l` não listou dispositivo e o executável do emulador Android não está instalado neste ambiente.
+
 ## 0.12.1 — publicada — 2027-01-02
 
 ### Tratamento de bloqueio à verificação automática
