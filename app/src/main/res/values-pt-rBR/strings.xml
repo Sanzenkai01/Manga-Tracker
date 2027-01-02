@@ -37,6 +37,7 @@
     <string name="secret_area_delete_all_message">Isso removerá permanentemente deste dispositivo todos os mangás, lançamentos e sites privados.</string>
     <string name="secret_area_mute">Silenciar lançamento</string>
     <string name="secret_area_unmute">Exibir lançamento</string>
+    <string name="secret_area_read_manga">Ler Manga</string>
     <string name="secret_area_show_muted">Exibir lançamentos silenciados</string>
     <string name="secret_area_hide_muted">Ocultar lançamentos silenciados</string>
     <string name="secret_area_move_to_library">Mover para a biblioteca normal</string>

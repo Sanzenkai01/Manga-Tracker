@@ -37,6 +37,7 @@
     <string name="secret_area_delete_all_message">This permanently removes all private manga, releases, and followed sites from this device.</string>
     <string name="secret_area_mute">Silence release</string>
     <string name="secret_area_unmute">Show release</string>
+    <string name="secret_area_read_manga">Read manga</string>
     <string name="secret_area_show_muted">Show silenced releases</string>
     <string name="secret_area_hide_muted">Hide silenced releases</string>
     <string name="secret_area_move_to_library">Move to normal library</string>

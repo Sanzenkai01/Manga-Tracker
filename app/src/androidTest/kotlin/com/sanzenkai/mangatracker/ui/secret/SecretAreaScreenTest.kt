@@ -130,7 +130,7 @@ class SecretAreaScreenTest {
             id = "private-chapter",
             mangaId = source.id,
             sourceChapterKey = "chapter-1",
-            label = "Chapter 1",
+            label = "[Doujinshi] Permitindo Que Mãe e Filha",
             chapterKind = "numbered",
             normalizedNumber = "1",
             url = "https://example.org/chapter-1",
@@ -152,6 +152,14 @@ class SecretAreaScreenTest {
                                 chapters = listOf(chapter),
                                 latestAttempt = null,
                                 isSupported = false,
+                            ),
+                        ),
+                        secretManga = listOf(
+                            MangaSummary(
+                                id = "private-manga",
+                                title = "Permitindo Que Mãe e Filha",
+                                originalCoverUrl = null,
+                                normalizedDomain = "example.org",
                             ),
                         ),
                     ),
@@ -177,7 +185,15 @@ class SecretAreaScreenTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Chapter 1").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "[Doujinshi] Permitindo Que Mãe e Filha",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Permitindo Que Mãe e Filha",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(R.string.secret_area_read_manga),
+        ).assertIsDisplayed()
     }
 
     @Test

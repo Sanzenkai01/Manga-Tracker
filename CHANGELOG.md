@@ -2,6 +2,21 @@
 
 Project changes are recorded here. Entries describe repository changes, not planned or unverified app behavior.
 
+## 0.14.4 - não publicada - 2027-01-02
+
+### Fotos dos mangás privados do Mundo Hentai
+
+- Corrigido o parser da página inicial para escolher o link do lançamento em vez do primeiro link de categoria/paródia.
+- Capas lazy-loaded são reconhecidas por `src`, `data-src`, `data-lazy-src` e `data-original`.
+- Mangás privados associados ao domínio usam a prévia do lançamento correspondente como fallback visual.
+
+## 0.14.3 - não publicada - 2027-01-02
+
+### Ação de leitura em lançamentos privados
+
+- Os lançamentos da área privada substituem o botão “Silenciar lançamento” por “Ler Manga”, que abre o mesmo link do capítulo.
+- “Silenciar obra” permanece sem alteração nesta versão.
+
 ## 0.14.2 - publicada - 2027-01-02
 
 ### Persistência da grade na área privada

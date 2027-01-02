@@ -851,9 +851,6 @@ private fun SecretSiteDetails(
                     chapter = chapter,
                     isGridLayout = isGridLayout,
                     onOpen = { onOpenRelease(chapter.url) },
-                    onMute = {
-                        onMuteChapter(site.manga.id, chapter.id, !chapter.isMuted)
-                    },
                 )
             }
         }
@@ -880,7 +877,10 @@ private fun SecretSiteDetails(
         } else {
             items(privateManga, key = { "manga:${it.id}" }) { manga ->
                 SecretMangaCard(
-                    manga = manga,
+                    manga = manga.copy(
+                        originalCoverUrl = manga.coverImageUri
+                            ?: privateMangaPreviewUrl(manga, site.chapters),
+                    ),
                     isGridLayout = isGridLayout,
                     onMute = { onMuteManga(manga.id, !manga.isMuted) },
                     onMoveToLibrary = { onMoveMangaToLibrary(manga.id) },
@@ -898,7 +898,6 @@ private fun SecretReleaseCard(
     chapter: TrackedChapter,
     isGridLayout: Boolean,
     onOpen: () -> Unit,
-    onMute: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
         if (isGridLayout) {
@@ -908,7 +907,7 @@ private fun SecretReleaseCard(
                     imageUrl = chapter.previewImageUrl,
                     modifier = Modifier.fillMaxWidth().aspectRatio(PRIVATE_COVER_ASPECT_RATIO),
                 )
-                SecretReleaseCardActions(chapter, onOpen, onMute)
+                SecretReleaseCardActions(chapter, onOpen)
             }
         } else {
             Row(
@@ -921,7 +920,7 @@ private fun SecretReleaseCard(
                     imageUrl = chapter.previewImageUrl,
                     modifier = Modifier.width(64.dp).height(88.dp),
                 )
-                SecretReleaseCardActions(chapter, onOpen, onMute)
+                SecretReleaseCardActions(chapter, onOpen)
             }
         }
     }
@@ -931,23 +930,14 @@ private fun SecretReleaseCard(
 private fun SecretReleaseCardActions(
     chapter: TrackedChapter,
     onOpen: () -> Unit,
-    onMute: () -> Unit,
 ) {
     Column(Modifier.padding(12.dp)) {
         TextButton(onClick = onOpen, contentPadding = PaddingValues(0.dp)) {
             Text(chapter.label, modifier = Modifier.fillMaxWidth())
         }
         HorizontalDivider()
-        TextButton(onClick = onMute) {
-            Text(
-                stringResource(
-                    if (chapter.isMuted) {
-                        R.string.secret_area_unmute
-                    } else {
-                        R.string.secret_area_mute
-                    },
-                ),
-            )
+        TextButton(onClick = onOpen) {
+            Text(stringResource(R.string.secret_area_read_manga))
         }
     }
 }
@@ -1043,6 +1033,32 @@ internal fun SecretAreaLayoutAction(
         )
     }
 }
+
+private fun privateMangaPreviewUrl(
+    manga: MangaSummary,
+    chapters: List<TrackedChapter>,
+): String? {
+    val normalizedMangaTitle = normalizePrivateMangaTitle(manga.title)
+    if (normalizedMangaTitle.isEmpty()) return null
+    val exact = chapters.firstOrNull { chapter ->
+        chapter.previewImageUrl != null &&
+            normalizePrivateMangaTitle(chapter.label) == normalizedMangaTitle
+    }
+    if (exact != null) return exact.previewImageUrl
+    return chapters.firstOrNull { chapter ->
+        val normalizedChapterTitle = normalizePrivateMangaTitle(chapter.label)
+        chapter.previewImageUrl != null &&
+            (normalizedChapterTitle.contains(normalizedMangaTitle) ||
+                normalizedMangaTitle.contains(normalizedChapterTitle))
+    }?.previewImageUrl
+}
+
+private fun normalizePrivateMangaTitle(title: String): String =
+    title
+        .replace(Regex("^\\[[^]]+]\\s*"), "")
+        .lowercase()
+        .replace(Regex("\\s+"), " ")
+        .trim()
 
 @Composable
 private fun PrivateCoverImage(

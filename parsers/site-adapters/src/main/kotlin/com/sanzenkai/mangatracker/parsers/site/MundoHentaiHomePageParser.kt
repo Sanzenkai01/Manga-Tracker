@@ -38,7 +38,10 @@ class MundoHentaiHomePageParser {
 
         val page = Jsoup.parse(document.html, document.pageUrl)
         val posts = page.select(".lista > ul > li").mapNotNull { card ->
-            val link = card.selectFirst("a[href]") ?: return@mapNotNull null
+            val link = card.select("a[href]").firstOrNull { candidate ->
+                candidate.selectFirst(".thumb-imagem") != null ||
+                    candidate.selectFirst(".thumb-titulo") != null
+            } ?: card.selectFirst("a[href]") ?: return@mapNotNull null
             val url = PageMetadataExtractor.resolveHttpUrl(link.attr("href"), document.pageUrl)
                 ?: return@mapNotNull null
             if (!isSafeSiteUrl(url)) {
@@ -49,8 +52,14 @@ class MundoHentaiHomePageParser {
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() && it.length <= MAX_TITLE_CHARACTERS }
                 ?: return@mapNotNull null
-            val imageUrl = card.selectFirst(".thumb-imagem img[src]")
-                ?.attr("src")
+            val imageElement = card.selectFirst(".thumb-imagem img")
+            val imageUrl = imageElement
+                ?.let {
+                    it.attr("src").takeIf(String::isNotEmpty)
+                        ?: it.attr("data-src").takeIf(String::isNotEmpty)
+                        ?: it.attr("data-lazy-src").takeIf(String::isNotEmpty)
+                        ?: it.attr("data-original").takeIf(String::isNotEmpty)
+                }
                 ?.takeIf(String::isNotEmpty)
                 ?.let { safeCoverUrl(it, document.pageUrl) }
             PublicHomePost(

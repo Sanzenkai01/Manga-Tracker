@@ -49,4 +49,40 @@ class MundoHentaiHomePageParserTest {
 
         assertTrue(result is MundoHentaiHomePageResult.Failure)
     }
+
+    @Test
+    fun prefersPostLinkWhenCategoryLinkAppearsFirst() {
+        val liveStyleHtml = """
+            <div class="lista"><ul><li>
+              <div class="thumb-conteudo">
+                <a href="https://mundohentaioficial.com/parodia/original/">Original</a>
+                <a href="https://mundohentaioficial.com/permitindo-que-mae-e-filha-sejam-tomadas-por-outro-homem/">
+                  <span class="thumb-imagem">
+                    <img data-src="https://mundohentaioficial.com/wp-content/uploads/2026/12/capa.jpg">
+                  </span>
+                  <span class="thumb-titulo">[Doujinshi] Permitindo Que Mãe e Filha Sejam Tomadas</span>
+                </a>
+              </div>
+            </li></ul></div>
+        """.trimIndent()
+
+        val result = parser.parse(
+            ParserDocument(
+                pageUrl = "https://mundohentaioficial.com/",
+                contentType = "text/html",
+                html = liveStyleHtml,
+            ),
+        )
+
+        assertTrue(result is MundoHentaiHomePageResult.Success)
+        val post = (result as MundoHentaiHomePageResult.Success).posts.single()
+        assertEquals(
+            "https://mundohentaioficial.com/permitindo-que-mae-e-filha-sejam-tomadas-por-outro-homem/",
+            post.url,
+        )
+        assertEquals(
+            "https://mundohentaioficial.com/wp-content/uploads/2026/12/capa.jpg",
+            post.coverUrl,
+        )
+    }
 }

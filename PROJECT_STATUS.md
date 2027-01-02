@@ -2,7 +2,9 @@
 
 ## Estado atual
 
-- Versão no código: `0.14.2` (`versionCode` 33); última release publicada: `v0.14.2`.
+- Versão no código: `0.14.4` (`versionCode` 35); última release publicada: `v0.14.2`.
+- O parser do Mundo Hentai agora seleciona o link do lançamento, não o link de categoria/paródia, e aceita atributos comuns de capa lazy-loaded. Mangás privados associados ao domínio usam a prévia correspondente como fallback visual. Esta versão ainda não foi publicada.
+- Os lançamentos privados substituem “Silenciar lançamento” por “Ler Manga”; a ação abre o link do capítulo. Esta versão ainda não foi publicada.
 - A configuração de lista/grade da área privada usa uma preferência DataStore própria e separada da biblioteca normal; ela permanece após fechar e reabrir o app.
 - Passou localmente para `0.14.2`: suíte unitária de todos os módulos, compilação dos testes instrumentados, `:app:lintDebug` e `:app:assembleDebug`. `adb` não está disponível; os testes instrumentados não foram executados.
 - O workflow `Android Release` passou testes, lint, build assinado e verificações; publicou `Manga Tracker v0.14.2` com os dois assets do atualizador. A assinatura v2 foi verificada e o SHA-256 corresponde ao arquivo publicado: `79081770d5418e1395bbae01855d0df02e7fef4bf81c2400ed1afff16a5837c2`.
